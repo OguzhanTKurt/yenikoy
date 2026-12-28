@@ -4,15 +4,13 @@ Sivas'ın Suşehri ilçesinde, Solak'a bağlı Yeniköy'de geçen, tarayıcıda 
 
 Oyna: https://sivas.oguzhankurt.online
 
-## Bilgisayarında çalıştır
+## Bilgisayarında dene
 
-Derleme yok, kurulacak paket yok. Depoyu indir, klasörün içinde:
+Depoyu indir ve `test.bat` dosyasına çift tıkla (Mac ve Linux: `./test.sh`). Kurulum gerekmez.
 
-```
-php -S localhost:8000
-```
+Oyun tarayıcıda açılır; haritayı, yürümeyi, bütün arabaları, görevleri, menüleri ve şehirleri kendi kendine dener. Sorun varsa sağdaki listede kırmızı görünür, yanında dosya ve satır numarası yazar. Bitince `Oyunu aç` düğmesiyle aynı yerden oynarsın.
 
-Sonra `http://localhost:8000` adresini aç. PHP yoksa `python -m http.server 8000` de olur; yalnız online oyun ve Google ile giriş çalışmaz.
+Bilgisayarında PHP varsa online oyun da çalışır, yoksa yalnız o kısım atlanır.
 
 ## Klasörler
 
@@ -23,7 +21,8 @@ Sonra `http://localhost:8000` adresini aç. PHP yoksa `python -m http.server 800
 | `bolgeler/` | Şehirler. Her şehir bir klasör, listesi `liste.js` |
 | `world.json`, `chars.json` | Yeniköy haritası, insan modelleri |
 | `oda.php`, `kayit.php` | Online odalar, hesaba kayıt |
-| `araclar/` | Harita üretme ve paketleme |
+| `modeller/` | Dosyadan gelen araba modelleri |
+| `araclar/` | Harita ve model hazırlama, paketleme |
 
 ## Yeni şehir ekle
 
@@ -44,19 +43,29 @@ Oyuncu arabayla otoban çıkışına gelir, listeden şehri seçer, oraya geçer
    kocaeli:{ad:'Kocaeli',alt:'İzmit Körfezi',kod:'KE',yer:[40.7654,29.9408],harita:'bolgeler/kocaeli/harita.json',ek:'bolgeler/kocaeli/ek.js',hazir:false},
    ```
 
-3. `http://localhost:8000/?bolge=kocaeli` adresinden gez.
+3. `test.bat` ile aç, listenin altındaki `Dene: Kocaeli` düğmesine bas.
 
 4. Kendi yapılarını, insanlarını ve görevlerini `bolgeler/kocaeli/ek.js` içine yaz. Başlamak için `bolgeler/ornek/ek.js` dosyasını kopyala; en çok lazım olan işlevler başında yazıyor.
 
 `hazir:false` olan şehir sitede görünmez, yalnızca kendi bilgisayarında çıkar. Bitince `true` yapılır.
+
+## Araba modeli ekle
+
+`.glb` dosyasını oyunun okuduğu biçime çevir, çıkan adı `js/araba.js` içindeki arabaya `model:'ad'` diye yaz:
+
+```
+python3 araclar/model_yap.py model.glb ad --on 9.32 --arka -8.85 --teker-y 1.67
+```
+
+Sayılar tekerlek merkezlerinin modeldeki yeridir. 10-30 bin üçgen idealdir, tekerlekleri oyun kendisi takar.
 
 ## Katkı
 
 Kendi dalında çalış, bitince pull request aç. `main` dalı siteye konan sürümdür.
 
 - Oyunda gerçek marka logosu kullanma; modelin, sesin ya da görselin paylaşılabilir olduğundan emin ol ve kaynağını yaz.
-- Göndermeden önce bilgisayarda bir de telefon boyutunda dene.
+- Göndermeden önce `test.bat` çalıştır, kırmızı kalmasın. Bir de telefon boyutunda bak.
 
 ## Kaynaklar
 
-Yollar ve yapılar © OpenStreetMap katkıcıları (ODbL). Yükseklik: Terrain Tiles (SRTM). İnsan modelleri: MakeHuman (CC0). Üç boyut: three.js (MIT).
+Yollar ve yapılar © OpenStreetMap katkıcıları (ODbL). Yükseklik: Terrain Tiles (SRTM). İnsan modelleri: MakeHuman (CC0). Hatchback modeli: bir arkadaşımızın çizimi, izniyle. Üç boyut: three.js (MIT).

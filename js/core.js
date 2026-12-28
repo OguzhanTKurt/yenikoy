@@ -168,50 +168,82 @@ function poly(g,p){g.beginPath();p.forEach((a,i)=>i?g.lineTo(a[0],-a[1]):g.moveT
 const pts=(a,o)=>{const r=[];let x=0,y=0;for(let i=o;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([x/10,-y/10])}return r};
 
 /* ---------- yollar ve dereler ---------- */
-const RO=[.36,.28,.24,.20,.15,.12],rGrid=new Map(),wGrid=new Map(),chains=[];
-function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9){
+const RO=[.30,.28,.26,.20,.15,.12],SEV=1.2,rGrid=new Map(),wGrid=new Map(),chains=[],GOB=[];let YOL=null;// SEV: banketin eni, GOB: döner kavşaklar
+const uzun=p=>{let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l};
+function yumusat(p,w){// keskin köşeyi kısa bir yaya çevir; uçlar yerinde kalır
+  if(p.length<3)return p;const r=[p[0]];for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1],u=Math.hypot(a[0]-b[0],a[1]-b[1]),v=Math.hypot(c[0]-b[0],c[1]-b[1]);if(u<.3||v<.3){r.push(b);continue}
+    const t=Math.acos(clamp(-((a[0]-b[0])*(c[0]-b[0])+(a[1]-b[1])*(c[1]-b[1]))/u/v,-1,1));if(t<.2){r.push(b);continue}const d=Math.min(u*.48,v*.48,w*(.6+t*1.3)),A=[b[0]+(a[0]-b[0])/u*d,b[1]+(a[1]-b[1])/u*d],C2=[b[0]+(c[0]-b[0])/v*d,b[1]+(c[1]-b[1])/v*d],n=Math.ceil(t/.22);
+    for(let k=0;k<=n;k++){const q=k/n,e=1-q;r.push([e*e*A[0]+2*q*e*b[0]+q*q*C2[0],e*e*A[1]+2*q*e*b[1]+q*q*C2[1]])}}
+  r.push(p[p.length-1]);return r}
+function yolHazirla(){// harita çizgilerinden yollar: göbekler tam daire, köşeler yay, kavşaklar tek parça
+  let L=W.roads.map(r=>({c:r[0],w:r[1],p:pts(r,3)}));const halka=[];
+  L=L.filter(r=>{const p=r.p,n=p.length,l=uzun(p);if(r.c>2||n<8||l<30||l>260||Math.hypot(p[0][0]-p[n-1][0],p[0][1]-p[n-1][1])>1.5)return true;let A=0,x=0,z=0;for(let i=1;i<n;i++){const k=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])/l;A+=p[i-1][0]*p[i][1]-p[i][0]*p[i-1][1];x+=(p[i][0]+p[i-1][0])/2*k;z+=(p[i][1]+p[i-1][1])/2*k}if(2*Math.PI*Math.abs(A)/l/l<.85)return true;
+    const w=Math.max(r.w,6.5),R=l/TAU;halka.push({c:1,w,p:[...Array(49)].map((_,i)=>[x+Math.cos(i/48*TAU)*R,z+Math.sin(i/48*TAU)*R]),halka:1});GOB.push({x,z,R,w,ic:R-w/2,k:r.c});return false});
+  // göbeğe gelen yollar halkanın dışında biter
+  for(const g of GOB){const T=g.R+g.w/2-.7,N=[];for(const r of L){const p=r.p;if(!p.some(q=>Math.hypot(q[0]-g.x,q[1]-g.z)<T)){N.push(r);continue}let cur=[];const bit=()=>{if(cur.length>1&&uzun(cur)>2)N.push({...r,p:cur});cur=[]};
+      for(let i=0;i<p.length;i++){const q=p[i],ic=Math.hypot(q[0]-g.x,q[1]-g.z)<T;if(i){const o=p[i-1],oi=Math.hypot(o[0]-g.x,o[1]-g.z)<T;if(oi!=ic){let a=0,b=1;for(let k=0;k<24;k++){const m=(a+b)/2;(Math.hypot(lerp(o[0],q[0],m)-g.x,lerp(o[1],q[1],m)-g.z)<T)==oi?a=m:b=m}cur.push([lerp(o[0],q[0],a),lerp(o[1],q[1],a)]);if(ic)bit()}}if(!ic)cur.push(q)}bit()}L=N}
+  if(GOB.length)W.b=W.b.filter((b,i)=>i<W.nh||!GOB.some(g=>Math.hypot(b[0]-g.x,-b[1]-g.z)<g.R+g.w/2+1+Math.min(b[2],b[3])/2));
+  // üç ve daha çok kolun birleştiği yer: çizgisiz tek parça asfalt
+  const D=new Map(),ek=(q,r,n)=>{const k=Math.round(q[0]*2)+','+Math.round(q[1]*2),d=D.get(k)||D.set(k,{x:q[0],z:q[1],n:0,w:0,c:9}).get(k);d.n+=n;d.w=Math.max(d.w,r.w);d.c=Math.min(d.c,r.c)};for(const r of L)if(r.c<4)r.p.forEach((q,i)=>ek(q,r,i&&i<r.p.length-1?2:1));
+  const yama=[...D.values()].filter(d=>d.n>2).map(d=>({x:d.x,z:d.z,R:d.w/2*1.12+.7,c:d.c}));
+  for(const r of L)if(r.c<5)r.p=yumusat(r.p,r.w);return YOL={L:[...L,...halka].sort((a,b)=>b.c-a.c),yama}}
+const yolda=(x,z,r)=>{const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const s of l){if(s.r==r||s[5]>3)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4])return true}return false};// nokta başka bir yolun içinde mi
+function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
   const B=new Map();
   for(const r of list){
     const p=[];for(let i=0;i<r.p.length;i++){if(i){const a=r.p[i-1],b=r.p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/(r.c===0?s0:step)));for(let k=1;k<=n;k++)p.push([lerp(a[0],b[0],k/n),lerp(a[1],b[1],k/n)])}else p.push(r.p[0])}
     let len=0,prev=null,cur=null;
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;if(i)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
-      const key=Math.floor(p[i][0]/chunk)+','+Math.floor(p[i][1]/chunk);let o=B.get(key);if(!o)B.set(key,o={p:[],u:[],c:[],i:[]});
-      const emit=o=>{const s=o.p.length/3;for(let e=-1;e<=1;e++){const x=p[i][0]-dz*r.w/2*e,z=p[i][1]+dx*r.w/2*e;o.p.push(x,H(x,z)+off(r),z);o.u.push(e*r.w/2,len);o.c.push(r.c,r.w/2)}return s};
-      if(cur&&cur!==o){const s=emit(cur);cur.i.push(prev,prev+1,s,prev+1,s+1,s,prev+1,prev+2,s+1,prev+2,s+2,s+1);prev=emit(o)}
-      else{const s=emit(o);if(cur)o.i.push(prev,prev+1,s,prev+1,s+1,s,prev+1,prev+2,s+1,prev+2,s+2,s+1);prev=s}
+      const key=Math.floor(p[i][0]/chunk)+','+Math.floor(p[i][1]/chunk);let o=B.get(key);if(!o)B.set(key,o={p:[],u:[],c:[],i:[],k:[]});
+      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ort=m>3&&[-1,1].map(k=>yolda(p[i][0]-dz*(hw+.15)*k,p[i][1]+dx*(hw+.15)*k,r)),cl=ort&&r.c==0&&(ort[0]||ort[1])?.75:r.c,emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e;o.p.push(x,H(x,z)+(dis?-.10:off(r)),z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:0)});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
+      if(cur&&cur!==o){const s=emit(cur);bag(cur,prev,s);prev=emit(o)}
+      else{const s=emit(o);if(cur)bag(o,prev,s);prev=s}
       cur=o;
     }
   }
-  for(const[key,o]of B){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.p.map((_,i)=>i%3==1?1:0),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.setAttribute('cls',new THREE.Float32BufferAttribute(o.c,2));g.setIndex(o.i);const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);if(min||far<1e9){const q=key.split(',');cells.push({yol:1,I:m,x:(+q[0]+.5)*chunk,z:(+q[1]+.5)*chunk,min,far})}}
+  for(const y of yama||[]){const o=B.get(Math.floor(y.x/chunk)+','+Math.floor(y.z/chunk));if(!o)continue;const s=o.p.length/3,c=y.c<3?1.5:3.2,h=RO[y.c]+.04;for(const f of[0,.55,1])for(let k=0;k<16;k++){const a=k/16*TAU,x=y.x+Math.cos(a)*y.R*f,z=y.z+Math.sin(a)*y.R*f;o.p.push(x,H(x,z)+h,z);o.u.push(y.R*f,0);o.c.push(c,y.R,0)}
+    for(let f=0;f<2;f++)for(let k=0;k<16;k++){const a=s+f*16+k,b=s+f*16+(k+1)%16;o.i.push(a,b,a+16,b,b+16,a+16)}}
+  for(const[key,o]of B){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.p.map((_,i)=>i%3==1?1:0),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.setAttribute('cls',new THREE.Float32BufferAttribute(o.c,3));g.setIndex(o.k.concat(o.i));const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);if(min||far<1e9){const q=key.split(',');cells.push({yol:1,I:m,x:(+q[0]+.5)*chunk,z:(+q[1]+.5)*chunk,min,far})}}
 }
 function makeRoads(){
   const mat=new THREE.MeshLambertMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,transparent:true});
   mat.onBeforeCompile=s=>{FLATN(s);s.uniforms.uSnow=U.snow;s.uniforms.uNoi=U.noi;s.uniforms.uFb=U.fb;
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec2 cls;varying vec2 vC,vU;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvC=cls;vU=uv;vP=position;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vC,vU;varying vec3 vP;uniform float uSnow;'+NOISE).replace('#include <color_fragment>',`{
-      float d=length(vP-cameraPosition),a=abs(vU.x),e=vC.y-a,n=vn(vP.xz*1.7)*.5+vn(vP.xz*.35)*.5,g=mix(vn(vP.xz*9.),.5,smoothstep(20.,90.,d));vec3 c;float al=1.;
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 cls;varying vec2 vC,vU;varying float vO;varying vec3 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvC=cls.xy;vO=cls.z;vU=uv;vP=position;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vC,vU;varying float vO;varying vec3 vP;uniform float uSnow;'+NOISE).replace('#include <color_fragment>',`{
+      float d=length(vP-cameraPosition),a=abs(vU.x),e=vC.y-a,n=vn(vP.xz*1.7)*.5+vn(vP.xz*.35)*.5,g=mix(vn(vP.xz*9.),.5,smoothstep(20.,90.,d));vec3 c;float al=1.;vec3 tp=mix(S(.55,.50,.36),S(.66,.60,.45),n)*(.86+g*.28);
       if(vC.x<2.5){c=mix(S(.40,.40,.41),S(.52,.51,.49),n)*(.88+g*.24);
         if(vC.x<.5){float l=smoothstep(.10,.06,abs(e-.45));l=max(l,smoothstep(.10,.06,a)*step(.5,fract(vU.y/12.)));c=mix(c,vec3(.75),l*.85);}
-        else {c=mix(c,S(.36,.35,.34),smoothstep(.62,.7,vn(vP.xz*.22+4.))*.6);}
+        else if(vC.x>.9&&abs(vC.x-1.5)>.1){c=mix(c,S(.36,.35,.34),smoothstep(.62,.7,vn(vP.xz*.22+4.))*.6);}
         al=smoothstep(0.,vC.x<.5?.15:.7,e+(n-.5)*.7);}
       else if(vC.x<3.5){c=mix(S(.55,.53,.49),S(.66,.61,.52),n)*(.86+g*.28);al=smoothstep(0.,.8,e+(n-.5)*.8);}
       else{float tr=smoothstep(.55,.25,abs(a-.75));c=mix(S(.63,.55,.41),S(.72,.64,.49),n)*(.86+g*.28);al=(vC.x<4.5?max(tr,.35):.85)*smoothstep(0.,.5,e);}
+      if(vC.x<3.5&&abs(vC.x-1.5)>.1&&abs(vC.x-3.2)>.1){float O=smoothstep(.3,.6,vO);c=mix(tp,c,max(al,O));al=mix(smoothstep(-1.15,-.45,e+(n-.5)*.4),al,O);}// kenarı toprak bankete iner; başka yolun içinde kalan kenar eriyip gider
       c=mix(c,vec3(.72,.77,.85),uSnow*(vC.x<1.5?.35+.4*smoothstep(1.2,.2,e):.8));
       diffuseColor=vec4(c,al);}`)};
-  const L=W.roads.map(r=>({c:r[0],w:r[1],p:pts(r,3)})).sort((a,b)=>b.c-a.c);
-  // yakında sık, uzakta seyrek örnekli yol; en uzaktaki tarla izleri çizilmez
-  ribbons(L,5,r=>RO[r.c],mat,1000,2.2,0,1000);ribbons(L.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(L.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,6000);ribbons(L.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,3200);
-  for(const r of L)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],s=[a[0],a[1],b[0],b[1],r.w/2,r.c],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/20),seen=new Set();
+  const{L,yama}=YOL;
+  for(const r of L)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],s=Object.assign([a[0],a[1],b[0],b[1],r.w/2,r.c],{r}),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/20),seen=new Set();
     for(let k=0;k<=n;k++)for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){const key=Math.floor((lerp(a[0],b[0],k/n)+ox*6)/40)*1000+Math.floor((lerp(a[1],b[1],k/n)+oz*6)/40);if(!seen.has(key)){seen.add(key);(rGrid.get(key)||rGrid.set(key,[]).get(key)).push(s)}}}
+  // yakında sık, uzakta seyrek örnekli yol; en uzaktaki tarla izleri çizilmez
+  ribbons(L,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(L.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(L.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,6000);ribbons(L.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,3200);
   // trafik için ana yol zincirleri
   const M=L.filter(r=>r.c==0&&r.p.length>1);const st=new Map();M.forEach(r=>{const k=r.p[0].map(Math.round).join();(st.get(k)||st.set(k,[]).get(k)).push(r)});
   // her yol parçası tek zincirde: iki araç aynı şeritte üst üste binmesin. Önce başı boşta olanlardan başla
   {const son=new Set(M.map(r=>r.p[r.p.length-1].map(Math.round).join())),used=new Set(),bas=r=>son.has(r.p[0].map(Math.round).join())?1:0;for(const r of[...M].sort((a,b)=>bas(a)-bas(b))){if(used.has(r))continue;let p=[...r.p],c=r;used.add(r);for(let i=0;i<200;i++){const n=(st.get(c.p[c.p.length-1].map(Math.round).join())||[]).find(q=>!used.has(q)&&q.w>=8);if(!n)break;used.add(n);p=p.concat(n.p.slice(1));c=n}let len=0;for(let i=1;i<p.length;i++)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);if(len>700)chains.push({p,len})}}
-  chains.sort((a,b)=>b.len-a.len);chains.length=Math.min(chains.length,40);
+  chains.sort((a,b)=>b.len-a.len);chains.length=Math.min(chains.length,40);GOB.forEach(gobek);
 }
+function gobek(g){// orta ada: bordür, hafif bombeli çim, çalılar ve ortada bir ağaç
+  const R=g.ic+.05,N=40,p=[],c=[],ix=[],y=(x,z)=>H(x,z)+RO[1],kat=[[R,-.05,0xb9b4a8],[R,.20,0xc9c4b8],[R-.32,.21,0xc9c4b8],[R-.33,.19,0x6f8c42],[R*.6,.34,0x64823c],[R*.25,.42,0x5c7a38],[0,.44,0x5c7a38]];
+  for(const[r,h,k]of kat)for(let i=0;i<=N;i++){const a=i/N*TAU,x=g.x+Math.cos(a)*r,z=g.z+Math.sin(a)*r;p.push(x,y(x,z)+h,z);cA.set(k).multiplyScalar(.92+.16*hash(i,k%97));c.push(cA.r,cA.g,cA.b)}for(let k=0;k<kat.length-1;k++)for(let i=0;i<N;i++){const a=k*(N+1)+i,b=a+N+1;ix.push(a,b,a+1,a+1,b,b+1)}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(p,3));G.setAttribute('color',new THREE.Float32BufferAttribute(c,3));G.setIndex(ix);G.computeVertexNormals();const l=[],yer=(r,a)=>[g.x+Math.cos(a)*r,g.z+Math.sin(a)*r];
+  for(let i=0;i<Math.round(R*2.2);i++){const[x,z]=yer(R*.68,i/Math.round(R*2.2)*TAU),k=.34+.16*hash(i,g.x);sp(l,k,k*.8,k,x,y(x,z)+.48,z,[0x4d6c34,0x5f7f3a,0x577538][i%3])}
+  for(let i=0;i<R*5;i++){const[x,z]=yer(R*(.78+.1*hash(i,3)),i*2.4);sp(l,.07,.07,.07,x,y(x,z)+.36,z,[0xd8433a,0xf0c93a,0xf2efe6][i%3])}
+  const h=y(g.x,g.z)+.4;cy(l,.11,1.5,g.x,h+.7,g.z,0x6a5138);for(const[r,q,s]of[[1.35,1.5,1.5],[1.05,2.5,1.4],[.7,3.4,1.3],[.34,4.2,1.1]])cn(l,r,s,g.x,h+q,g.z,0x3d5d3a);boxCollider(g.x,g.z,.6,.6,0,h,2);
+  const m=new THREE.Mesh(G,snowTop(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.6)),b=new THREE.Mesh(merge(l),vMat);m.receiveShadow=b.castShadow=b.receiveShadow=true;m.matrixAutoUpdate=b.matrixAutoUpdate=false;scene.add(m,b)}
 function roadAt(x,z){const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||s[5]<best[5]))best=s}return best}
-function groundT(x,z){const r=roadAt(x,z);return H(x,z)+(r?RO[r[5]]:aprH(x,z))}
+function groundT(x,z){// yol, kenarındaki eğimli banket ve göbekler
+  for(const g of GOB){const d=Math.hypot(x-g.x,z-g.z);if(d<g.ic+.05)return H(x,z)+RO[1]+lerp(.42,.2,d/g.ic)}
+  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=0;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}return H(x,z)+(y||aprH(x,z))}
 
 function waterMat(river){
   return new THREE.ShaderMaterial({uniforms:{t:U.t,sunD:U.sunD,sunC:U.sunC,skyC:U.skyC,horC:U.horC,fogD:U.fogD,snow:U.snow,uNoi:U.noi,uFb:U.fb},transparent:true,polygonOffset:river,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.DoubleSide,
@@ -314,7 +346,7 @@ function treeGeo(t){const tr=[],lf=[],ls=[],cc=[];let s=t*777+13;const R=()=>(s=
   const full=merge(lf),t2=[],q=[[.16,9],[.2,3.4],[.17,7],[.11,2]][t];full.setAttribute('cc',new THREE.Float32BufferAttribute(cc,4));if(q)put(t2,new THREE.CylinderGeometry(1,1,1,5,1,true),0,q[1]/2,0,[0x9b907c,0x6b5a47,0x5c4634,0x6a5545][t],0,0,0,q[0],q[1],q[0]);return[tr.length?merge(tr):null,full,q?merge(t2):null,merge(ls)]}
 async function makeTrees(){
   const u=await inflate(W.trees),n=W.nt,p=new Int16Array(u.buffer,0,n*2),B=new Map(),tint=[0x8fa06a,0x86985c,0x5e7a58,0x93a866,0x8d8f5c];
-  for(let i=0;i<n;i++){const t={x:p[i*2],z:-p[i*2+1],t:u[n*4+i*2],s:u[n*4+i*2+1]/50};t.x+=hash(i,1)-.5;t.z+=hash(i,2)-.5;if(KOY&&t.t==4&&Math.abs(t.x-1)<20&&Math.abs(t.z+24)<8)continue;t.y=H(t.x,t.z)-.1;t.r=hash(i,3)*TAU;trees.push(t);
+  for(let i=0;i<n;i++){const t={x:p[i*2],z:-p[i*2+1],t:u[n*4+i*2],s:u[n*4+i*2+1]/50};t.x+=hash(i,1)-.5;t.z+=hash(i,2)-.5;if(KOY&&t.t==4&&Math.abs(t.x-1)<20&&Math.abs(t.z+24)<8||GOB.some(g=>Math.hypot(t.x-g.x,t.z-g.z)<g.R+g.w/2+1))continue;t.y=H(t.x,t.z)-.1;t.r=hash(i,3)*TAU;trees.push(t);
     const k=Math.floor(t.x/40)*1000+Math.floor(t.z/40);(tGrid.get(k)||tGrid.set(k,[]).get(k)).push(t);const b=Math.floor(t.x/1000)+','+Math.floor(t.z/1000);(B.get(b)||B.set(b,[]).get(b)).push(t)}
   const lg=new THREE.SphereGeometry(1,7,5),q=lg.attributes.position;for(let i=0;i<q.count;i++){const s=.82+.36*hash(Math.round(q.getX(i)*50),Math.round(q.getY(i)*50+q.getZ(i)*90));q.setXYZ(i,q.getX(i)*s,q.getY(i)*s,q.getZ(i)*s)}lg.computeVertexNormals();
   const yuv=(g,k)=>{const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const v=new V3().fromBufferAttribute(p,i).normalize();n.setXYZ(i,v.x,v.y,v.z);const s=k*(.88+.24*hash(Math.round(v.x*40),Math.round(v.y*40+v.z*70)));p.setXYZ(i,v.x*s,v.y*s,v.z*s)}return g},lg2=yuv(new THREE.IcosahedronGeometry(1,0),1.1),lg3=yuv(new THREE.OctahedronGeometry(1,0),1.18);
