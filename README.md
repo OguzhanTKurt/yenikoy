@@ -61,7 +61,7 @@ Sayılar tekerlek merkezlerinin modeldeki yeridir. 10-30 bin üçgen idealdir, t
 
 ## Katkı
 
-Kendi dalında çalış, bitince pull request aç. `main` dalı siteye konan sürümdür.
+Kendi dalında çalış, bitince pull request aç. `main` dalı siteye konan sürümdür. Git komutları adım adım: [KATKI.md](KATKI.md)
 
 - Oyunda gerçek marka logosu kullanma; modelin, sesin ya da görselin paylaşılabilir olduğundan emin ol ve kaynağını yaz.
 - Göndermeden önce `test.bat` çalıştır, kırmızı kalmasın. Bir de telefon boyutunda bak.

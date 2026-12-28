@@ -433,7 +433,8 @@ let kal=2,gO=2,auto=1;const gpu={ad:'',yaz:false,dahili:false};
 window.kalNo=()=>kal;
 function gpuBak(){try{const x=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),e=x.getExtension('WEBGL_debug_renderer_info'),s=String(x.getParameter(e?e.UNMASKED_RENDERER_WEBGL:x.RENDERER));x.getExtension('WEBGL_lose_context')?.loseContext();
   const m=s.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| Vulkan|, |\)$)/);gpu.ad=(m?m[1]:s).replace(/^ANGLE Metal Renderer: /,'');gpu.yaz=/swiftshader|llvmpipe|basic render|software/i.test(s);gpu.dahili=/intel(?!.*arc)|radeon(\(tm\))? (graphics|vega|[67]\d0m|8\d0m)|mali|adreno|powervr/i.test(s)}catch(e){}}
-function setG(i){kal=i;const q=KAL[i];U.cut.value=q.cut;U.near.value=q.near;U.uzak=q.uz;U.det=q.det;setGrass(q.gr);const s=sun.shadow;if(q.sh&&s.mapSize.x!=q.sh){s.mapSize.set(q.sh,q.sh);if(s.map){s.map.dispose();s.map=null}}sun.castShadow=q.sh>0;ren.shadowMap.needsUpdate=true;tcx=celX=araX=1e9;size()}
+function setG(i){kal=i;const q=KAL[i];const m=opt.ciz||1;U.kes=Math.min(q.cut*m,300);U.cut.value=U.kes;U.near.value=q.near*clamp(m,.7,1.3);U.uzak=q.uz*m;U.det=q.det;setGrass(Math.min(150,Math.round(q.gr*Math.sqrt(m)/2)*2));// m: çizim mesafesi ayarı
+  const s=sun.shadow;if(q.sh&&s.mapSize.x!=q.sh){s.mapSize.set(q.sh,q.sh);if(s.map){s.map.dispose();s.map=null}}sun.castShadow=q.sh>0;ren.shadowMap.needsUpdate=true;tcx=celX=araX=1e9;size()}
 function size(){const w=innerWidth,h=innerHeight,q=KAL[kal];ren.setPixelRatio(Math.min(devicePixelRatio||1,q.pr,Math.sqrt(q.mp*1e6/(w*h)))*auto);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!$('har').classList.contains('hid'))drawMap()}
 // sayaç elle artırılır: gölge çizilmeyen karede de iskelet ve ağaç listeleri güncellensin
 const ciz=()=>{ren.info.render.frame++;ren.render(scene,cam)};

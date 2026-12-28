@@ -6,7 +6,7 @@ const hash=(a,b)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floo
 const C=h=>new THREE.Color(h);
 const X0=-7000,X1=25000,Z0=-11000,Z1=7000,ST=31.25,NX=1025,NZ=577,GX=X1-X0,GZ=Z1-Z0;
 let W,HH,lakeM,scene,cam,ren,sun,hemi,sky;
-const U={t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null}};
+const U={kes:135,t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null}};
 
 async function inflate(b64){
   const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
@@ -130,7 +130,7 @@ function makeTerrain(){
     const et=(f,m)=>{let o=null;for(let k=0;k<=m;k++){const[i,j]=f(k),a=j*w1+i,b=put(i,j,ci==0||cj==0||ci==7||cj==5?250:70);if(o)I.push(o[0],a,o[1],a,b,o[1],o[0],o[1],a,a,o[1],b);o=[a,b]}};et(k=>[k,0],nx);et(k=>[k,nz],nx);et(k=>[0,k],nz);et(k=>[nx,k],nz);
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(n),4,true));g.setIndex(I);const x=X0+(ci*4+2)*1000,z=Z0+(cj*3+1.5)*1000;g.boundingSphere=new THREE.Sphere(new V3(x,(lo+hi)/2,z),Math.hypot(2500,(hi-lo)/2+250));const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.visible=false;scene.add(m);buyA.push({m,x,z,on:false})}
 }
-function updArazi(x,z,f){if(!f&&Math.hypot(x-araX,z-araZ)<60)return;araX=x;araZ=z;const k=clamp(U.uzak||1,.7,1.3);for(const b of buyA){b.on=Math.max(Math.abs(b.x-x)-2000,Math.abs(b.z-z)-1500)>8500*k;b.m.visible=b.on}for(const t of tabela)t.visible=Math.hypot(t.position.x-x,t.position.z-z)<1100;for(const a of arazi){if(a.m.visible=!buyA[a.b].on);else continue;const d=Math.max(Math.abs(a.x-x),Math.abs(a.z-z))-500,l=d<2200*k?0:d<5200*k?1:d<11000*k?2:3;if(l!=a.l){a.l=l;a.g.setIndex(a.ix[l])}}}
+function updArazi(x,z,f){if(!f&&Math.hypot(x-araX,z-araZ)<60)return;araX=x;araZ=z;const k=clamp(U.uzak||1,.7,2);for(const b of buyA){b.on=Math.max(Math.abs(b.x-x)-2000,Math.abs(b.z-z)-1500)>8500*k;b.m.visible=b.on}for(const t of tabela)t.visible=Math.hypot(t.position.x-x,t.position.z-z)<1100;for(const a of arazi){if(a.m.visible=!buyA[a.b].on);else continue;const d=Math.max(Math.abs(a.x-x),Math.abs(a.z-z))-500,l=d<2200*k?0:d<5200*k?1:d<11000*k?2:3;if(l!=a.l){a.l=l;a.g.setIndex(a.ix[l])}}}
 function makeFar(far,fm){
   const N=151,p=[],ix=[],wi=[],wp=[],L=W.L[0];
   const inside=(x,z)=>x>X0+50&&x<X1-50&&z>Z0+50&&z<Z1-50;
@@ -355,7 +355,7 @@ async function makeTrees(){
   for(const l of B.values()){const m=new THREE.InstancedMesh(lg,lm,l.length);l.forEach((t,i)=>{const s=SH[t.t];m.setMatrixAt(i,M.compose(new V3(t.x,t.y+s[2]*t.s,t.z),Q.setFromAxisAngle(up,t.r),new V3(s[0]*t.s,s[1]*t.s,s[0]*t.s)));m.setColorAt(i,cA.set(LC[t.t]).multiplyScalar(.8+.4*hash(t.x,t.z)))});m.computeBoundingSphere();m.matrixAutoUpdate=false;scene.add(m);cell(m,[[0,lg],[330,lg2],[1100,lg3]],6500,3200)}
   const tm=windy(new THREE.MeshLambertMaterial({vertexColors:true}),true);const lt=[leafTex(0),leafTex(1),leafTex(2),leafTex(3),leafTex(4)];
   // her tür için: yakın (tam yaprak), orta (üçte bir yaprak, daha iri) ve yalnızca gölge veren kopya
-  for(let t=0;t<5;t++){const[a,b,a2,b2]=treeGeo(t),N=[500,900,350,500,500][t],F=[160,260,120,200,260][t],lmt=()=>snowTop(new THREE.MeshLambertMaterial({map:lt[t],vertexColors:true,alphaTest:.45,side:THREE.DoubleSide}),.6);
+  for(let t=0;t<5;t++){const[a,b,a2,b2]=treeGeo(t),N=[1600,2800,1100,1600,1600][t],F=[160,260,120,200,260][t],lmt=()=>snowTop(new THREE.MeshLambertMaterial({map:lt[t],vertexColors:true,alphaTest:.45,side:THREE.DoubleSide}),.6);
     const mk=(g,m,n)=>{if(!g)return null;const o=new THREE.InstancedMesh(g,m,n);o.frustumCulled=false;o.count=0;o.matrixAutoUpdate=false;o.instanceMatrix.setUsage(THREE.DynamicDrawUsage);scene.add(o);return o};
     const m1=windy(lmt(),true,true,true),m2=windy(lmt(),true,true);const p={L:mk(b,m1,F),T:mk(a,tm,F),l:mk(b2,m2,N),t:mk(a2,tm,N),s:mk(b,m2,F),r:mk(a2,tm,F),N,F,b,b2,tint:tint[t]};
     p.s.customDepthMaterial=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:lt[t],alphaTest:.45,side:THREE.DoubleSide});if(p.T)p.T.receiveShadow=true;
@@ -365,10 +365,11 @@ async function makeTrees(){
 let tcx=1e9,tcz=1e9,near5=[[],[],[],[],[]],tv0=null;
 const upd=(o,n)=>{if(!o)return;for(const a of[o.instanceMatrix,o.instanceColor])if(a){a.clearUpdateRanges();if(n)a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true}};
 function updTrees(x,z,force){
-  if(force||Math.hypot(x-tcx,z-tcz)>=12){tcx=x;tcz=z;tv0=null;const R=U.cut.value+14,M=new THREE.Matrix4,Q=new THREE.Quaternion,up=new V3(0,1,0),l=[];near5=[[],[],[],[],[]];
+  if(force||Math.hypot(x-tcx,z-tcz)>=12){tcx=x;tcz=z;tv0=null;const R=U.kes+14,M=new THREE.Matrix4,Q=new THREE.Quaternion,up=new V3(0,1,0),l=[];near5=[[],[],[],[],[]];
     for(let i=Math.floor((x-R)/40);i<=Math.floor((x+R)/40);i++)for(let j=Math.floor((z-R)/40);j<=Math.floor((z+R)/40);j++){const g=tGrid.get(i*1000+j);if(g)for(const t of g){const d=(t.x-x)**2+(t.z-z)**2;if(d<R*R)l.push([d,t])}}
     l.sort((a,b)=>a[0]-b[0]);
-    for(const[d,t]of l){const p=pools[t.t],L=near5[t.t];if(L.length>=p.N)continue;if(!t.m){t.m=new Float32Array(M.compose(new V3(t.x,t.y,t.z),Q.setFromAxisAngle(up,t.r),new V3(t.s,t.s*(.9+.2*hash(t.z,t.x)),t.s)).elements);const c=cA.set(p.tint).multiplyScalar(.95+.45*hash(t.x,t.z));t.c=[c.r,c.g,c.b]}L.push(t)}
+    let dus=1e9;for(const[d,t]of l){const p=pools[t.t],L=near5[t.t];if(L.length>=p.N){dus=Math.min(dus,d);continue}if(!t.m){t.m=new Float32Array(M.compose(new V3(t.x,t.y,t.z),Q.setFromAxisAngle(up,t.r),new V3(t.s,t.s*(.9+.2*hash(t.z,t.x)),t.s)).elements);const c=cA.set(p.tint).multiplyScalar(.95+.45*hash(t.x,t.z));t.c=[c.r,c.g,c.b]}L.push(t)}
+    U.cut.value=Math.min(U.kes,Math.sqrt(dus)-6);// tavan dolarsa uzak ağaca daha yakından geçilir, arada boşluk kalmaz
     pools.forEach((p,i)=>{let n=0;for(const t of near5[i]){if(n>=p.F||Math.hypot(t.x-x,t.z-z)>88)break;p.s.instanceMatrix.array.set(t.m,n*16);if(p.r)p.r.instanceMatrix.array.set(t.m,n*16);n++}for(const o of[p.s,p.r])if(o){o.sn=n;upd(o,n)}})}
   viewTrees();
 }
@@ -383,18 +384,18 @@ function viewTrees(){
 function treePush(p,r){const l=tGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));let hit=0;if(l)for(const t of l){if(t.t==4)continue;const R=r+.22*t.s,dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz);if(d<R&&d>.001){p.x=t.x+dx/d*R;p.z=t.z+dz/d*R;hit=1}}return hit}
 
 /* ---------- çimen ---------- */
-let grass,gN=100,gC=.72,gCell;
+const GM=150;let grass,gN=0,gC=.72,gCell;// GM: en geniş çimen karesi
 function makeGrass(){
   const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
   for(let k=0;k<2;k++){for(let i=0;i<46;i++){const x=k*128+12+hash(i,k)*104,h=38+hash(i,k+3)**1.6*84,b=(hash(i,k+5)-.5)*40;g.strokeStyle=`rgb(${150+hash(i,9)*60|0},${160+hash(i,8)*60|0},${120+hash(i,7)*40|0})`;g.lineWidth=2;g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+b*.2,128-h*.6,x+b,128-h);g.stroke();
       if(k&&i%4==0){g.fillStyle=i%8?'#e8442c':'#f3ead0';g.beginPath();g.arc(x+b,128-h+5,4.5,0,TAU);g.fill()}}}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   const l=[],pl=new THREE.PlaneGeometry(1,1);pl.translate(0,.5,0);put(l,pl,0,0,0,0xffffff);put(l,pl,0,0,0,0xffffff,0,1.05);put(l,pl,0,0,0,0xffffff,0,2.1);const ge=merge(l);const nn=ge.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);
-  gCell=new Int32Array(gN*gN*2).fill(1e8);const fa=new THREE.InstancedBufferAttribute(new Float32Array(gN*gN),1);ge.setAttribute('fl',fa);
+  gCell=new Int32Array(GM*GM*2).fill(1e8);const fa=new THREE.InstancedBufferAttribute(new Float32Array(GM*GM),1);ge.setAttribute('fl',fa);
   const m=new THREE.MeshLambertMaterial({map:t,alphaTest:.4,side:THREE.DoubleSide});m.onBeforeCompile=s=>{FLATN(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+LEAF);Object.assign(s.uniforms,{uT:U.t,uWi:U.wind,uSnow:U.snow,uGr:U.gr});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fl;uniform float uT,uWi,uSnow,uGr;varying float vY;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=vec2(uv.x*.5+fl*.5,uv.y);vY=uv.y;').replace('#include <begin_vertex>',`#include <begin_vertex>
     {vec3 o=instanceMatrix[3].xyz;float d=length(o.xz-cameraPosition.xz);transformed.y*=1.-smoothstep(uGr*.68,uGr,d);transformed*=1.-uSnow*step(.25,fract(o.x*7.3))-uSnow*.4*step(fract(o.x*7.3),.25);float w=sin(uT*1.9+o.x*.5+o.z*.3)*.5+sin(uT*3.7+o.x*1.3)*.2;transformed.x+=w*.22*position.y*uWi;}`);
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vY;uniform float uSnow;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.62+.5*vY;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),uSnow*.5*vY);')};
-  grass=new THREE.InstancedMesh(ge,m,gN*gN);grass.fl=fa;grass.frustumCulled=false;grass.receiveShadow=true;for(let i=0;i<gN*gN;i++)grass.setColorAt(i,cA.set(0));scene.add(grass);
+  grass=new THREE.InstancedMesh(ge,m,GM*GM);grass.fl=fa;grass.frustumCulled=false;grass.receiveShadow=true;for(let i=0;i<GM*GM;i++)grass.setColorAt(i,cA.set(0));grass.count=0;grass.visible=false;scene.add(grass);
 }
 const noGrass=[];
 let gx0=1e9,gz0=1e9;
