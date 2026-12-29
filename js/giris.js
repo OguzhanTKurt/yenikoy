@@ -3,9 +3,9 @@
 /* ---------- araba seçimi ---------- */
 const GAR={on:true,a:.6,sr:null};
 function arabaKur(tip,renk){// ilk aracı seçilenle değiştir
-  const e=cars[0],c=addCar('araba',e.x,e.z,e.yaw);cars.pop();c.key=e.key;c.ts=e.ts;c.gar=e.gar;scene.remove(e.g);e.g.traverse(o=>{if(o.geometry&&![gBox,gSph,gCyl,gCone,gCyl24].includes(o.geometry))o.geometry.dispose()});cars[0]=c;place(c,0);return c}
+  const e=cars[0],c=addCar('araba',e.x,e.z,e.yaw);cars.pop();c.key=e.key;c.ts=e.ts;c.gar=e.gar;scene.remove(e.g);e.g.traverse(o=>{if(o.geometry&&![gBox,gSph,gCyl,gCone,gCyl24].includes(o.geometry))o.geometry.dispose()});cars[0]=c;modKoy(c,modlu(c.tip));place(c,0);return c}
 function arabaSec(tip,renk){const n=ARB.length;opt.ar=(tip+n)%n;opt.rn=renk;arabaKur();arabaYaz();save()}
-function arabaYaz(){const o=ARB[opt.ar||0],r=opt.rn??o.rk;$('arad').textContent=o.ad;$('arat').textContent=o.tanim;$('aro').textContent=`${o.bg} bg · ${o.hiz} km/sa · 0-100 ${String(o.yuz).replace('.',',')} sn`;[...$('renk').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==r))}
+function arabaYaz(){const o=ARB[opt.ar||0],r=opt.rn??o.rk;$('arad').textContent=o.ad;$('arat').textContent=o.tanim;const m=modlu(opt.ar||0),h=MODH[opt.ar||0];$('aro').textContent=`${m?modBg(o):o.bg} bg · ${m?h[0]:o.hiz} km/sa · 0-100 ${String(m?h[1]:o.yuz).replace('.',',')} sn${m?' · modifiyeli':''}`;[...$('renk').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==r))}
 // giriş ekranında seçili araba evin önünde yavaşça döner
 let GY=[2.9,-6.2];
 function garaj(d,t){if(!GAR.on||!cars[0])return false;const c=cars[0],w=innerWidth,h=innerHeight,dik=w<h;if(!c.gar){c.gar=[c.x,c.z,c.yaw]}c.x=GY[0];c.z=GY[1];c.v=c.st=0;GAR.a+=d*.32;c.yaw=GAR.a;place(c,0);

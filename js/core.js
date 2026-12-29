@@ -384,28 +384,33 @@ function viewTrees(){
 function treePush(p,r){const l=tGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));let hit=0;if(l)for(const t of l){if(t.t==4)continue;const R=r+.22*t.s,dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz);if(d<R&&d>.001){p.x=t.x+dx/d*R;p.z=t.z+dz/d*R;hit=1}}return hit}
 
 /* ---------- çimen ---------- */
-const GM=150;let grass,gN=0,gC=.72,gCell;// GM: en geniş çimen karesi
+// 0: yakındaki öbekler; 1 ve 2: uzağı kaplayan geniş, seyrek öbekler. C: kare boyu (m), M: en çok kare
+const GM=150,gC=.72,noGrass=[],CIM=[{C:gC,M:GM},{C:2.1,M:124},{C:4.6,M:122}].map(q=>({...q,N:0,gx:1e9,gz:1e9,ic:{value:0},dis:{value:1}}));let grass,gN=0;
 function makeGrass(){
   const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
   for(let k=0;k<2;k++){for(let i=0;i<46;i++){const x=k*128+12+hash(i,k)*104,h=38+hash(i,k+3)**1.6*84,b=(hash(i,k+5)-.5)*40;g.strokeStyle=`rgb(${150+hash(i,9)*60|0},${160+hash(i,8)*60|0},${120+hash(i,7)*40|0})`;g.lineWidth=2;g.beginPath();g.moveTo(x,128);g.quadraticCurveTo(x+b*.2,128-h*.6,x+b,128-h);g.stroke();
       if(k&&i%4==0){g.fillStyle=i%8?'#e8442c':'#f3ead0';g.beginPath();g.arc(x+b,128-h+5,4.5,0,TAU);g.fill()}}}
-  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
-  const l=[],pl=new THREE.PlaneGeometry(1,1);pl.translate(0,.5,0);put(l,pl,0,0,0,0xffffff);put(l,pl,0,0,0,0xffffff,0,1.05);put(l,pl,0,0,0,0xffffff,0,2.1);const ge=merge(l);const nn=ge.attributes.normal;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);
-  gCell=new Int32Array(GM*GM*2).fill(1e8);const fa=new THREE.InstancedBufferAttribute(new Float32Array(GM*GM),1);ge.setAttribute('fl',fa);
-  const m=new THREE.MeshLambertMaterial({map:t,alphaTest:.4,side:THREE.DoubleSide});m.onBeforeCompile=s=>{FLATN(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+LEAF);Object.assign(s.uniforms,{uT:U.t,uWi:U.wind,uSnow:U.snow,uGr:U.gr});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fl;uniform float uT,uWi,uSnow,uGr;varying float vY;').replace('#include <uv_vertex>','#include <uv_vertex>\nvMapUv=vec2(uv.x*.5+fl*.5,uv.y);vY=uv.y;').replace('#include <begin_vertex>',`#include <begin_vertex>
-    {vec3 o=instanceMatrix[3].xyz;float d=length(o.xz-cameraPosition.xz);transformed.y*=1.-smoothstep(uGr*.68,uGr,d);transformed*=1.-uSnow*step(.25,fract(o.x*7.3))-uSnow*.4*step(fract(o.x*7.3),.25);float w=sin(uT*1.9+o.x*.5+o.z*.3)*.5+sin(uT*3.7+o.x*1.3)*.2;transformed.x+=w*.22*position.y*uWi;}`);
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vY;uniform float uSnow;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.62+.5*vY;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),uSnow*.5*vY);')};
-  grass=new THREE.InstancedMesh(ge,m,GM*GM);grass.fl=fa;grass.frustumCulled=false;grass.receiveShadow=true;for(let i=0;i<GM*GM;i++)grass.setColorAt(i,cA.set(0));grass.count=0;grass.visible=false;scene.add(grass);
+  const c2=document.createElement('canvas');c2.width=512;c2.height=64;const g2=c2.getContext('2d');for(let i=0;i<210;i++){const o=.30+.70*Math.abs(Math.sin(i*.09+hash(i>>4,2)*2)),x=14+hash(i,21)*484,h=(16+hash(i,23)**1.5*46)*o*Math.min(1,.35+Math.min(x,512-x)/90),b=(hash(i,25)-.5)*16;g2.strokeStyle=`rgb(${150+hash(i,9)*60|0},${160+hash(i,8)*60|0},${120+hash(i,7)*40|0})`;g2.lineWidth=2.6;g2.beginPath();g2.moveTo(x,64);g2.quadraticCurveTo(x+b*.2,64-h*.6,x+b,64-h);g2.stroke()}
+  const doku=k=>{const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;return t},t1_=doku(c),t2_=doku(c2);
+  CIM.forEach((L,no)=>{
+    const l=[],pl=new THREE.PlaneGeometry(1,1);pl.translate(0,.5,0);for(const a of no==2?[0,1.57]:[0,1.05,2.1])put(l,pl,0,0,0,0xffffff,0,a);const ge=merge(l),nn=ge.attributes.normal,n2=L.M*L.M;for(let i=0;i<nn.count;i++)nn.setXYZ(i,0,1,0);
+    L.h=new Int32Array(n2*2).fill(1e8);const fa=new THREE.InstancedBufferAttribute(new Float32Array(n2),1);ge.setAttribute('fl',fa);
+    const m=new THREE.MeshLambertMaterial({map:no?t2_:t1_,alphaTest:.4,side:THREE.DoubleSide});m.customProgramCacheKey=()=>'cimen'+(no?1:0);m.onBeforeCompile=s=>{FLATN(s);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>'+LEAF);Object.assign(s.uniforms,{uT:U.t,uWi:U.wind,uSnow:U.snow,uGr:L.dis,uIc:L.ic});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute float fl;uniform float uT,uWi,uSnow,uGr,uIc;varying float vY;').replace('#include <uv_vertex>',`#include <uv_vertex>\nvMapUv=${no?'uv':'vec2(uv.x*.5+fl*.5,uv.y)'};vY=uv.y;`).replace('#include <begin_vertex>',`#include <begin_vertex>
+    {vec3 o=instanceMatrix[3].xyz;float d=length(o.xz-cameraPosition.xz);transformed.y*=1.-smoothstep(uGr*.68,uGr,d);${no?'transformed*=smoothstep(uIc*.62,uIc*.92,d);':''}transformed*=1.-uSnow*step(.25,fract(o.x*7.3))-uSnow*.4*step(fract(o.x*7.3),.25);float w=sin(uT*1.9+o.x*.5+o.z*.3)*.5+sin(uT*3.7+o.x*1.3)*.2;transformed.x+=w*${no?'.05':'.22'}*position.y*uWi;}`);
+      s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying float vY;uniform float uSnow;').replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=.62+.5*vY;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),uSnow*.5*vY);')};
+    const o=L.o=new THREE.InstancedMesh(ge,m,n2);o.fl=fa;o.frustumCulled=false;o.receiveShadow=!no;for(let i=0;i<n2;i++)o.setColorAt(i,cA.set(0));o.count=0;o.visible=false;scene.add(o)});grass=CIM[0].o;
 }
-const noGrass=[];
-let gx0=1e9,gz0=1e9;
-function setGrass(n){if(n==gN)return;gN=n;U.gr.value=Math.max(1,n*gC/2-1);grass.visible=n>0;grass.count=n*n;gCell.fill(1e8);gx0=1e9}
-function updGrass(x,z){if(!gN)return;const ci=Math.floor(x/gC),cj=Math.floor(z/gC);if(ci==gx0&&cj==gz0)return;gx0=ci;gz0=cj;const M=new THREE.Matrix4,Q=new THREE.Quaternion,up=new V3(0,1,0);let ch=0;
-  for(let a=-gN/2;a<gN/2;a++)for(let b=-gN/2;b<gN/2;b++){const i=ci+a,j=cj+b,k=((i%gN)+gN)%gN*gN+((j%gN)+gN)%gN;if(gCell[k*2]==i&&gCell[k*2+1]==j)continue;gCell[k*2]=i;gCell[k*2+1]=j;ch=1;
-    const r1=hash(i,j),r2=hash(j,i+7),px=(i+r1)*gC,pz=(j+r2)*gC;let s=.20+r2*.34;const den=hash(Math.floor(px/9),Math.floor(pz/9))*.5+hash(Math.floor(px/3.3),Math.floor(pz/3.3))*.5;
-    if(den<.3||wGrid.has(Math.floor(px/2)*10000+Math.floor(pz/2))||roadAt(px,pz)||insideB(px,pz,1e4)||lakeAt(px,pz)||aprH(px,pz)||noGrass.some(q=>px>q[0]&&px<q[1]&&pz>q[2]&&pz<q[3]))s=0;else if(slope(px,pz)>.3)s*=.5;
-    M.compose(new V3(px,H(px,pz)-.03,pz),Q.setFromAxisAngle(up,r1*TAU),new V3(s*1.9,s,s*1.9));grass.setMatrixAt(k,M);const dry=hash(Math.floor(px/14),Math.floor(pz/14));cA.set(dry>.45?0xbfae78:0x92a062).multiplyScalar(.9+r1*.45);grass.setColorAt(k,cA);grass.fl.setX(k,r2>.90?1:0)}
-  if(ch){grass.instanceMatrix.needsUpdate=grass.instanceColor.needsUpdate=grass.fl.needsUpdate=true}}
+function setGrass(n,R=0){// n: yakındaki kare sayısı, R: uzak çimenin bittiği yer (m)
+  gN=n;const r0=n*gC/2-1,cf=q=>2*Math.min(q.M/2,Math.ceil((R+1)/q.C));R=n&&R>r0*1.15?R:0;const n1=R?cf(CIM[1]):0,r1=n1*CIM[1].C/2-1,n2=R>r1*1.1?cf(CIM[2]):0;
+  [[n,r0,0],[n1,Math.min(r1,R),r0],[n2,n2*CIM[2].C/2-2,r1]].forEach(([N,d,ic],i)=>{const L=CIM[i];L.ic.value=Math.max(0,ic);if(N==L.N)return;L.N=N;L.dis.value=Math.max(1,d);L.o.visible=N>0;L.o.count=N*N;L.h.fill(1e8);L.gx=1e9})}
+const gM=new THREE.Matrix4,cimYok=(x,z)=>wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||insideB(x,z,1e4)||lakeAt(x,z)||aprH(x,z)||noGrass.some(q=>x>q[0]&&x<q[1]&&z>q[2]&&z<q[3]);
+function updGrass(x,z){CIM.forEach((L,no)=>{const N=L.N,C=L.C,G=L.o,h=L.h;if(!N)return;const ci=Math.floor(x/C),cj=Math.floor(z/C);if(ci==L.gx&&cj==L.gz)return;L.gx=ci;L.gz=cj;let ch=0;
+  for(let a=-N/2;a<N/2;a++)for(let b=-N/2;b<N/2;b++){const i=ci+a,j=cj+b,k=((i%N)+N)%N*N+((j%N)+N)%N;if(h[k*2]==i&&h[k*2+1]==j)continue;h[k*2]=i;h[k*2+1]=j;ch=1;
+    const r1=hash(i,j),r2=hash(j,i+7),px=(i+r1)*C,pz=(j+r2)*C;let s=.20+r2*.34,w=s*1.9;if(no)w=C*(1.05+r1*.4);const den=hash(Math.floor(px/9),Math.floor(pz/9))*.5+hash(Math.floor(px/3.3),Math.floor(pz/3.3))*.5,y=H(px,pz),e=no?w*.5:.4;
+    const gx=(H(px+e,pz)-y)/e,gz=(H(px,pz+e)-y)/e;if(den<.3||cimYok(px,pz)||no&&(cimYok(px+e,pz)||cimYok(px-e,pz)||cimYok(px,pz+e)||cimYok(px,pz-e)))s=w=0;else if(Math.hypot(gx,gz)>.3){s*=.5;if(!no)w*=.5}
+    const c=Math.cos(r1*TAU)*w,q=Math.sin(r1*TAU)*w,E=gM.elements;E[0]=c;E[1]=c*gx-q*gz;E[2]=-q;E[4]=0;E[5]=s;E[6]=0;E[8]=q;E[9]=q*gx+c*gz;E[10]=c;E[12]=px;E[13]=y-.03;E[14]=pz;G.setMatrixAt(k,gM);// öbek yamaca göre eğilir
+    const dry=hash(Math.floor(px/14),Math.floor(pz/14));cA.set(dry>.45?0xbfae78:0x92a062).multiplyScalar(.9+r1*.45);G.setColorAt(k,cA);if(!no)G.fl.setX(k,r2>.90?1:0)}
+  if(ch){G.instanceMatrix.needsUpdate=G.instanceColor.needsUpdate=true;if(!no)G.fl.needsUpdate=true}})}
 
 /* ---------- elektrik hatları ---------- */
 function makePower(){

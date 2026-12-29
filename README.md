@@ -17,7 +17,7 @@ Bilgisayarında PHP varsa online oyun da çalışır, yoksa yalnız o kısım at
 | Yer | İçinde ne var |
 | --- | --- |
 | `index.html` | Sayfa, arayüz ve stiller |
-| `js/` | Oyunun kendisi. `game.js` ana döngü ve görevler, `core.js` arazi, yol, ağaç, `araba.js` arabalar, `evler.js` evler, `online.js` online, `bolge.js` şehir değiştirme |
+| `js/` | Oyunun kendisi. `game.js` ana döngü ve görevler, `core.js` arazi, yol, ağaç, `araba.js` arabalar, `usta.js` motor ustası ve modifiye, `evler.js` evler, `online.js` online, `bolge.js` şehir değiştirme |
 | `bolgeler/` | Şehirler. Her şehir bir klasör, listesi `liste.js` |
 | `world.json`, `chars.json` | Yeniköy haritası, insan modelleri |
 | `oda.php`, `kayit.php` | Online odalar, hesaba kayıt |
