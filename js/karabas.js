@@ -3,7 +3,7 @@
 const KB={faz:null,t:0,c:null,y:null,p0:new V3,p1:new V3,ag:null};
 function kopDolu(c){const s=new Set();if(pl.car==c&&pl.yolcu)s.add(pl.yolcu.no);if(ODA)for(const u of ON.p.values())if(u.arac==c&&u.no)s.add(u.no);return s}
 function kopYer(c){
-  if(c.kind=='bisiklet')return null;
+  if(c.iki)return null;
   if(c.kind=='traktor'){const n=bales.filter(b=>b.g.parent==tr.g&&Math.abs(b.g.position.z-1.35)<.2).length;return{no:'r'+n,ust:tr.g,k:'R',p:[0,n?.88+(n-1)*1.15+1.19:.90,n?1.5:1.12],ry:0,ad:n?'balyaların üstüne kuruldu':'römorka atladı',gir:[1.7,0,2.4],sc:1}}
   if(c.kind=='tir'){const d=kopDolu(c),u={ust:c.g,k:c.key,gir:[1.9,0,-1.2],sc:.8};return!d.has(1)?{...u,no:'f',p:[.62,1.93,-1.20],ry:0,ad:'muavin koltuğuna kuruldu'}:!d.has(2)?{...u,no:'y',p:[-.1,1.95,-.72],ry:0,ad:'yatağa kuruldu'}:null}
   const O=ARB[c.tip],lf=O.yuk||0,d=kopDolu(c),u={ust:c.g,k:c.key};
@@ -37,7 +37,7 @@ function kopekTick(d,go,dur,set){// true: köpeği burası yürüttü
   if(!dog.follow&&!KB.faz)return false;
   if(c&&!otb){
     if(KB.c!=c){if(KB.faz=='i'||KB.faz=='a')kopBirak();KB.c=c;KB.faz='k';KB.t=0;KB.y=null}
-    const y=kopYer(c);if(!y){if(KB.faz!='y'){if(KB.faz=='i'||KB.faz=='a')kopBirak();KB.faz='y';KB.y=null;toast(c.kind=='bisiklet'?'Karabaş yanından koşacak.':'Araçta yer yok, Karabaş yanından koşacak.','n',2600)}dog.scale.setScalar(damp(dog.scale.x,1,8,d));return false}
+    const y=kopYer(c);if(!y){if(KB.faz!='y'){if(KB.faz=='i'||KB.faz=='a')kopBirak();KB.faz='y';KB.y=null;toast(c.iki?'Karabaş yanından koşacak.':'Araçta yer yok, Karabaş yanından koşacak.','n',2600)}dog.scale.setScalar(damp(dog.scale.x,1,8,d));return false}
     if(KB.faz=='y'){KB.faz='k';KB.t=0}
     KB.t+=d;
     if(KB.faz=='k'){// araca koş

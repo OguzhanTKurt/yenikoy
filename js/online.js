@@ -112,7 +112,7 @@ function uzakTick(u,d){
   const b=u.buf,g=u.g,a=g.an,n=performance.now();if(!b.length){g.visible=false;u.et.visible=false;return}const s=b[b.length-1],gizli=s.m=='yok';
   // araçta mı
   const ck=!gizli&&s.c?s.c[0]:null,c=ck?cars.find(c=>c.key==ck):null;if(u.arac&&u.arac!=c)uzakIn(u);
-  if(c){const no=koltukNo(c,s.c[1]|0);if(u.arac!=c||u.no!=no){u.arac=c;u.no=no;const y=no?koltukYer(c,no):{ust:c.g,x:0,z:0,ry:0};y.ust.add(g);g.position.set(y.x,0,y.z);g.rotation.set(0,y.ry,0);if(no){a.o.seat=y.o;a.mode='yolcu'}else{a.o.seat=c.rig;a.mode=c.kind=='bisiklet'?'bisiklet':'sur'}a.mw={[a.mode]:1}}
+  if(c){const no=koltukNo(c,s.c[1]|0);if(u.arac!=c||u.no!=no){u.arac=c;u.no=no;const y=no?koltukYer(c,no):{ust:c.g,x:0,z:0,ry:0};y.ust.add(g);g.position.set(y.x,0,y.z);g.rotation.set(0,y.ry,0);if(no){a.o.seat=y.o;a.mode='yolcu'}else{a.o.seat=c.rig;a.mode=c.poz||'sur'}a.mw={[a.mode]:1}}
     if(!no){// aynı aracı iki kişi tutuyorsa odada önce olan sürer
       if(pl.car==c&&!pl.yolcu){if(u.j<ON.j){leave(true);toast(u.ad+' direksiyonda.')}}else{c.uz=u;c.ts=saat();aracAg(u,c,s,n,d)}
       if(pl.car!=c||pl.yolcu)surucu(d,c,a,1);if(pl.car==c&&pl.yolcu&&s.rd!==undefined&&s.rd!==u.rd){u.rd=s.rd;if(s.rd>=0&&RAD.L[s.rd]){if(!opt.ra||opt.rk!=RAD.L[s.rd][0])radSec(RAD.L[s.rd][0])}else if(opt.ra)radAc(false)}}
@@ -129,7 +129,7 @@ function aracAg(u,c,s,n,d){// sürülen aracı bugüne kestir, görüneni oraya 
   const h=s.c,yas=clamp((n-(s.t+u.off))/1000+(u.acik?.02:.05),0,1.1),V=+h[5]||0,St=clamp(+h[6]||0,-.9,.9);if(!isFinite(h[2]+h[3]+h[4]))return;let x=h[2],z=h[3],y=h[4];const y0=y,yc=c.yaw,w=V*Math.tan(St)/c.wb*.9,N=4;for(let i=0;i<N;i++){y+=w*yas/N/2;x-=Math.sin(y)*V*yas/N;z-=Math.cos(y)*V*yas/N;y+=w*yas/N/2}if(c.ark){x+=c.ark*(Math.sin(y0)-Math.sin(y));z+=c.ark*(Math.cos(y0)-Math.cos(y))}
   c.v=damp(c.v,V,9,d);c.st=damp(c.st,St,11,d);c.dev=+h[7]||900;c.yaw+=c.v*Math.tan(c.st)/c.wb*d*.9;if(c.ark){c.x+=c.ark*(Math.sin(yc)-Math.sin(c.yaw));c.z+=c.ark*(Math.cos(yc)-Math.cos(c.yaw))}c.x-=Math.sin(c.yaw)*c.v*d;c.z-=Math.cos(c.yaw)*c.v*d;const ex=x-c.x,ez=z-c.z,l=Math.hypot(ex,ez),k=l>14?1:1-Math.exp(-d*(5+l));c.x+=ex*k;c.z+=ez*k;c.yaw+=wrap(y-c.yaw)*(l>14?1:1-Math.exp(-d*6));if(c.T&&isFinite(h[8]))c.T.yaw+=wrap(h[8]-c.T.yaw)*(l>14?1:1-Math.exp(-d*3));place(c,l>14?0:d)}
 /* ---------- binme ---------- */
-function onYanYazi(c){return koltukVar(c).length?`${c.uz.ad} sürüyor, yanına bin`:`${c.uz.ad} kullanıyor`}
+function onYanYazi(c){return koltukVar(c).length?`${c.uz.ad} sürüyor, ${c.iki?'arkasına':'yanına'} bin`:`${c.uz.ad} kullanıyor`}
 const bosKoltuk=c=>{const d=new Set([...ON.p.values()].filter(u=>u.arac==c).map(u=>u.no));return(pl.yolcu&&pl.yolcu.no>3?[4,5,6,7,8,9,10,11]:koltukVar(c)).find(i=>!d.has(i))};
 function onBin(c){// başkası sürüyorsa yolcu ol
   pl.yolcu=null;if(!c.uz)return true;if(!koltukVar(c).length){toast(c.uz.ad+' kullanıyor, sıranı bekle.');return false}

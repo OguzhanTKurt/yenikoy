@@ -70,6 +70,9 @@ class Insan{
   armT(k,T,pole,tw=0,wr=0){this.c.ik(this.arm[k],T,pole);this.hand(k,tw,wr)}
   hand(k,tw,wr=0){const C=this.c,i=BI['hand'+(k?'R':'L')],p=C.par[i],f=t1.copy(this.G().J[i]).sub(this.G().J[p]).normalize();C.q[i].setFromAxisAngle(f,(k?-1:1)*tw);if(wr)C.q[i].multiply(qb.setFromAxisAngle(this.fx[k],(k?1:-1)*wr));C.fk(i)}
   G(){return this.g}
+  kavra(k,Y,h,p,pole,a){// çubuğu tut. Y: çubuğun yeri, h: başparmak yönü, p: avucun baktığı yön
+    const C=this.c,J=C.J,s=k?'R':'L',i=BI['hand'+s],f0=J[BI['fing1'+s]].clone().sub(J[i]),h0=this.fx[k],p0=new V3().crossVectors(h0,f0).normalize().multiplyScalar(k?1:-1),f=k?new V3().crossVectors(p,h):new V3().crossVectors(h,p);
+    const Q=frameQ(q3(),f,h).clone().multiply(frameQ(qa,f0,h0).invert());C.ik(this.arm[k],Y.clone().sub(f0.multiplyScalar(1.02).addScaledVector(p0,.026).applyQuaternion(Q)),pole);C.world(i,Q);this.curl(k,a)}
   curl(k,a,th=a*.5){const C=this.c,s=k?'R':'L',g=k?1:-1;for(const[n,m]of[['fing1',1],['fing2',1.15]]){const i=BI[n+s];C.q[i].setFromAxisAngle(this.fx[k],g*a*m)}C.q[BI['thumb'+s]].setFromAxisAngle(this.fx[k],g*th*.4)}
   /* --- duruşlar --- */
   gez(d){
@@ -109,12 +112,15 @@ class Insan{
     const hd=C.p[BI.head],a=new V3(.15,h+.08,-.24),m=new V3(.078,hd.y-.098,hd.z-.192);if(o.cay)a.set(.20,.80,-.44);this.armT(1,a.lerp(m,sm(0,1,sip)),new V3(1,-.5,.35),o.cay?-1.25:.75);this.curl(1,o.cay?.95:.55);this.sip=sip}
   sur(d){// araba ve traktör
     const s0=this.o.seat,C=this.c,t=this.t,v=this.shake||0;C.hip.set(s0.x,s0.y+Math.sin(t*23)*.004*v,s0.z);this.spine(s0.rec,0,0,.10-s0.rec*.35,-this.st*.10,this.st*.06,0,this.st*.5+this.lookY);
-    for(let k=0;k<2;k++){const s=k?1:-1;this.setLeg(k,s0.x+s*s0.fx,s0.fy,s0.fz,.25,-s*.1,new V3(s*.25,1,-.5));this.clav(k,0,.08);const a=(k?-.35:Math.PI+.35)+this.st*1.9*(k?1:1),w=s0.w;const cx=Math.cos(a)*w.r,cy2=Math.sin(a)*w.r;this.armT(k,new V3(w.x+cx,w.y+cy2*Math.cos(w.t),w.z+cy2*Math.sin(w.t)+.07),new V3(s*.8,-1,.2),.2,.2);this.curl(k,1.25)}}
+    for(let k=0;k<2;k++){const s=k?1:-1;this.setLeg(k,s0.x+s*s0.fx,s0.fy,s0.fz,.25,-s*.1,new V3(s*.25,1,-.5));this.clav(k,0,.08);const a=(k?.10:Math.PI-.10)+this.st*1.9,w=s0.w;const X=Math.cos(a),Y=Math.sin(a),e=(x,y,z)=>new V3(x,y,z).applyAxisAngle(AX,w.t);this.kavra(k,e(X*w.r,Y*w.r,0).add(t1.set(w.x,w.y,w.z)),e(-Y*s,X*s,0),e(-X*.9,-Y*.9,-.45),new V3(s*.8,-1,.2),1.35)}}
   yolcu(d){// yan ya da arka koltuk: eller dizde
     const s0=this.o.seat,C=this.c,v=this.shake||0;C.hip.set(s0.x,s0.y+Math.sin(this.t*21+1)*.004*v,s0.z);this.spine(s0.rec,0,0,.10-s0.rec*.35,0,0,this.lookX,this.lookY);
-    for(let k=0;k<2;k++){const s=k?1:-1;this.setLeg(k,s0.x+s*.12,s0.fy,s0.fz,.12,-s*.1,new V3(s*.25,1,-.5));this.clav(k,0,.04);this.armT(k,new V3(s0.x+s*.13,s0.y+.13,s0.z-.33),new V3(s*1,-.5,.7),.75,.1);this.curl(k,.45)}}
-  bisiklet(d){const C=this.c,a=this.crank||0,s0=this.o.seat,pw=this.stand||0;C.hip.set(Math.sin(a)*.018*(1+pw),s0.y+.03+pw*.10,s0.z-pw*.12);this.spine(.52,0,Math.sin(a)*.03,.42,-this.st*.2,-Math.sin(a)*.03,-.02+this.lookX,this.st*.4+this.lookY);
-    for(let k=0;k<2;k++){const s=k?1:-1,q=a+(k?Math.PI:0),px=s*.115,py=.28+Math.cos(q)*.165,pz=-.02+Math.sin(q)*-.165;const pt=-.12-.22*Math.sin(q+.5);this.setLeg(k,px,py+.018,pz+this.ball*.86,pt,0,new V3(s*.05,.35,-1));this.clav(k,.03,.12);this.armT(k,new V3(s*.205+Math.sin(this.st)*.02,1.045,-.475+s*this.st*.18),new V3(s*.7,-1,.25),.9,.35);this.curl(k,1.15)}}
+    for(let k=0;k<2;k++){const s=k?1:-1;this.setLeg(k,s0.x+s*(s0.ax||.12),s0.fy,s0.fz,.12,-s*.1,new V3(s*.25,1,-.5));this.clav(k,0,.04);this.armT(k,new V3(s0.x+s*.13,s0.y+.13,s0.z-.33),new V3(s*1,-.5,.7),.75,.1);this.curl(k,.45)}}
+  bisiklet(d){const C=this.c,a=this.crank||0,s0=this.o.seat,pw=this.stand||0;C.hip.set(Math.sin(a)*.018*(1+pw),s0.y+.03+pw*.10,s0.z-pw*.12);this.spine(.66,0,Math.sin(a)*.03,.40,-this.st*.2,-Math.sin(a)*.03,-.02+this.lookX,this.st*.4+this.lookY);
+    for(let k=0;k<2;k++){const s=k?1:-1,q=a+(k?Math.PI:0),px=s*.115,py=.28+Math.cos(q)*.165,pz=-.02+Math.sin(q)*-.165;const pt=-.12-.22*Math.sin(q+.5);this.setLeg(k,px,py+.018,pz+this.ball*.86,pt,0,new V3(s*.05,.35,-1));this.clav(k,.03,.12);this.kavra(k,elYer(s0,s,this.st),new V3(-s*.45,.85,.25),new V3(-s*.85,-.50,0),new V3(s*.75,-1,.35),1.05)}}
+  motosiklet(d){// dizler depoda, durunca sol ayak yerde
+    const C=this.c,s0=this.o.seat,A=s0.ayk,v=this.shake||0,r=this.yat||0,yr=this.yer||0;C.hip.set(-r*.05,s0.y+Math.sin(this.t*31)*.002*v,s0.z);this.spine(.10,0,0,.16,-this.st*.25,-r*.10,this.lookX-.02,this.st*.5+clamp(r*.35,-.3,.3)+this.lookY);
+    for(let k=0;k<2;k++){const s=k?1:-1,w=k?0:yr;this.setLeg(k,lerp(s*A[0],-.33,w),lerp(A[1],0,w),lerp(A[2],.10,w),lerp(-.10,0,w),-s*lerp(.10,.25,w),new V3(s*lerp(.16,.5,w),.55,-1));this.clav(k,0,.06);this.kavra(k,elYer(s0,s,this.st),new V3(-s,.0,-s*this.st-.12),new V3(0,-1,.22),new V3(s*1,-.55,.45),1.45)}}
   hava(d){const C=this.c,u=clamp(this.vy/4,-1,1);C.hip.set(0,this.hh-.01,0);this.spine(.10,0,0,.10+.08*u,0,0,-.05,this.lookY);for(let k=0;k<2;k++){const s=k?1:-1;this.setLeg(k,s*.10,.10+.10*(1-Math.abs(u))+(k?.07:0),k?.10:-.16,-.35-.2*u,-s*.1);this.clav(k,.05,0);this.armD(k,(k?-.35:.45),.42+.15*u,.75,.1);this.curl(k,.5)}}
   halay(d){// adımlar: b = vuruş (0..8), eller komşuyla tutuşur
     const b=((this.beat%8)+8)%8,C=this.c,i=Math.floor(b),f=b-i,o=this.o,e=sm(0,1,f),sp=.36;

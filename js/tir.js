@@ -27,7 +27,7 @@ function treyIn(p,r){// yürüyeni gövdenin dışında tut
   for(const T of TREY){if(Math.abs((T.y||0)-p.y)>3.5)continue;const A=treyKutu(T),dx=p.x-A.x,dz=p.z-A.z,s=Math.sin(A.yaw),k=Math.cos(A.yaw),u=dx*k-dz*s,v=dx*s+dz*k,a=A.w+r-Math.abs(u),b=A.l+r-Math.abs(v);if(a>0&&b>0){let U2=u,V2=v;if(a<b)U2=Math.sign(u||1)*(A.w+r);else V2=Math.sign(v||1)*(A.l+r);p.x=A.x+U2*k+V2*s;p.z=A.z-U2*s+V2*k}}}
 const treyKapali=(x,y,z)=>{for(const T of TREY){const A=treyKutu(T),dx=x-A.x,dz=z-A.z;if(Math.abs(dx)>14||Math.abs(dz)>14)continue;const s=Math.sin(A.yaw),k=Math.cos(A.yaw);if(Math.abs(dx*k-dz*s)<A.w+.15&&Math.abs(dx*s+dz*k)<A.l+.15&&y<(T.y||0)+T.yuk+.2)return true}return false};
 /* ---------- çekici ve dorse ---------- */
-const TO=5.58,DO=3.6;// çizim eksenindeki çekici ortası ve bağlantı pimi
+const TIC={value:0},TO=5.58,DO=3.6;// çizim eksenindeki çekici ortası ve bağlantı pimi
 function tirArac(PL='58 SF 958'){
   let K=[],SY=[],CM=[];const W=[],KIR=0xa3161a,KIR2=0x86121a,ALU=0xb3b9bd,GRI=0x4a4e52,KOYU=0x17181a;// K boya, SY mat plastik ve şasi, CM lamba ve cam, W saydam cam
   const kes=(pts,delik)=>{const f=(s,P)=>P.forEach(([a,h],i)=>i?s.lineTo(-a,h):s.moveTo(-a,h)),s=new THREE.Shape();f(s,pts);for(const d of delik||[]){const p=new THREE.Path();f(p,d);s.holes.push(p)}return s};
@@ -58,7 +58,7 @@ function tirArac(PL='58 SF 958'){
   bx(SY,2.2,2.6,.04,0,2.4,-5.99,0x7a1015);
   /* kabin içi: döşeme, gösterge, direksiyon, iki koltuk, yatak */
   for(const s of[-1,1])ex(SY,[[-7.94,1.52],[-7.94,2.22],[-7.70,3.14],[-7.44,3.50],[-7.02,3.72],[-6.05,3.72],[-6.05,1.52]],.012,0,s*1.078,0,0,0x57554f,0,[c1,c2]);bx(SY,2.14,.02,.34,0,2.225,-7.86,0x202125,.05);ex(SY,[[-7.80,3.12],[-7.66,3.12],[-7.46,3.43],[-7.02,3.70],[-7.00,3.67],[-7.43,3.39],[-7.62,3.08],[-7.80,3.08]],2.14,.004,0,0,0,0x57554f);
-  for(const s of[-1,1]){ex(SY,c1,.155,0,s*1.17,0,0,0x1b1c1f,0,[[[-7.70,2.265],[-7.515,2.935],[-7.005,2.935],[-7.005,2.265]]]);ex(SY,c2,.155,0,s*1.17,0,0,0x1b1c1f,0,[[[-6.635,2.535],[-6.635,2.895],[-6.325,2.895],[-6.325,2.535]]])}
+  for(const s of[-1,1]){ex(SY,c1,.155,0,s*1.17,0,0,0x46464a,0,[[[-7.70,2.265],[-7.515,2.935],[-7.005,2.935],[-7.005,2.265]]]);ex(SY,c2,.155,0,s*1.17,0,0,0x1b1c1f,0,[[[-6.635,2.535],[-6.635,2.895],[-6.325,2.895],[-6.325,2.535]]])}
   bx(SY,2.18,.06,1.95,0,1.50,-6.98,0x2a2b2f);bx(SY,2.14,2.2,.03,0,2.62,-6.03,0x8b8579);bx(SY,2.14,.02,1.2,0,3.70,-6.62,0xb7b1a3);for(const s of[-1,1])bx(SY,.02,.62,1.80,s*1.075,1.86,-6.96,0x3b3c41);
   ex(SY,[[-7.96,2.16],[-7.62,2.22],[-7.46,2.12],[-7.44,1.80],[-7.66,1.55],[-7.96,1.55]],2.14,.02,0,0,0,0x26272b);bx(SY,.66,.17,.12,-.62,2.29,-7.60,0x1c1d20,-.25);bx(CM,.52,.10,.01,-.62,2.295,-7.535,0x9fd0c0,-.25);bx(SY,.44,.30,.16,-.06,2.08,-7.44,0x1f2024,-.3);bx(CM,.26,.15,.01,-.06,2.15,-7.352,0x5b8fb0,-.3);for(let i=0;i<4;i++)bx(CM,.05,.03,.01,-.16+i*.07,1.98,-7.30,i==1?0xc23a2a:0xb9bdb8,-.3);
   bx(SY,.34,.20,.5,0,1.63,-6.95,0x303136);cy(SY,.012,.26,-.02,1.84,-6.92,0x1a1b1f);sp(SY,.032,.032,.032,-.02,1.98,-6.92,0x1a1b1f);cy(SY,.03,.62,-.62,2.13,-7.42,0x1a1b1f,-.62);
@@ -87,7 +87,7 @@ function tirArac(PL='58 SF 958'){
     for(let i=0;i<3;i++)for(let k=0;k<5;k++){const a=.6+k/4*1.95;bx(SY,.44,.035,.30,s*1.0,.50+Math.sin(a)*.58,3.95+i*1.32-Math.cos(a)*.58,0x26282a,-(Math.PI/2-a))}}
   bx(SY,2.1,.50,1.1,0,.72,-.35,0x2a2c2f);bx(SY,2.38,.12,.10,0,.52,8.20,0xe4e2da);for(let i=0;i<8;i++)bx(CM,.15,.122,.012,-1.05+i*.30,.52,8.257,0xb8231f);bx(SY,1.3,.07,.05,0,.72,8.2,0x2a2c2f);
   /* sahneye hazırla */
-  const dm=[{specular:0x6a5a5c,shininess:55},{specular:0x26282a,shininess:18},{specular:0x4c565e,shininess:70}].map(o=>new THREE.MeshPhongMaterial({vertexColors:true,...o})),ek=(g,geo,m,kay)=>{geo.translate(0,0,kay);const o=new THREE.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o};
+  const dm=[{specular:0x6a5a5c,shininess:55},{specular:0x26282a,shininess:18},{specular:0x4c565e,shininess:70}].map(o=>new THREE.MeshPhongMaterial({vertexColors:true,...o})),_i=dm[1].onBeforeCompile=s=>{s.uniforms.uIc=TIC;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uIc;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(diffuseColor.rgb+.012)*uIc;')},ek=(g,geo,m,kay)=>{geo.translate(0,0,kay);const o=new THREE.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o};
   const gd=new THREE.Group(),dg=new THREE.Group();gd.wh=[];dg.wh=[];cek.forEach((l,i)=>ek(gd,merge(l),dm[i],TO));[K,SY,CM].forEach((l,i)=>ek(dg,merge(l),dm[i],DO));
   ek(dg,br[0],new THREE.MeshPhongMaterial({vertexColors:true,specular:0x1c1c1a,shininess:12,side:THREE.DoubleSide}),DO).castShadow=false;
   gd.cam_=ek(gd,merge(W),new THREE.MeshPhongMaterial({color:0x33414c,transparent:true,opacity:.34,side:THREE.DoubleSide,specular:0xaab8c4,shininess:90,depthWrite:false}),TO);gd.cam_.castShadow=false;
@@ -99,16 +99,16 @@ function tirArac(PL='58 SF 958'){
   for(const s of[-1,1])dgl(gd,s*1.06,-6.76+TO,l=>tek(l,s*.0001,.32,ALU),true);dgl(gd,0,-3.55+TO,l=>{for(const s of[-1,1])tek(l,s*1.09,.27,0x9da3a7,true);put(l,gCyl24,0,0,0,0x2a2c2f,0,0,Math.PI/2,.09,1.9,.09)});
   const ucL=[];for(const s of[-1,1])tek(ucL,s*1.05,.38,0x9da3a7);put(ucL,gCyl24,0,0,0,0x2a2c2f,0,0,Math.PI/2,.09,1.9,.09);for(let i=0;i<3;i++)dgl(dg,0,3.95+i*1.32+DO,l=>l.push(...ucL.map(g=>g.clone())));
   // direksiyon ayrı durur, ellerle birlikte döner
-  {const l=[];put(l,new THREE.TorusGeometry(.215,.017,8,26),0,0,0,0x17181b);bx(l,.40,.04,.022,0,0,0,0x1d1e22);bx(l,.04,.20,.022,0,-.10,0,0x1d1e22);put(l,gCyl24,0,0,.004,0x26272b,Math.PI/2,0,0,.062,.034,.062);const a=new THREE.Group(),m=new THREE.Mesh(merge(l),dm[1]);a.position.set(-.62,2.40,-7.30+TO);a.rotation.x=-1.0;a.add(m);gd.add(a);gd.dir=m}
+  {const l=[];put(l,new THREE.TorusGeometry(.215,.017,8,26),0,0,0,0x17181b);bx(l,.40,.04,.022,0,0,0,0x1d1e22);bx(l,.04,.20,.022,0,-.10,0,0x1d1e22);put(l,gCyl24,0,0,.004,0x26272b,Math.PI/2,0,0,.062,.034,.062);const a=new THREE.Group(),m=new THREE.Mesh(merge(l),dm[1]);a.position.set(-.62,2.40,-7.30+TO);a.rotation.x=-1.0;a.add(m);gd.add(a);gd.dir=m;gd.gos=gosMesh(.30,.105,-.62,2.297,-7.528+TO,-.25);gd.add(gd.gos)}
   // plaka
   {const c=document.createElement('canvas');c.width=520;c.height=112;const q=c.getContext('2d');q.fillStyle='#f4f4f0';q.fillRect(0,0,520,112);q.fillStyle='#173f9a';q.fillRect(0,0,50,112);q.fillStyle='#fff';q.font='700 27px Barlow,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('TR',25,90);q.fillStyle='#111';q.font='800 98px "Barlow Condensed",sans-serif';q.save();q.translate(286,60);q.scale(Math.min(1.12,430/q.measureText(PL).width),1);q.fillText(PL,0,0);q.restore();q.strokeStyle='#111';q.lineWidth=5;q.strokeRect(2.5,2.5,515,107);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;
     const m=new THREE.MeshLambertMaterial({map:t});for(const[g,y,z,r]of[[gd,.52,-8.315+TO,Math.PI],[dg,.735,8.31+DO,0]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(.52,.112),m);p.position.set(0,y,z);p.rotation.y=r;g.add(p)}}
   gd.kind='tir';const T={g:dg,x:0,z:0,yaw:0,TL:5.27+DO,kp:TO-DO,on:-5.38+DO,son:8.34+DO,w:1.29,iz:1.05,kg:1.28,m:14000,r:1.2,yuk:3.8,nok:[2.4,4.4,6.4,8.4,10.6]};
-  return Object.assign(gd,{T,seat:[-.62,0,-6.66+TO],eye:2.80,rig:{x:-.62,y:2.04,z:-6.80+TO,rec:-.24,fx:.13,fy:1.55,fz:-7.44+TO,w:{x:-.62,y:2.40,z:-7.30+TO,r:.215,t:-1.0}},kolt:[null,{x:.62,y:2.04,z:-6.80+TO,rec:-.24,fx:.12,fy:1.55,fz:-7.40+TO},{x:0,y:2.05,z:-6.40+TO,rec:-.10,fx:.10,fy:1.74,fz:-6.92+TO}],
+  return Object.assign(gd,{T,seat:[-.62,0,-6.66+TO],eye:2.80,goz:[-.62,2.80,-6.88+TO],egim:-.02,rig:{x:-.62,y:2.04,z:-6.80+TO,rec:-.24,fx:.13,fy:1.55,fz:-7.44+TO,w:{x:-.62,y:2.40,z:-7.30+TO,r:.215,t:-1.0}},kolt:[null,{x:.62,y:2.04,z:-6.80+TO,rec:-.24,fx:.12,fy:1.55,fz:-7.40+TO},{x:0,y:2.05,z:-6.40+TO,rec:-.10,fx:.10,fy:1.74,fz:-6.92+TO}],
     L:5.45,Wd:2.5,wb:3.21,ark:2.03,giris:-1.2,name:'Kırmızı tır',ek:'a bin',cam:[21.5,5.3],eng:3,vmax:25,off:9,acc:1.5,motor:1,
     mot:{or:[26,17,11.5,8.2,6,4.5,3.5,2.9],r:.5,m:24000,t:2500,hava:.00015,kes:2100,tut:.72,yan:.46,cek:1.7,sinir:25.2,geri:[1.2,3.4],rol:650}})}
 const TIRYER=()=>{const X=-13.2,Z=5.1,r=-Math.PI/2+.033;return[X-Math.sin(r)*TO,Z-Math.cos(r)*TO,r]};
 /* ---------- her kare: ayaklar, direksiyon, hava freni, geri vites ---------- */
-function tirTick(d){const c=cars[3];if(!c||c.kind!='tir')return;const b=pl.car==c&&!pl.yolcu||!!c.uz,V=Math.abs(c.v),ses=kornaUz(c.x,c.z);c.cam_.visible=!(pl.first&&pl.car==c);c.ayak.position.y=damp(c.ayak.position.y,b||V>.3?.44:0,2.2,d);c.dir.rotation.z=damp(c.dir.rotation.z,c.st/.55*1.9,10,d);
+function tirTick(d){const c=cars[3];if(!c||c.kind!='tir')return;const b=pl.car==c&&!pl.yolcu||!!c.uz,V=Math.abs(c.v),ses=kornaUz(c.x,c.z);c.ayak.position.y=damp(c.ayak.position.y,b||V>.3?.44:0,2.2,d);
   if(V>2)c.hiz=1;else if(V<.12&&c.hiz){c.hiz=0;if(ses>.02)snd.havaFreni(ses)}
   if(c.sb&&!b&&ses>.02)snd.havaFreni(ses*1.05);c.sb=b;if(b&&c.v<-.25&&ses>.03){c.bt=(c.bt||0)-d;if(c.bt<0){c.bt=.82;snd.geriVites(ses)}}else c.bt=0}
