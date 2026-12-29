@@ -25,13 +25,18 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
     if(KOY)await dene('Motor ustası',()=>{opt.ar=0;opt.mod=undefined;const c=arabaKur(),g=c.mot.t;[c.x,c.z]=[USTA.x-3,USTA.z+9];place(c,0);iste(ustaAraba().c==c,'dükkânın önündeki araba tanınmıyor');for(let i=0;i<ARB.length;i++){opt.ar=i;const k=arabaKur();modKoy(k,true);iste(k.mot.t>ARB[i].mot.t*2.9&&k.modG,ARB[i].ad+' modifiye olmuyor');iste(!i||MODH[i]&&MODH[i][0]<MODH[0][0],ARB[i].ad+' steyşından hızlı ya da js/usta.js içindeki MODH listesinde yok');modKoy(k,false);iste(k.mot==ARB[i].mot,ARB[i].ad+' eski hâline dönmüyor')}});
     await dene('Sesler',async()=>{const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext;if(!OAC)return['atla','OfflineAudioContext yok'];
       const eAC=AC,eMg=mg,eEng=eng,eAmb=amb,ePl=snd.pl,eNz=snd.noise,eSes=Object.assign({},SES),eVx=SES.vx.slice(),eW=window.AudioContext,eK=window.webkitAudioContext;
-      const arg={tone:[440,.25,.2],nz:[.25,.2,1200],pluck:[293.66,0,.35],step:[1],mee:[1],su:[1],carp:[10],korna:[0,.4,.9],kornaAc:[2,.9,0,.4],zil:[.9],havaFreni:[.9],geriVites:[.9],radyoCiz:[true,.6],radyo:[1.2]};
+      const arg={tone:[440,.25,.2],nz:[.25,.2,1200],pluck:[293.66,0,.35],step:[1],mee:[1],su:[1],carp:[10],korna:[0,.4,.9],kornaAc:[2,.9,0,.4],zil:[.9],havaFreni:[.9],geriVites:[.9],radyoCiz:[true,.6],radyo:[1.2],konus:[.15],sohbet:[.15],usta:[.15]};// sıkıştırıcı ilk anda kısık başlar, düzeyi ölçülenler geç çalar
+      const hedef={konus:[.17,.28],sohbet:[.17,.28],usta:[.22,.38]};
+      const ek=[['step(toprak)',()=>snd.step(0)],['su(yurume)',()=>snd.su(.35)],['korna(traktor)',()=>snd.korna('traktor',.4,.9)],['korna(taksi)',()=>snd.korna('taksi',.4,.9)]];
       const ks=Object.keys(snd).filter(k=>typeof snd[k]=='function'&&k!='init');let minP=9,maxP=0;
-      try{for(const k of ks){const oac=new OAC(2,88200,44100);AC=null;window.AudioContext=window.webkitAudioContext=function(){return oac};snd.init();mg.gain.value=.7;snd[k](...(arg[k]||[]));const buf=await oac.startRendering();let pk=0;
-        for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);for(let i=0;i<d.length;i++){const v=d[i];iste(isFinite(v),k+': sonlu değil');const a=Math.abs(v);if(a>pk)pk=a}}
-        iste(pk>=.005&&pk<=.95,`${k}: tepe ${pk.toFixed(4)} (0,005..0,95 dışında)`);minP=Math.min(minP,pk);maxP=Math.max(maxP,pk)}}
+      const sesOlc=async(ad,f,lim)=>{const oac=new OAC(2,88200,44100);AC=null;window.AudioContext=window.webkitAudioContext=function(){return oac};snd.init();mg.gain.value=.7;f();const buf=await oac.startRendering();let pk=0;
+        for(let ch=0;ch<buf.numberOfChannels;ch++){const d=buf.getChannelData(ch);for(let i=0;i<d.length;i++){const v=d[i];iste(isFinite(v),ad+': sonlu değil');const a=Math.abs(v);if(a>pk)pk=a}}
+        iste(pk>=.005&&pk<=.95,`${ad}: tepe ${pk.toFixed(4)} (0,005..0,95 dışında)`);
+        if(lim)iste(pk>=lim[0]&&pk<=lim[1],`${ad}: tepe ${pk.toFixed(4)} (${lim[0]}..${lim[1]} hedefi dışında)`);
+        minP=Math.min(minP,pk);maxP=Math.max(maxP,pk)};
+      try{for(const k of ks)await sesOlc(k,()=>snd[k](...(arg[k]||[])),hedef[k]);for(const[ad,f]of ek)await sesOlc(ad,f)}
       finally{window.AudioContext=eW;window.webkitAudioContext=eK;AC=eAC;mg=eMg;eng=eEng;amb=eAmb;snd.pl=ePl;snd.noise=eNz;Object.assign(SES,eSes);SES.vx=eVx}
-      return `${ks.length} ses, tepe ${minP.toFixed(3)}–${maxP.toFixed(3)}`});
+      return `${ks.length+ek.length} ses, tepe ${minP.toFixed(3)}–${maxP.toFixed(3)}`});
     // deneme yeri: trafik
     await dene('Trafik',async()=>{
       if(pl.car)leave(true);const eskiT=S.t;S.t=11;

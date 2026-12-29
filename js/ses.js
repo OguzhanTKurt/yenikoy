@@ -6,19 +6,19 @@ const ARACSES=1/3;// bütün araç seslerinin ortak düzeyi: motor, yol, fren, e
 
 // Araç korna profilleri (ARB sırası 0..6 + trafik ve ağır araçlar)
 const KORNA={
-  0:{f:[370,466],w:[1,.48],p:[1150,2300],lp:3900,g:.36,sat:1,tr:9},// Steyşın
-  1:{f:[440,554],w:[1,.90],p:[950,2100],lp:4000,g:.33,sat:0,tr:7},// Hatchback
-  2:{f:[349,440],w:[1,.95],p:[720,1650],lp:4200,g:.38,sat:0,tr:6},// Sedan
-  3:{f:[392,494],w:[1,.95],p:[1050,2450],lp:4500,g:.36,sat:0,tr:7,st:.005},// Spor kupe
-  4:{f:[400,500],w:[1,.95],p:[1100,2300],lp:4700,g:.37,sat:0,tr:7},// Arazi aracı
-  5:{f:[455,570],w:[1,.85],p:[1050,2200],lp:4100,g:.34,sat:0,tr:8},// 1.0 Hatchback
-  6:{f:[415,523],w:[1,.95],p:[1000,2350],lp:4400,g:.35,sat:0,tr:6},// Hibrit
+  0:{f:[370,466],w:[1,.52],p:[950,2100],lp:3000,g:.36,sat:1,tr:8,am:.025,dt2:8},// Steyşın
+  1:{f:[420,525],w:[1,.90],p:[1050,2350],lp:3100,g:.34,sat:0,tr:6.5,am:.025,dt2:-7},// Hatchback
+  2:{f:[349,440],w:[1,.95],p:[760,1700],lp:2700,g:.38,sat:0,tr:6,am:.02,dt2:6},// Sedan
+  3:{f:[392,494],w:[1,.95],p:[1150,2400],lp:2800,g:.35,sat:1,tr:7,am:.025,st:.005,dt2:10},// Spor kupe
+  4:{f:[392,494],w:[1,.95],p:[950,1950],lp:2950,g:.36,sat:0,tr:7,am:.025,dt2:12},// Arazi aracı
+  5:{f:[455,570],w:[1,.85],p:[1050,2200],lp:3100,g:.34,sat:0,tr:8,am:.02,dt2:7},// 1.0 Hatchback
+  6:{f:[415,523],w:[1,.95],p:[1000,2350],lp:3200,g:.35,sat:0,tr:6,am:.02,dt2:6},// Hibrit
   7:{f:[505],w:[1],p:[1350,2800],lp:4600,g:.30,sat:1,tr:9},// Naked 250
-  taksi:{f:[435,520],w:[1,.95],p:[850,1950],lp:4600,g:.36,sat:1,tr:7,st:.006},
-  sari:{f:[435,520],w:[1,.95],p:[850,1950],lp:4600,g:.36,sat:1,tr:7,st:.006},
+  taksi:{f:[450,568],w:[1,.95],p:[1300,2750],lp:3400,g:.36,sat:2,tr:9,am:.035,st:.004,dt2:18,at:.009,rl:.028},
+  sari:{f:[450,568],w:[1,.95],p:[1300,2750],lp:3400,g:.36,sat:2,tr:9,am:.035,st:.004,dt2:18,at:.009,rl:.028},
   kamyonet:{f:[392,470],w:[1,.95],p:[780,1750],lp:4200,g:.37,sat:1,tr:7,st:.006},
-  traktor:{f:[315,630],w:[1,.28],p:[950,1850],lp:4400,g:.38,sat:2,tr:28,am:.13},
-  minibus:{f:[330,415,165],w:[1,.92,.18],p:[780,1750],lp:4300,g:.40,sat:1,tr:7,hv:.03},
+  traktor:{f:[348],w:[1],p:[1100,1900],lp:2300,g:.38,sat:2,tr:22,am:.16,fm:3.2},
+  minibus:{f:[330,415,165],w:[1,.92,.22],p:[760,1620],lp:2450,g:.40,sat:1,tr:7.5,am:.03,hv:.035,dt2:9},
   kamyon:{f:[233,294,116.5],w:[1,.90,.16],p:[580,1400],lp:4100,g:.44,sat:1,h:1,st:.010,hv:.10},
   oto:{f:[196,247,294],w:[1,.90,.55],p:[520,1250],lp:4200,g:.44,sat:1,h:1,st:.012,hv:.11},
   tir:{f:[131,165,196,65.5],w:[1,.90,.80,.22],p:[380,950],lp:3800,g:.48,sat:2,h:1,st:.016,hv:.14},
@@ -47,7 +47,7 @@ const SES={
   ws0:null,ws1:null,ws2:null,ws3:null,
   vx:[],foot:0,lastStep:-9,lastSu:-9,lastFire:-9,
   ot:null,dere:null,soba:null,fren:null,bis:null,rad:null,
-  uzak:{},dereT:0,dereW:0,kusT:.9,cirT:.3,cirS:[0,0,0],kurT:1.8,bayT:7,horT:5,uzkT:12,
+  uzak:{},dereT:0,dereW:0,kusT:.9,cirT:[.22,.58,1.05],cirS:[0,0,0],kurT:1.8,bayT:7,horT:5,uzkT:12,
   prevV:0,prevVit:0,prevGas:0,patT:0,bisT:0,
   zur:null,
 };
@@ -58,33 +58,41 @@ function _egri(k,asym=0){
   return a;
 }
 function _tamponYap(){
-  const sr=AC.sampleRate,L=sr*3|0,xf=sr*.08|0;
-  // Deterministik, tıklamasız döngü tamponları (beyaz, pembe, kahverengi, radyo çıtırtısı)
+  const sr=AC.sampleRate,L=sr*3|0,Lb=sr*4|0,xf=sr*.08|0;
+  // Deterministik, kesintisiz döngü tamponları (beyaz, pembe, kahverengi, radyo çıtırtısı)
   let s=2463534242;const R=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return((s>>>0)/4294967296)*2-1};
   const bW=AC.createBuffer(1,L,sr),dW=bW.getChannelData(0);
   const bP=AC.createBuffer(1,L,sr),dP=bP.getChannelData(0);
-  const bB=AC.createBuffer(1,sr*4|0,sr),dB=bB.getChannelData(0);
+  const bB=AC.createBuffer(1,Lb,sr),dB=bB.getChannelData(0);
   const bC=AC.createBuffer(1,L,sr),dC=bC.getChannelData(0);
-  let p0=0,p1=0,p2=0,p3=0,p4=0,p5=0,p6=0,br=0,dc=0;
-  for(let i=0;i<L;i++){
-    const w=R();dW[i]=w*.88;
+  const eW=new Float32Array(xf),eP=new Float32Array(xf),eB=new Float32Array(xf);
+  let p0=0,p1=0,p2=0,p3=0,p4=0,p5=0,p6=0,br=0,dc=0,sp=0,sg=0;
+  for(let i=0;i<L+xf;i++){
+    const w=R();
     p0=.99886*p0+w*.0555179;p1=.99332*p1+w*.0750759;p2=.969*p2+w*.153852;
     p3=.8665*p3+w*.3104856;p4=.55*p4+w*.5329522;p5=-.7616*p5-w*.016898;
-    dP[i]=(p0+p1+p2+p3+p4+p5+p6+w*.5362)*.11;p6=w*.115926;
-    // Elektrostatik çıtırtı darbeleri
-    dC[i]=Math.abs(w)>.9945?(w>0?1:-1)*(.45+Math.abs(R())*.55):0;
+    const pk=(p0+p1+p2+p3+p4+p5+p6+w*.5362)*.11;p6=w*.115926;
+    if(i<L){
+      dW[i]=w*.88;dP[i]=pk;
+      // Elektrostatik radyo çıtırtı/patlama darbeleri (kısa 2-5 örnekli sivri darbeler)
+      if(sp>0){dC[i]=sg*(.4+Math.abs(R())*.6)*sp/5;sp--}
+      else if(Math.abs(w)>.9925){sg=w>0?1:-1;sp=2+(Math.abs(R())*4|0);dC[i]=sg*(.65+Math.abs(R())*.35)}
+      else dC[i]=0;
+    }else{eW[i-L]=w*.88;eP[i-L]=pk}
   }
-  const Lb=dB.length;
-  for(let i=0;i<Lb;i++){br=br*.992+R()*.065;dc=dc*.998+br*.002;dB[i]=br-dc}
-  const norm=(a,rms)=>{
+  for(let i=0;i<Lb+xf;i++){
+    br=br*.992+R()*.065;dc=dc*.998+br*.002;
+    if(i<Lb)dB[i]=br-dc;else eB[i-Lb]=br-dc;
+  }
+  const norm=(a,ex,rms)=>{
     let e=0;for(let i=0;i<a.length;i++)e+=a[i]*a[i];
     const k=rms/Math.max(1e-5,Math.sqrt(e/a.length));
     for(let i=0;i<a.length;i++)a[i]=Math.max(-.92,Math.min(.92,a[i]*k));
-    // Döngü ucu yumuşak geçişi (tıklamasız)
-    for(let i=0;i<xf;i++){const u=i/xf;a[i]=a[i]*u+a[a.length-xf+i]*(1-u)}
+    // Kuyruk uzantısını başa yumuşak bağla (tam sürekli döngü, sıfır ek yeri tıkı)
+    for(let i=0;i<xf;i++){const u=i/xf,v=Math.max(-.92,Math.min(.92,ex[i]*k));a[i]=a[i]*u+v*(1-u)}
   };
-  norm(dP,.30);norm(dB,.30);
-  for(let i=0;i<xf;i++){const u=i/xf;dW[i]=dW[i]*u+dW[L-xf+i]*(1-u)}
+  norm(dP,eP,.30);norm(dB,eB,.30);
+  for(let i=0;i<xf;i++){const u=i/xf;dW[i]=dW[i]*u+eW[i]*(1-u)}
   SES.bufW=bW;SES.bufP=bP;SES.bufB=bB;SES.bufC=bC;
 }
 function _dalgaYap(){
@@ -117,6 +125,7 @@ function _duck(sn=.32,db=.66){
 }
 function _zarf(g,t0,atk,hold,dec,v){
   const a=Math.max(.002,atk),d=Math.max(.004,dec),h=Math.max(0,hold);
+  g.value=0;
   g.setValueAtTime(0,t0);
   g.linearRampToValueAtTime(v,t0+a);
   if(h>0)g.setValueAtTime(v,t0+a+h);
@@ -250,8 +259,9 @@ function _vokal(o){
     sg.gain.value=o.sub;sub.connect(sg).connect(pre);sub.start(t0);sub.stop(t0+dur+.05);
   }
   // Birincil titreme / vibrato + genlik dalgalanması (koyun/kuzu/inek/kangal)
+  let vibL=null;
   if(o.vib){
-    const l=AC.createOscillator(),lf=AC.createGain();
+    const l=vibL=AC.createOscillator(),lf=AC.createGain();
     l.frequency.setValueAtTime(o.vib[0],t0);
     if(o.vib[3])l.frequency.linearRampToValueAtTime(o.vib[3],t0+dur);
     lf.gain.value=o.vib[1];l.connect(lf).connect(osc.frequency);
@@ -274,7 +284,9 @@ function _vokal(o){
   if(o.nz){
     const ns=AC.createBufferSource(),nf=AC.createBiquadFilter(),ng=AC.createGain();
     ns.buffer=SES.bufP;ns.loop=true;nf.type='bandpass';nf.frequency.value=_clF(o.nz[0]);nf.Q.value=o.nz[1]||1.3;
-    ng.gain.value=o.nz[2];ns.connect(nf).connect(ng).connect(src);
+    ng.gain.value=o.nz[2];
+    if(o.nzVib&&vibL){const nl=AC.createGain();nl.gain.value=o.nz[2]*.45;vibL.connect(nl).connect(ng.gain)}
+    ns.connect(nf).connect(ng).connect(src);
     ns.start(t0,Math.random()*2);ns.stop(t0+dur+.06);
   }
   // Formant bankası (3-4 paralel kayan bant geçirgen süzgeç)
@@ -287,8 +299,9 @@ function _vokal(o){
     bf.frequency.exponentialRampToValueAtTime(_clF(fm[2]),t0+dur);
     src.connect(bf).connect(bg).connect(sum);
   }
-  // Üst yumuşatma süzgeci (uzak mesafede daha kapalı)
+  // Mesafe süzgeçleri (uzak seslerde alt uğultuyu ve tizleri temizle)
   let tail=sum;
+  if(o.hp){const hp=AC.createBiquadFilter();hp.type='highpass';hp.frequency.value=_clF(o.hp);hp.Q.value=.7;tail.connect(hp);tail=hp}
   if(o.lp){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=_clF(o.lp);lp.Q.value=.6;tail.connect(lp);tail=lp}
   tail.connect(master).connect(pan).connect(mg);
   if(o.air&&SES.air){const ag=AC.createGain();ag.gain.value=o.air;master.connect(ag).connect(SES.air)}
@@ -337,7 +350,7 @@ const snd={
     // Araç hatları: sürekli katmanlar ve kısa efektler
     SES.arac=AC.createGain();SES.arac.gain.value=ARACSES;SES.arac.connect(mix);SES.aracT=AC.createGain();SES.aracT.gain.value=ARACSES;SES.aracT.connect(mg);
     // Ortak tamponlar, eğriler ve dalgalar bir kez üretilir
-    SES.ac=AC;SES.vx.length=0;SES.lastStep=SES.lastSu=SES.lastFire=-9;SES.uzak={};SES.zur=null;SES.rad=null;
+    SES.ac=AC;SES.vx.length=0;SES.lastStep=SES.lastSu=SES.lastFire=-9;SES.uzak={};SES.zur=null;SES.rad=null;SES.cirT=[.22,.58,1.05];SES.cirS=[0,0,0];
     this.pl={};
     SES.ws0=_egri(2.1);SES.ws1=_egri(3.2);SES.ws2=_egri(4.6,.18);SES.ws3=_egri(6.2);
     _tamponYap();_dalgaYap();this.noise=SES.bufP;
@@ -365,16 +378,16 @@ const snd={
     sazB.connect(sf1).connect(sf2).connect(sf3).connect(sf4).connect(mix);
     const sazO=AC.createGain();sazO.gain.value=.16;sf4.connect(sazO).connect(oda);
     SES.sazB=sazB;
-    // Zurna çift kamış formant hattı (3 paralel geniz rezonansı)
+    // Zurna çift kamış formant hattı (3 paralel geniz rezonansı + sıcak kamış doygunluğu)
     const zurB=AC.createGain(),zWs=AC.createWaveShaper(),zSum=AC.createGain(),zHp=AC.createBiquadFilter(),zLp=AC.createBiquadFilter();
-    zWs.curve=SES.ws0;zHp.type='highpass';zHp.frequency.value=340;zLp.type='lowpass';zLp.frequency.value=5200;
+    zWs.curve=SES.ws1;zHp.type='highpass';zHp.frequency.value=320;zLp.type='lowpass';zLp.frequency.value=4600;
     zurB.connect(zWs);
-    for(const[f,q,g]of[[1150,3.2,1.0],[2350,4.2,.80],[3650,4.8,.38]]){
+    for(const[f,q,g]of[[1120,3.0,.62],[2280,4.0,.48],[3550,4.6,.20]]){
       const bf=AC.createBiquadFilter(),bg=AC.createGain();bf.type='bandpass';bf.frequency.value=f;bf.Q.value=q;bg.gain.value=g;
       zWs.connect(bf).connect(bg).connect(zSum);
     }
     zSum.connect(zHp).connect(zLp).connect(mix);
-    const zAir=AC.createGain();zAir.gain.value=.18;zLp.connect(zAir).connect(air);
+    const zAir=AC.createGain();zAir.gain.value=.20;zLp.connect(zAir).connect(air);
     SES.zurB=zurB;
     // Sürekli ortam: rüzgâr (geniş, yavaş nefes alan; 0'dan başlar, tıklamasız) + kuru ot hışırtısı
     const w=AC.createBufferSource(),f=AC.createBiquadFilter(),wLp=AC.createBiquadFilter(),g=AC.createGain();
@@ -492,11 +505,12 @@ const snd={
       _darbe(SES.bufW,now+.008,.016,.095,.36*gv,2900*ft,4400*ft,1.2);
       _darbe(SES.bufW,toe,.012,.065,.22*gv,4200*ft,3100*ft,1.4);
     }else{
-      // Toprak: yumuşak gövde + tanecikli kum/çakıl ezilmesi + arada ufak çakıl tıkı
-      _darbe(SES.bufB,now,.011,.064,.48*gv,220*ft,140*ft,.85,'lowpass');
-      _darbe(SES.bufW,now+.010,.012,.068,.38*gv,1850*ft,2900*ft,1.1);
-      _darbe(SES.bufW,toe,.010,.072,.32*gv,2200*ft,1400*ft,1.2);
-      if(Math.random()<.55)_darbe(SES.bufW,now+.025+Math.random()*.04,.002,.012,.22*gv,3800*ft,2900*ft,3.5);
+      // Toprak: yumuşak boğuk zemin çökmesi (tahta tıkı yok) + düzensiz kum/toprak ezilmesi
+      _darbe(SES.bufB,now,.014,.078,.44*gv,210*ft,125*ft,.70,'lowpass');
+      _darbe(SES.bufW,now+.012,.012,.058,.28*gv,1450*ft,2350*ft,1.2);
+      _darbe(SES.bufW,now+.034,.010,.052,.24*gv,2400*ft,1750*ft,1.3);
+      _darbe(SES.bufP,toe,.014,.068,.24*gv,780*ft,480*ft,1.0);
+      _darbe(SES.bufW,toe+.008,.012,.064,.26*gv,1950*ft,2850*ft,1.2);
     }
   },
 
@@ -509,19 +523,19 @@ const snd={
     if(!_sesIzni(now+(dal?1.8:.45),dal?1:0))return;
     if(!dal){
       const s=.72+k*.55;
-      // Suya giriş "şap" + boşluk
-      _darbe(SES.bufP,now,.008,.085,.48*s,340,1200,2.1);
-      _ton(180+Math.random()*30,86,now,.003,.042,.15*s,'sine');
-      // Yelpaze su sıçraması
-      _darbe(SES.bufW,now+.022,.022,.23,.38*s,1500,3400,1.2);
-      // 4-6 küçük su damlası (Minnaert yukarı kayma)
-      const nd=4+(Math.random()*3|0);
+      // Suya giriş ıslak "şap" + boşluk
+      _darbe(SES.bufP,now,.006,.080,.38*s,420,920,1.8);
+      _ton(175+Math.random()*30,82,now,.003,.042,.16*s,'sine');
+      // Aşağı süpürülen ıslak su sıçraması (kuru hışırtı değil)
+      _darbe(SES.bufW,now+.010,.014,.18,.36*s,1850,760,1.1);
+      // 5-7 belirgin yukarı kayan su damlası/kabarcığı (ıslak karakterin anahtarı)
+      const nd=5+(Math.random()*3|0);
       for(let i=0;i<nd;i++){
-        const dt=.045+Math.random()*.24,f=720+Math.random()*680;
-        _ton(f,f*(1.9+Math.random()*.5),now+dt,.002,.020+Math.random()*.014,.055*s,'sine');
+        const dt=.025+Math.random()*.20,f=520+Math.random()*860;
+        _ton(f,f+320+Math.random()*360,now+dt,.002,.022+Math.random()*.020,(.085+Math.random()*.06)*s,'sine');
       }
-      // Ayağı sudan çıkarma / sürükleme
-      _darbe(SES.bufP,now+.14,.045,.16,.22*s,1050,1850,1.5);
+      // Ayağı sudan çıkarma / damlama kuyruğu
+      _darbe(SES.bufP,now+.13,.032,.14,.16*s,950,580,1.5);
     }else{
       const s=Math.min(1.25,.85+k*.22);
       // Faz 1: Gövde suya çarpma ve su çöküşü
@@ -539,142 +553,157 @@ const snd={
     }
   },
 
-  // Ahşap kapı: metal mandal -> hafif stick-slip menteşe -> ahşap kasa kapanma darbesi
+  // Ahşap kapı: net metal mandal -> duyulur ahşap menteşe gıcırtısı -> ahşap kasa kapanma + kilit tıkı
   door(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
     if(!_sesIzni(now+1.0,1))return;
-    const p=.92+Math.random()*.16;
-    // Faz 1: Metal kulp ve mandal tıklaması (0 ms ve 45 ms)
-    for(const[dt,g]of[[0,.34],[.046,.24]]){
-      _darbe(SES.bufW,now+dt,.001,.018,g,2000*p,1800*p,9);
-      _darbe(SES.bufW,now+dt,.001,.015,g*.8,3600*p,3200*p,11);
-    }
-    // Faz 2: Doğal hafif menteşe gıcırtısı (kısa, yüksek rezonanslı, asla kurbağa gibi değil)
-    const cg=AC.createGain(),co=AC.createOscillator(),cf1=AC.createBiquadFilter(),cf2=AC.createBiquadFilter();
-    co.setPeriodicWave(SES.wP28);
-    const ct=now+.095,cd=.34+Math.random()*.14;
-    co.frequency.setValueAtTime(58*p,ct);
-    co.frequency.linearRampToValueAtTime(92*p,ct+cd*.45);
-    co.frequency.linearRampToValueAtTime(44*p,ct+cd);
-    cf1.type='bandpass';cf1.frequency.value=1220*p;cf1.Q.value=16;
-    cf2.type='bandpass';cf2.frequency.value=2480*p;cf2.Q.value=18;
-    _zarf(cg.gain,ct,.04,cd*.4,cd*.55,.11);
-    co.connect(cf1).connect(cg);co.connect(cf2).connect(cg);cg.connect(mg);
-    co.start(ct);co.stop(ct+cd+.03);_temiz(co,cg);
-    _darbe(SES.bufP,ct,.04,cd,.08,1600*p,1200*p,2);
-    // Faz 3: Ahşap kasa tok kapanma + kilit oturması
-    const kt=now+.50+Math.random()*.08;
-    _ton(112*p,46*p,kt,.003,.055,.46,'triangle');
-    _darbe(SES.bufP,kt,.004,.115,.68,230*p,120*p,.9,'lowpass');
-    _darbe(SES.bufP,kt,.003,.048,.42,500*p,360*p,2.8);
-    _darbe(SES.bufW,kt+.024,.001,.018,.26,2850*p,2400*p,9);
+    const p=.93+Math.random()*.14;
+    // Faz 1: Keskin metal kulp ve kilit dili tıklaması (0 ms ve 42 ms)
+    _darbe(SES.bufW,now,.001,.018,.38,2200*p,1850*p,4.5);
+    _darbe(SES.bufW,now,.001,.014,.30,4600*p,3900*p,5.5);
+    _ton(2350*p,2100*p,now,.001,.016,.12,'triangle');
+    _darbe(SES.bufW,now+.042,.001,.016,.28,2500*p,2100*p,5.0);
+    _ton(4500*p,4100*p,now+.042,.001,.012,.08,'sine');
+    // Faz 2: Duyulur doğal ahşap menteşe gıcırtısı (stick-slip, kurbağa değil)
+    const cg=AC.createGain(),cm=AC.createGain(),co=AC.createOscillator(),cf1=AC.createBiquadFilter(),cf2=AC.createBiquadFilter(),cl=AC.createOscillator(),clg=AC.createGain();
+    co.type='sawtooth';cm.gain.value=1;
+    const ct=now+.09,cd=.32+Math.random()*.12;
+    co.frequency.setValueAtTime(52*p,ct);
+    co.frequency.linearRampToValueAtTime(86*p,ct+cd*.48);
+    co.frequency.linearRampToValueAtTime(42*p,ct+cd);
+    cf1.type='bandpass';cf1.frequency.setValueAtTime(760*p,ct);cf1.frequency.linearRampToValueAtTime(1040*p,ct+cd*.5);cf1.frequency.linearRampToValueAtTime(680*p,ct+cd);cf1.Q.value=9;
+    cf2.type='bandpass';cf2.frequency.value=1480*p;cf2.Q.value=11;
+    _zarf(cg.gain,ct,.035,cd*.42,cd*.52,.24);
+    cl.frequency.value=26;clg.gain.value=.32;cl.connect(clg).connect(cm.gain);
+    co.connect(cf1).connect(cm);co.connect(cf2).connect(cm);cm.connect(cg).connect(mg);
+    co.start(ct);cl.start(ct);co.stop(ct+cd+.03);cl.stop(ct+cd+.03);_temiz(co,cg);
+    // Faz 3: İçi boş ahşap kasa kapanma darbesi + kilit oturması
+    const kt=now+.47+Math.random()*.07;
+    _ton(135*p,48*p,kt,.002,.058,.44,'triangle');
+    _darbe(SES.bufP,kt,.003,.085,.52,340*p,210*p,1.8);
+    _darbe(SES.bufP,kt,.002,.042,.38,680*p,460*p,2.4);
+    _darbe(SES.bufW,kt+.022,.001,.016,.32,3100*p,2500*p,4.5);
+    _ton(2900*p,2700*p,kt+.022,.001,.014,.10,'sine');
   },
 
-  // Odun yarma: balta darbesi + metal tıkı + lifli odun çatlaması + kütüklerin düşmesi
+  // Odun yarma: balta darbesi + keskin kuru lifli yarılma çatlaması + kütük rezonansı + düşen parçalar
   odun(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
-    if(!_sesIzni(now+.65,1))return;
+    if(!_sesIzni(now+.68,1))return;
     const p=.90+Math.random()*.20;
-    // 1: Kütük gövdesi saplanma
-    _ton(155*p,52*p,now,.002,.048,.48,'triangle');
-    _darbe(SES.bufP,now,.002,.068,.72,220*p,130*p,1.6);
-    // 2: Keskin balta girişi + zayıf çelik çınlaması
-    _darbe(SES.bufW,now,.001,.020,.50,2400*p,1700*p,1.4);
-    _ton(2450*p,2420*p,now,.001,.028,.05,'sine');
-    _ton(3820*p,3780*p,now,.001,.022,.035,'sine');
-    // 3: Kuru lifli odun yarılma çatlaması ("ÇAAAT!")
-    const nc=3+(Math.random()*2|0);
+    // 1: Balta kütüğe saplanma (tok ama çatlamayı örtmeyen)
+    _ton(170*p,55*p,now,.002,.044,.31,'triangle');
+    _darbe(SES.bufP,now,.002,.058,.43,260*p,130*p,1.2,'lowpass');
+    _darbe(SES.bufW,now,.001,.016,.33,2500*p,1700*p,1.4);
+    // 2: Keskin kuru odun lifi yarılma çatlaması ("ÇAAAT!")
+    const nc=4+(Math.random()*2|0);
     for(let i=0;i<nc;i++){
-      const dt=.016+i*.016+Math.random()*.012;
-      _darbe(SES.bufW,now+dt,.001,.016+Math.random()*.012,.68*(1-i*.15),(1700+Math.random()*2200)*p,1100*p,2.6,'bandpass',mg,1);
+      const dt=.012+i*.014+Math.random()*.010;
+      const f=(1650+Math.random()*2600)*p;
+      _darbe(SES.bufW,now+dt,.001,.008+Math.random()*.012,.48*(1-i*.11),f,f*.65,1.8,'bandpass',mg,1);
     }
-    // 4: Yarılan iki kütüğün düşüp tınlaması
-    const pan1=_pan(-.28),pan2=_pan(.32);pan1.connect(mg);pan2.connect(mg);
-    const d1=now+.17+Math.random()*.05,d2=now+.29+Math.random()*.07;
-    const s1=_darbe(SES.bufP,d1,.003,.048,.44,480*p,380*p,7,'bandpass',pan1);
-    _darbe(SES.bufP,d1,.002,.036,.32,960*p,820*p,8,'bandpass',pan1);
-    const s2=_darbe(SES.bufP,d2,.003,.044,.34,430*p,350*p,7,'bandpass',pan2);
-    _darbe(SES.bufP,d2,.002,.032,.24,890*p,760*p,8,'bandpass',pan2);
+    // 3: Kütük gövde modal tınlaması (420, 780, 1250 Hz)
+    for(const[f,v]of[[420,.38],[780,.32],[1250,.24]])_darbe(SES.bufP,now+.018,.002,.055,v,f*p,f*.92*p,8);
+    // 4: Yarılan iki parçanın sağa sola düşüp takırdaması
+    const pan1=_pan(-.32),pan2=_pan(.35);pan1.connect(mg);pan2.connect(mg);
+    const d1=now+.16+Math.random()*.05,d2=now+.27+Math.random()*.07;
+    const s1=_darbe(SES.bufP,d1,.002,.045,.42,460*p,370*p,7,'bandpass',pan1);
+    _darbe(SES.bufP,d1,.002,.034,.32,940*p,800*p,8,'bandpass',pan1);
+    const s2=_darbe(SES.bufP,d2,.002,.042,.34,420*p,340*p,7,'bandpass',pan2);
+    _darbe(SES.bufP,d2,.002,.030,.24,880*p,740*p,8,'bandpass',pan2);
     _temiz(s1,pan1);_temiz(s2,pan2);
   },
 
-  // Soba ateşi: sıcak alev uğultusu + baca çekişi + ince çıtırtılar + derin köz patlaması
+  // Soba ateşi: pompalama yapmayan yumuşak alev + Poisson dağılımlı keskin kuru reçine çıtırtıları
   fire(t=0){
     if(!AC||!SES.bufB)return;const now=_at(t);
     if(t===0&&now-SES.lastFire>=0&&now-SES.lastFire<.09)return;
     if(t===0)SES.lastFire=now;
-    if(!_sesIzni(now+1.1))return;
-    // Sıcak alev tabanı + soba gövdesi sıcaklığı
-    _darbe(SES.bufB,now,.11,.85,.42,185+Math.random()*55,145,.8,'lowpass');
-    _darbe(SES.bufP,now+.02,.10,.70,.16,480+Math.random()*220,380,1.0);
-    // 3-5 ince reçine çıtırtısı
-    const nc=3+(Math.random()*3|0);
+    if(!_sesIzni(now+1.2))return;
+    // Yumuşak, ritmik pompalama yapmayan alev nefesi (ana taban SES.soba'dan gelir)
+    _darbe(SES.bufB,now,.18,.95,.14,155+Math.random()*55,140,.9,'lowpass');
+    _darbe(SES.bufP,now+.04,.14,.75,.10,480+Math.random()*320,420,.8);
+    // 5-8 çok kısa (2-6 ms), düzensiz Poisson aralıklı yüksek geçiren çıtırtı (kalın adım gibi değil)
+    const nc=5+(Math.random()*4|0);
+    let dt=Math.random()*.08;
     for(let i=0;i<nc;i++){
-      const dt=Math.random()*.72;
-      _darbe(SES.bufW,now+dt,.001,.005+Math.random()*.006,.16+Math.random()*.28,3600+Math.random()*3400,2800,3.2);
+      dt+=.045+(-Math.log(Math.max(.05,Math.random()))*.12);
+      if(dt>1.02)break;
+      const g=.08+Math.pow(Math.random(),1.4)*.38;
+      _darbe(SES.bufW,now+dt,.001,.003+Math.random()*.004,g,2800+Math.random()*3400,2600,.9,'highpass');
     }
-    // Derin köz patlaması
-    _darbe(SES.bufW,now+.08+Math.random()*.35,.002,.018,.34,850+Math.random()*600,520,2.8);
+    // Arada tek hafif kuru odun/köz tıkı (kalın güm değil)
+    if(Math.random()<.45)_darbe(SES.bufW,now+.12+Math.random()*.55,.001,.009,.22,1200+Math.random()*650,900,2.5);
   },
 
-  // Köy çeşmesi / musluk: sürekli akan su gövdesi + taş yalak rezonansı + ince damlacıklar
+  // Köy çeşmesi / musluk: sabit ince su akışı (dalga değil) + taş yalak sıçraması + bol şırıltı damlacıkları
   water(t=0){
     if(!AC||!SES.bufP)return;const now=_at(t);
     if(!_sesIzni(now+1.95,1))return;
     const dur=1.82;
-    // Sürekli akış gövdesi (yavaş nefes dalgalı)
-    const s1=AC.createBufferSource(),f1=AC.createBiquadFilter(),g1=AC.createGain();
-    const lfo=AC.createOscillator(),lg=AC.createGain();
-    s1.buffer=SES.bufP;s1.loop=true;f1.type='bandpass';f1.frequency.value=740;f1.Q.value=.95;
-    _zarf(g1.gain,now,.045,dur-.22,.175,.48);
-    lfo.frequency.value=1.2;lg.gain.value=.07;lfo.connect(lg).connect(g1.gain);
-    s1.connect(f1).connect(g1).connect(mg);
-    s1.start(now,Math.random()*2);s1.stop(now+dur+.03);lfo.start(now);lfo.stop(now+dur+.03);_temiz(s1,g1);
-    // Şırıltı parlaklığı + taş yalak su yüzeyi rezonansı
-    _darbe(SES.bufW,now,.05,dur-.05,.24,2600,2300,.85);
-    _darbe(SES.bufP,now,.05,dur-.05,.38,310,290,2.4);
-    // Akışın içinde eriyen hafif şırıltı damlacıkları (baskın "blup" değil)
-    for(let i=0;i<15;i++){
-      const dt=.05+i*.11+Math.random()*.06,f=680+Math.random()*780;
-      _ton(f,f*(1.85+Math.random()*.45),now+dt,.003,.020+Math.random()*.014,.035+Math.random()*.03,'sine');
+    // 1: Sabit ince çeşme akışı (dalga gibi şişip sönmez, hafif hızlı mikro titreşimli)
+    const s1=AC.createBufferSource(),hp=AC.createBiquadFilter(),f1=AC.createBiquadFilter(),m1=AC.createGain(),g1=AC.createGain();
+    const l1=AC.createOscillator(),l2=AC.createOscillator(),lg1=AC.createGain(),lg2=AC.createGain();
+    s1.buffer=SES.bufP;s1.loop=true;m1.gain.value=1;
+    hp.type='highpass';hp.frequency.value=520;hp.Q.value=.7;
+    f1.type='bandpass';f1.frequency.value=1450;f1.Q.value=.95;
+    _zarf(g1.gain,now,.035,dur-.235,.20,.34);
+    l1.frequency.value=4.5;lg1.gain.value=.055;l1.connect(lg1).connect(m1.gain);
+    l2.frequency.value=7.3;lg2.gain.value=.035;l2.connect(lg2).connect(m1.gain);
+    s1.connect(hp).connect(f1).connect(m1).connect(g1).connect(mg);
+    s1.start(now,Math.random()*2);s1.stop(now+dur+.03);l1.start(now);l1.stop(now+dur+.03);l2.start(now);l2.stop(now+dur+.03);_temiz(s1,g1);
+    // 2: Taş yalağa su çarpma yatağı + parlak serpinti
+    const s2=AC.createBufferSource(),f2=AC.createBiquadFilter(),g2=AC.createGain();
+    s2.buffer=SES.bufP;s2.loop=true;f2.type='bandpass';f2.frequency.value=620;f2.Q.value=1.5;
+    _zarf(g2.gain,now,.04,dur-.26,.22,.26);
+    s2.connect(f2).connect(g2).connect(mg);s2.start(now,Math.random()*2);s2.stop(now+dur+.03);_temiz(s2,g2);
+    const s3=AC.createBufferSource(),f3=AC.createBiquadFilter(),g3=AC.createGain();
+    s3.buffer=SES.bufW;s3.loop=true;f3.type='bandpass';f3.frequency.value=3100;f3.Q.value=1.1;
+    _zarf(g3.gain,now,.04,dur-.26,.22,.14);
+    s3.connect(f3).connect(g3).connect(mg);s3.start(now,Math.random()*2);s3.stop(now+dur+.03);_temiz(s3,g3);
+    // 3: Sürekli şırıltı damlacıkları ve kabarcıklar (saniyede ~18, çeşme hissini veren katman)
+    const nd=28+(Math.random()*7|0);
+    for(let i=0;i<nd;i++){
+      const dt=.03+(i/nd)*(dur-.14)+Math.random()*.045,f=850+Math.random()*1650;
+      _ton(f,f*(1.45+Math.random()*.42),now+dt,.002,.015+Math.random()*.018,.055+Math.random()*.06,'sine');
     }
   },
 
-  // Kangal havlaması: kalın göğüsten, 2-3'lü asimetrik, "h-AA-uv" açılıp kapanan ağız
+  // Kangal havlaması: derin göğüsten açık ağızlı "HAAAV!", 2-3'lü doğal aralıklı, dış mekan yankılı
   bark(t=0,uz=1){
     if(!AC)return;
-    const n=Math.random()<.48?3:2;
-    const arr=n==3?[0,.33+Math.random()*.07,.78+Math.random()*.12]:[0,.36+Math.random()*.09];
+    const n=Math.random()<.38?3:2,uzak=uz<.4;
+    const arr=n==3?[0,.42+Math.random()*.12,.92+Math.random()*.16]:[0,.40+Math.random()*.14];
     for(let i=0;i<arr.length;i++){
-      const p=.93+Math.random()*.14,d=(.23+Math.random()*.07)*(i==arr.length-1?1.08:1);
-      const g=(.68+Math.random()*.10)*uz*(i==1?.92:1);
+      const p=.92+Math.random()*.16,d=(.25+Math.random()*.08)*(i==arr.length-1?1.10:1);
+      const g=(.64+Math.random()*.10)*uz*(i==1?.92:1);
       _vokal({
-        t:t+arr[i],dur:d,atk:.014,rel:d*.56,g,pri:1,
-        f0:[[0,122*p],[.15,196*p],[.42,175*p],[1,96*p]],
-        sub:.42,sat:1,rasp:[29+Math.random()*8,.28,15],
-        nz:[1050*p,1.2,.24],
-        fm:[[360*p,540*p,350*p,4.2,1.15,.28],[980*p,1280*p,920*p,5.0,.75,.32],[2150*p,2600*p,1950*p,5.5,.35,.30]],
-        lp:uz<.4?1900:3800,air:.16,pan:(Math.random()-.5)*.25,
+        t:t+arr[i],dur:d,atk:uzak?.025:.010,rel:d*.62,g,pri:1,wave:'saw',
+        f0:[[0,112*p],[.09,182*p],[.32,162*p],[1,82*p]],
+        sub:uzak?.14:.45,sat:1,rasp:[42+Math.random()*8,.09,6],
+        nz:[1150*p,1.4,uzak?.08:.16],
+        fm:[[340*p,460*p,300*p,2.8,1.20,.22],[880*p,1180*p,780*p,3.5,.85,.26],[2100*p,2550*p,1850*p,4.2,.35,.24]],
+        hp:uzak?280:0,lp:uzak?1600:3800,air:uzak?.24:.26,pan:(Math.random()-.5)*.28,
       });
-      // Havlama başı kısa göğüs nefesi "h-"
-      _darbe(SES.bufP,_at(t+arr[i]),.004,.028,.34*uz,900*p,1400*p,1.2);
+      // Havlama başı keskin göğüs nefesi (yalnız yakın mesafede; uzakta çatırtı yapmasın)
+      if(!uzak)_darbe(SES.bufP,_at(t+arr[i]),.003,.036,.30*uz,750*p,1550*p,1.3);
     }
   },
 
-  // Koyun (k≈1) ve kuzu (k>1.25): 6-9 Hz titrek "mee", formant e, burundan açılan
+  // Koyun (k≈1) ve kuzu (k>1.25): canlı doğal titreşimli "mee", nefes dokulu
   mee(k=1,t=0,uz=1){
     if(!AC)return;
-    const kuzu=k>1.22,p=.93+Math.random()*.14;
+    const kuzu=k>1.22,p=.91+Math.random()*.18,uzak=uz<.4;
     if(!kuzu){
-      const d=.88+Math.random()*.34,f=178*p;
+      const d=.62+Math.random()*.38,f=188*p;
       _vokal({
-        t,dur:d,atk:.055,rel:.22,g:.56*uz,pri:1,
-        f0:[[0,f*.95],[.22,f*1.12],[.68,f*1.04],[1,f*.84]],
-        vib:[7.6+Math.random()*1.4,11,.36,6.4],
-        rasp:[23+Math.random()*5,.14,0],
-        sat:1,nz:[2200,1.6,.07],
-        fm:[[300*p,650*p,590*p,4.8,1.05,.12],[1050*p,1700*p,1520*p,5.8,.85,.14],[2400*p,2880*p,2600*p,6.5,.36,.16]],
-        lp:uz<.4?2200:3700,air:.12,pan:(Math.random()-.5)*.3,
+        t,dur:d,atk:.050,rel:.22,g:.54*uz,pri:1,
+        f0:[[0,f*.94],[.20,f*1.12],[.64,f*1.03],[1,f*.82]],
+        vib:[11.2+Math.random()*3.2,14,.32,9.2],
+        rasp:[26+Math.random()*6,.10,0],
+        sat:1,nz:[1900*p,1.3,.11],nzVib:1,
+        fm:[[320*p,630*p,560*p,4.0,1.05,.12],[1020*p,1620*p,1420*p,4.8,.86,.14],[2450*p,2950*p,2650*p,5.5,.34,.16]],
+        hp:uzak?240:0,lp:uzak?2000:3600,air:.14,pan:(Math.random()-.5)*.3,
       });
     }else{
       const d=.58+Math.random()*.24,f=355*p;
@@ -756,52 +785,58 @@ const snd={
     });
   },
 
-  // Otobüs pnömatik kapısı: valf tıslaması -> piston/ray -> çift kanat kauçuk kapanma + son fıs
+  // Otobüs pnömatik kapısı: 1) keskin valf tıslaması -> 2) mekanik ray/kanat -> 3) çift kauçuk kapanma -> 4) son tahliye pıssı
   oto(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t),mg=SES.aracT;
-    if(!_sesIzni(now+1.7,1))return;
-    const p=.92+Math.random()*.16;
-    // 1: Valf açılışı "PŞT!"
-    _darbe(SES.bufW,now,.008,.21,.46,3200*p,1750*p,1.7,'bandpass',mg);
-    // 2: Piston hava akışı + mekanik katlanır ray sesi
-    _darbe(SES.bufP,now+.11,.045,1.05,.44,1600*p,820*p,1.4,'bandpass',mg);
-    const rs=AC.createBufferSource(),rf=AC.createBiquadFilter(),rg=AC.createGain(),rl=AC.createOscillator(),rlg=AC.createGain();
-    rs.buffer=SES.bufP;rs.loop=true;rf.type='bandpass';rf.frequency.value=540*p;rf.Q.value=3.8;
-    _zarf(rg.gain,now+.14,.05,.82,.18,.24);
-    rl.frequency.value=15;rlg.gain.value=.09;rl.connect(rlg).connect(rg.gain);
-    rs.connect(rf).connect(rg).connect(mg);
-    rs.start(now+.14,Math.random()*2);rs.stop(now+1.22);rl.start(now+.14);rl.stop(now+1.22);_temiz(rs,rg);
-    // 3: Çift kanat kauçuk-metal kapanma + son tahliye + kilit tıkı
-    const k1=now+1.12,k2=k1+.058;
-    _ton(96*p,42*p,k1,.003,.11,.46,'triangle',mg);_darbe(SES.bufP,k1,.003,.09,.52,320*p,180*p,1.4,'bandpass',mg);
-    _ton(90*p,40*p,k2,.003,.10,.38,'triangle',mg);_darbe(SES.bufP,k2,.003,.08,.44,300*p,170*p,1.4,'bandpass',mg);
-    _darbe(SES.bufW,k2+.03,.010,.28,.26,2400*p,1100*p,1.5,'bandpass',mg);
-    _darbe(SES.bufW,k2+.045,.001,.018,.20,2300*p,1900*p,8,'bandpass',mg);
+    if(!_sesIzni(now+1.35,1))return;
+    const p=.93+Math.random()*.14;
+    // 1 (0-160 ms): Keskin pnömatik valf tıslaması ("PŞT!")
+    _darbe(SES.bufW,now,.008,.15,.42,2900*p,2500*p,.9,'highpass',mg);
+    _darbe(SES.bufW,now,.008,.14,.36,4800*p,3100*p,1.4,'bandpass',mg);
+    // 2 (110-700 ms): Mekanik katlanır kapı rayı ve piston hareketi
+    const rs=AC.createBufferSource(),rf=AC.createBiquadFilter(),rm=AC.createGain(),rg=AC.createGain(),rl=AC.createOscillator(),rlg=AC.createGain();
+    rs.buffer=SES.bufP;rs.loop=true;rm.gain.value=1;rf.type='bandpass';rf.frequency.setValueAtTime(520*p,now+.11);rf.frequency.linearRampToValueAtTime(760*p,now+.66);rf.Q.value=3.2;
+    _zarf(rg.gain,now+.11,.04,.44,.12,.24);
+    rl.frequency.value=14;rlg.gain.value=.32;rl.connect(rlg).connect(rm.gain);
+    rs.connect(rf).connect(rm).connect(rg).connect(mg);
+    rs.start(now+.11,Math.random()*2);rs.stop(now+.74);rl.start(now+.11);rl.stop(now+.74);_temiz(rs,rg);
+    _darbe(SES.bufW,now+.13,.04,.52,.18,2100*p,1350*p,1.8,'bandpass',mg);
+    // 3 (680-860 ms): Çift kanat kauçuk fitil kapanma darbesi ("GÜM-GÜM")
+    const k1=now+.68,k2=k1+.055;
+    _ton(96*p,40*p,k1,.003,.085,.48,'triangle',mg);_darbe(SES.bufP,k1,.003,.065,.48,340*p,180*p,1.0,'lowpass',mg);
+    _ton(88*p,38*p,k2,.003,.080,.38,'triangle',mg);_darbe(SES.bufP,k2,.003,.060,.40,310*p,165*p,1.0,'lowpass',mg);
+    // 4 (820-1140 ms): Keskin son basınç tahliyesi ("pıss!") + kilit dili tıkı
+    _darbe(SES.bufW,now+.82,.008,.28,.34,3800*p,2600*p,1.0,'highpass',mg);
+    _darbe(SES.bufW,k2+.028,.001,.016,.22,2400*p,2000*p,6,'bandpass',mg);
   },
 
-  // Tır hava freni tahliyesi: 0,75-1,0 sn basınçlı "PŞŞŞŞT!"
+  // Tır hava freni tahliyesi: keskin valf tıklaması + yüksek basınçlı "PSSSHHH!" tiz tahliye
   havaFreni(ses=1,t=0){
     if(!AC||!SES.bufW||ses<.01)return;const now=_at(t);ses*=ARACSES;
     if(!_sesIzni(now+1.15,1))return;
-    const p=.90+Math.random()*.20,dur=.72+Math.random()*.22;
-    // Valf açılma patlaması ("P!")
-    _darbe(SES.bufW,now,.002,.032,.52*ses,980*p,620*p,2.2);
-    _ton(175*p,68*p,now,.002,.028,.24*ses,'sine');
-    // Yüksek basınçlı fışkırma (basınç düştükçe süzgeç kalınlaşır)
-    const s1=AC.createBufferSource(),f1=AC.createBiquadFilter(),g1=AC.createGain();
-    s1.buffer=SES.bufW;s1.loop=true;f1.type='bandpass';f1.Q.value=1.35;
-    f1.frequency.setValueAtTime(_clF(4200*p),now+.01);
-    f1.frequency.exponentialRampToValueAtTime(_clF(1350*p),now+dur);
-    _zarf(g1.gain,now+.008,.012,.12,dur-.14,.62*ses);
-    // Tahliye sonu hafif valf titremesi
+    const p=.92+Math.random()*.16,dur=.74+Math.random()*.18;
+    // 1: Keskin pnömatik valf açılma tıklaması (0 ms)
+    _darbe(SES.bufW,now,.001,.016,.42*ses,1900*p,1650*p,3.8);
+    _ton(290*p,95*p,now,.001,.020,.24*ses,'sine');
+    // 2: Yüksek basınçlı beyaz gürültü tıslaması (highpass 2600 Hz)
+    const s1=AC.createBufferSource(),hp=AC.createBiquadFilter(),g1=AC.createGain();
+    s1.buffer=SES.bufW;s1.loop=true;hp.type='highpass';hp.frequency.value=_clF(2600*p);hp.Q.value=.8;
+    _zarf(g1.gain,now+.006,.008,.14,dur-.15,.48*ses);
+    s1.connect(hp).connect(g1).connect(mg);
+    s1.start(now+.006,Math.random()*2);s1.stop(now+dur+.05);_temiz(s1,g1);
+    // 3: Basınç düşüşüyle inen tiz süpürme (5400 -> 2200 Hz) + tahliye sonu hafif valf titremesi
+    const s2=AC.createBufferSource(),bp=AC.createBiquadFilter(),m2=AC.createGain(),g2=AC.createGain();
+    s2.buffer=SES.bufW;s2.loop=true;m2.gain.value=1;bp.type='bandpass';bp.Q.value=1.2;
+    bp.frequency.setValueAtTime(_clF(5400*p),now+.006);
+    bp.frequency.exponentialRampToValueAtTime(_clF(2200*p),now+dur);
+    _zarf(g2.gain,now+.006,.008,.14,dur-.15,.40*ses);
     const vl=AC.createOscillator(),vg=AC.createGain();
-    vl.frequency.value=22;vg.gain.setValueAtTime(0,now);vg.gain.linearRampToValueAtTime(.07*ses,now+dur*.7);
-    vl.connect(vg).connect(g1.gain);vl.start(now);vl.stop(now+dur+.05);
-    s1.connect(f1).connect(g1).connect(mg);
-    s1.start(now+.008,Math.random()*2);s1.stop(now+dur+.05);_temiz(s1,g1);
-    // Pnömatik boru gövdesi + kapanma tıkı
-    _darbe(SES.bufP,now+.01,.012,dur*.9,.44*ses,1150*p,460*p,2.1);
-    _darbe(SES.bufW,now+dur*.88,.001,.016,.14*ses,1700*p,1400*p,5);
+    vl.frequency.value=24;vg.gain.setValueAtTime(0,now);vg.gain.linearRampToValueAtTime(.14,now+dur*.72);
+    vl.connect(vg).connect(m2.gain);vl.start(now);vl.stop(now+dur+.05);
+    s2.connect(bp).connect(m2).connect(g2).connect(mg);
+    s2.start(now+.006,Math.random()*2);s2.stop(now+dur+.05);_temiz(s2,g2);
+    // Kapanma valf tıkı
+    _darbe(SES.bufW,now+dur*.90,.001,.014,.16*ses,2100*p,1700*p,4.5);
   },
 
   // Tır geri vites piezo alarmı
@@ -868,26 +903,27 @@ const snd={
     if(!AC||ses<.01)return()=>{};
     if(tip=='bisiklet'){this.zil(ses,t);return()=>{}}ses*=ARACSES;
     const k=KORNA[tip]||KORNA[0],T=_at(t),rnd=.985+Math.random()*.03;
-    const g=AC.createGain(),w=AC.createWaveShaper(),p1=AC.createBiquadFilter(),p2=AC.createBiquadFilter(),hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter();
+    const g=AC.createGain(),amG=AC.createGain(),w=AC.createWaveShaper(),p1=AC.createBiquadFilter(),p2=AC.createBiquadFilter(),hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter();
+    amG.gain.value=1;
     w.curve=k.sat==2?SES.ws2:k.sat==1?SES.ws1:SES.ws0;
     p1.type='peaking';p1.frequency.value=k.p[0];p1.Q.value=2.4;p1.gain.value=6;
     p2.type='peaking';p2.frequency.value=k.p[1];p2.Q.value=2.8;p2.gain.value=5;
     hp.type='highpass';hp.frequency.value=k.h?100:240;
     lp.type='lowpass';lp.frequency.value=k.lp;lp.Q.value=.7;
-    const at=k.h?.062:.017,amp=k.g*ses;
-    g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(amp,T+at);
-    // Diyafram / hava basıncı canlı titremesi
+    const at=k.at||(k.h?.062:.016),amp=k.g*ses;
+    g.gain.value=0;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(amp,T+at);
+    // Diyafram / hava basıncı canlı titremesi (zarf düğümünden önce: kapanınca tam 0 olur)
     const lfo=AC.createOscillator(),lfg=AC.createGain();
-    lfo.frequency.value=k.tr||7;lfg.gain.value=k.h?2.2:1.6;lfo.connect(lfg);lfo.start(T);
-    if(k.am){const la=AC.createGain();la.gain.value=k.am*amp;lfo.connect(la).connect(g.gain)}
+    lfo.frequency.value=k.tr||7;lfg.gain.value=k.fm||(k.h?2.2:1.6);lfo.connect(lfg);lfo.start(T);
+    if(k.am){const la=AC.createGain();la.gain.value=k.am;lfo.connect(la).connect(amG.gain)}
     const oscs=[];
     const norm=1/Math.sqrt(k.f.length);
     k.f.forEach((fq,i)=>{
-      const f=fq*rnd,st=(k.st||0)*i,wt=(k.w?k.w[i]:1)*norm;
-      for(const[ty,a,dt]of[['sawtooth',.52,-4],['square',.18,5]]){
+      const f=fq*rnd,st=(k.st||0)*i,wt=(k.w?k.w[i]:1)*norm,d2=i==1?(k.dt2||0):0;
+      for(const[ty,a,dt]of[['sawtooth',.52,-4],['square',k.sat==2?.24:.18,5]]){
         const q=AC.createOscillator(),h=AC.createGain();
-        q.type=ty;q.detune.value=dt+i*2;
-        q.frequency.setValueAtTime(_clF(f*(k.h?.92:.96)),T+st);
+        q.type=ty;q.detune.value=dt+i*2+d2;
+        q.frequency.setValueAtTime(_clF(f*(k.h?.92:k.fm?.94:.96)),T+st);
         q.frequency.exponentialRampToValueAtTime(_clF(f),T+st+at*1.3);
         lfg.connect(q.frequency);
         h.gain.value=a*wt;q.connect(h).connect(w);q.start(T+st);oscs.push([q,f]);
@@ -904,16 +940,16 @@ const snd={
     }else if(SES.bufW){
       _darbe(SES.bufW,T,.001,.022,.08*ses,2500,2000,2);
     }
-    w.connect(p1).connect(p2).connect(hp).connect(lp).connect(g).connect(mg);
+    w.connect(p1).connect(p2).connect(hp).connect(lp).connect(amG).connect(g).connect(mg);
     if(SES.air){const ag=AC.createGain();ag.gain.value=k.h?.18:.10;g.connect(ag).connect(SES.air)}
     let bit=0;
     const dur=bitT=>{
       if(bit)return;bit=1;
-      const e=bitT!==undefined?Math.max(bitT,T+at+.02):Math.max(AC.currentTime,T+at+.08),rl=k.h?.15:.048;
+      const e=bitT!==undefined?Math.max(bitT,T+at+.02):Math.max(AC.currentTime,T+at+.08),rl=k.rl||(k.h?.15:.045);
       g.gain.cancelScheduledValues(e);g.gain.setValueAtTime(amp,e);g.gain.linearRampToValueAtTime(0,e+rl);
       for(const[q,fq]of oscs){
         q.frequency.cancelScheduledValues(e);q.frequency.setValueAtTime(_clF(fq),e);
-        q.frequency.linearRampToValueAtTime(_clF(fq*(k.h?.90:.95)),e+rl);
+        q.frequency.linearRampToValueAtTime(_clF(fq*(k.h?.90:k.fm?.92:.95)),e+rl);
         q.stop(e+rl+.03);
       }
       lfo.stop(e+rl+.03);
@@ -948,48 +984,58 @@ const snd={
     }
   },
 
-  // Tamirhane ustası çalışıyor: cırcır anahtarı + metal çekiç darbesi + somun sürtünme + garaj yankısı
+  // Tamirhane ustası: 1) İngiliz anahtarı cırcırı -> 2) metale çekiç + çınlama -> 3) havalı somun sökücü
   usta(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
-    if(!_sesIzni(now+1.95,1))return;
-    const he=AC.createGain();he.gain.value=1;he.connect(mg);
-    if(SES.oda){const og=AC.createGain();og.gain.value=.24;he.connect(og).connect(SES.oda)}
-    // 1: Cırcır anahtarı (7 hızlı metalik tık, insan eli temposu)
-    const ar=[0,.075,.145,.21,.285,.375,.475];
+    if(!_sesIzni(now+2.15,1))return;
+    const he=AC.createGain();he.gain.value=.5;he.connect(mg);
+    if(SES.oda){const og=AC.createGain();og.gain.value=.26;he.connect(og).connect(SES.oda)}
+    // 1 (0.03-0.50 sn): İngiliz anahtarı cırcırı (7 metal diş atlama tıkı, insan eli temposu)
+    const ar=[0,.066,.128,.192,.266,.350,.445];
     for(let i=0;i<ar.length;i++){
-      const s=now+.04+ar[i]+Math.random()*.01,p=.93+Math.random()*.14;
-      _darbe(SES.bufW,s,.001,.020,.44,1950*p,1800*p,12,'bandpass',he);
-      _darbe(SES.bufW,s,.001,.018,.38,3450*p,3100*p,14,'bandpass',he);
-      _darbe(SES.bufW,s,.001,.014,.26,5700*p,5200*p,10,'bandpass',he);
+      const s=now+.03+ar[i]+Math.random()*.008,p=.94+Math.random()*.12;
+      _darbe(SES.bufW,s,.001,.018,.42,2200*p,1900*p,5.5,'bandpass',he);
+      _darbe(SES.bufW,s,.001,.015,.36,4400*p,3800*p,6.0,'bandpass',he);
+      _ton(3150*p,2850*p,s,.001,.016,.14,'triangle',he);
     }
-    // 2: Anahtar / çekiç metal darbeleri (2 tok vuruş)
-    for(const[dt,p]of[[.78,1],[1.22,.94]]){
+    // 2 (0.66 ve 1.02 sn): Metale çekiç darbeleri + uzun çelik çınlaması (hedef tepe 0,25-0,35)
+    for(const[dt,p]of[[.66,1],[1.02,.93]]){
       const s=now+dt;
-      _ton(215*p,108*p,s,.002,.038,.36,'sine',he);
-      for(const[f,d,v]of[[780,.20,.14],[1430,.16,.11],[2690,.12,.08],[4150,.08,.05]])_ton(f*p,f*p,s,.001,d,v,'sine',he);
-      _darbe(SES.bufW,s,.001,.024,.38,2400*p,1600*p,3,'bandpass',he);
+      _ton(230*p,95*p,s,.002,.048,.38,'triangle',he,.004);
+      _darbe(SES.bufW,s,.001,.022,.38,2800*p,1800*p,2.2,'bandpass',he);
+      for(const[f,d,v]of[[840,.36,.17],[1570,.28,.14],[2890,.20,.10],[4420,.13,.06],[6250,.08,.035]])_ton(f*p,f*p,s,.001,d,v,'sine',he);
     }
-    // 3: Metal somun çevirme sürtünmesi
-    const sSon=_darbe(SES.bufW,now+1.52,.025,.24,.28,950,1650,7,'bandpass',he);
+    // 3 (1.28-1.96 sn): Havalı somun sökücü (iki hızlı havalı darbe serisi + basınçlı hava tahliyesi)
+    for(const bt of[1.28,1.58]){
+      const b0=now+bt;
+      _darbe(SES.bufW,b0,.010,.22,.34,3400,2600,1.0,'highpass',he);
+      for(let i=0;i<6;i++){
+        const st=b0+.008+i*.036+Math.random()*.004,p=.95+Math.random()*.10;
+        _ton(330*p,165*p,st,.001,.018,.26,'triangle',he);
+        _darbe(SES.bufW,st,.001,.016,.38,1900*p,1400*p,3.2,'bandpass',he);
+        _darbe(SES.bufW,st,.001,.012,.30,4300*p,3600*p,3.8,'bandpass',he);
+      }
+    }
+    const sSon=_darbe(SES.bufW,now+1.82,.006,.15,.26,3800,2400,1.2,'highpass',he);
     _temiz(sSon,he);
   },
 
-  // Motor gaz denemesi (Nuri Usta çıkışı): rölanti zemini + iki canlı ara gaz + emiş "hoh!"
+  // Motor gaz denemesi (Nuri Usta çıkışı): rölanti zemini + iki canlı keskin ara gaz + emiş "hoh!"
   gaz(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t),mg=SES.aracT;
     if(!_sesIzni(now+1.98,1))return;
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();
     o1.setPeriodicWave(SES.wEng);o2.type='triangle';o3.type='sine';
     const g1=AC.createGain(),g2=AC.createGain(),g3=AC.createGain(),sh=AC.createWaveShaper(),lp=AC.createBiquadFilter(),pk=AC.createBiquadFilter(),g=AC.createGain();
-    g1.gain.value=.56;g2.gain.value=.32;g3.gain.value=.25;sh.curve=SES.ws1;
-    lp.type='lowpass';lp.Q.value=1.0;pk.type='peaking';pk.frequency.value=150;pk.Q.value=1.6;pk.gain.value=5;
+    g1.gain.value=.58;g2.gain.value=.34;g3.gain.value=.24;sh.curve=SES.ws2;
+    lp.type='lowpass';lp.Q.value=1.1;pk.type='peaking';pk.frequency.value=165;pk.Q.value=1.6;pk.gain.value=5;
     o1.connect(g1).connect(sh);o2.connect(g2).connect(sh);o3.connect(g3).connect(sh);
     sh.connect(lp).connect(pk).connect(g).connect(mg);
-    // Rölanti -> 1. gaz (0.20..0.90) -> 2. güçlü gaz (0.98..1.90)
-    const eg=[[0,30,300,.24],[.18,30,300,.26],[.35,118,1550,.50],[.44,114,1420,.46],[.90,34,340,.26],
-      [1.12,158,2150,.58],[1.24,152,1950,.54],[1.80,32,320,.24],[1.92,30,280,.001]];
+    // Rölanti -> 1. canlı ara gaz (0.18..0.88) -> 2. yüksek devirli ara gaz (0.94..1.90)
+    const eg=[[0,30,320,.24],[.16,30,320,.26],[.33,132,1950,.54],[.42,126,1750,.48],[.86,34,350,.26],
+      [1.08,175,2650,.60],[1.20,168,2350,.55],[1.78,32,330,.24],[1.92,30,280,.001]];
     o1.frequency.setValueAtTime(30,now);o2.frequency.setValueAtTime(60,now);o3.frequency.setValueAtTime(15,now);
-    lp.frequency.setValueAtTime(300,now);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.24,now+.04);
+    lp.frequency.setValueAtTime(320,now);g.gain.setValueAtTime(0,now);g.gain.linearRampToValueAtTime(.24,now+.04);
     for(const[dt,f,c,v]of eg){
       if(!dt)continue;
       o1.frequency.exponentialRampToValueAtTime(f,now+dt);
@@ -999,11 +1045,11 @@ const snd={
       if(dt<1.9)g.gain.linearRampToValueAtTime(v,now+dt);
       else g.gain.linearRampToValueAtTime(0,now+dt);
     }
-    // Hava emiş "hoh!" patlamaları ve gaz bırakışında hafif egzoz pıtırtısı
-    _darbe(SES.bufW,now+.19,.012,.09,.30,620,1250,1.7,'bandpass',mg);
-    _darbe(SES.bufW,now+.92,.012,.11,.38,650,1450,1.7,'bandpass',mg);
-    _darbe(SES.bufP,now+1.32,.005,.04,.24,220,140,2.2,'bandpass',mg);
-    _darbe(SES.bufP,now+1.43,.005,.035,.18,200,130,2.2,'bandpass',mg);
+    // Hava emiş "hoh!" patlamaları ve gaz bırakışında egzoz pıtırtısı
+    _darbe(SES.bufW,now+.17,.010,.095,.36,650,1450,1.6,'bandpass',mg);
+    _darbe(SES.bufW,now+.90,.010,.12,.44,680,1650,1.6,'bandpass',mg);
+    _darbe(SES.bufP,now+1.30,.004,.04,.28,220,140,2.2,'bandpass',mg);
+    _darbe(SES.bufP,now+1.42,.004,.035,.22,200,130,2.2,'bandpass',mg);
     o1.start(now);o2.start(now);o3.start(now);
     o1.stop(now+1.95);o2.stop(now+1.95);o3.stop(now+1.95);
     _temiz(o1,g);
@@ -1048,64 +1094,68 @@ const snd={
     _ton(1479.98,1479.98,now+.22,.010,.62,.055,'sine',SES.oda||mg);
   },
 
-  // Sohbet bildirimi: sıcak net beşli aralık (araba içinde de net duyulur)
+  // Sohbet bildirimi: sıcak net beşli aralık (hedef tepe 0,20-0,25 @ ses=0,7)
   sohbet(t=0){
     if(!AC)return;const now=_at(t);
     if(!_sesIzni(now+.42,1))return;
     _duck(.28,.65);
     const p=.985+Math.random()*.03;
-    const he=AC.createGain();he.gain.value=1;he.connect(mg);
+    const he=AC.createGain();he.gain.value=.64;he.connect(mg);
     if(SES.oda){const og=AC.createGain();og.gain.value=.14;he.connect(og).connect(SES.oda)}
-    if(SES.bufW)_darbe(SES.bufW,now,.001,.005,.12,2400,2000,2,'bandpass',he);
-    _ton(587.33*p,587.33*p,now,.004,.10,.30,'sine',he);
-    _ton(1174.66*p,1174.66*p,now,.004,.07,.055,'triangle',he);
-    const oSon=_ton(880*p,880*p,now+.082,.004,.19,.34,'sine',he);
+    if(SES.bufW)_darbe(SES.bufW,now,.001,.006,.16,2400,2000,2,'bandpass',he);
+    _ton(587.33*p,587.33*p,now,.004,.11,.35,'sine',he,.012);
+    _ton(1174.66*p,1174.66*p,now,.004,.07,.05,'triangle',he);
+    const oSon=_ton(880*p,880*p,now+.082,.004,.20,.38,'sine',he,.014);
     _ton(1760*p,1760*p,now+.082,.004,.12,.05,'triangle',he);
     _temiz(oSon,he);
   },
 
-  // Konuşma/diyalog geçişi: kısa, akıcı, kulağı yormayan yumuşak geçiş
+  // Konuşma/diyalog geçişi: kısa, net, akıcı geçiş (hedef tepe 0,20-0,25 @ ses=0,7)
   konus(t=0){
     if(!AC)return;const now=_at(t);
     if(!_sesIzni(now+.16,1))return;
     _duck(.16,.74);
     const p=.96+Math.random()*.08;
-    if(SES.bufW)_darbe(SES.bufW,now,.006,.065,.22,1650*p,2750*p,1.8);
-    _ton(520*p,680*p,now,.002,.055,.24,'sine');
-    _ton(1040*p,1260*p,now,.002,.038,.045,'triangle');
+    if(SES.bufW)_darbe(SES.bufW,now,.005,.055,.14,1700*p,2900*p,1.8);
+    _ton(520*p,690*p,now,.003,.062,.25,'sine',mg,.010);
+    _ton(1040*p,1320*p,now,.003,.040,.038,'triangle');
   },
 
-  // Radyo cızırtısı (sürekli kanal arama) + tek atımlık radyo/TV paraziti
+  // Radyo cızırtısı (dar araba hoparlörü bandı, belirgin elektrostatik çıtırtı, AM düşüşü ve ıslık)
   radyoCiz(on,vol=.6){
     if(!AC||!SES.bufW)return;
     const T=AC.currentTime;
     if(!SES.rad){
       if(!on)return;
-      const s=AC.createBufferSource(),c=AC.createBufferSource();
+      const s=AC.createBufferSource(),c=AC.createBufferSource(),hm=AC.createOscillator();
+      const sG=AC.createGain(),hmG=AC.createGain();
       const hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),pk=AC.createBiquadFilter();
       const cF=AC.createBiquadFilter(),cWs=AC.createWaveShaper(),cG=AC.createGain();
-      const lfo=AC.createOscillator(),lg=AC.createGain(),tr=AC.createGain(),g=AC.createGain();
+      const l1=AC.createOscillator(),l2=AC.createOscillator(),lg1=AC.createGain(),lg2=AC.createGain(),tr=AC.createGain(),g=AC.createGain();
       s.buffer=SES.bufW;s.loop=true;c.buffer=SES.bufC;c.loop=true;
-      hp.type='highpass';hp.frequency.value=380;hp.Q.value=.8;
-      lp.type='lowpass';lp.frequency.value=3400;lp.Q.value=1.1;
-      pk.type='peaking';pk.frequency.value=1400;pk.Q.value=1.8;pk.gain.value=4;
-      cF.type='bandpass';cF.frequency.value=2400;cF.Q.value=1.0;cWs.curve=SES.ws3;cG.gain.value=.55;
-      g.gain.value=0;
-      lfo.frequency.value=6.8;lg.gain.value=.22;lfo.connect(lg).connect(tr.gain);// titreme düzeyden önce: düzey 0 olunca tam susar
-      s.connect(hp);c.connect(cF).connect(cWs).connect(cG).connect(hp);
+      sG.gain.value=.46;hm.type='sawtooth';hm.frequency.value=100;hmG.gain.value=.032;
+      hp.type='highpass';hp.frequency.value=480;hp.Q.value=.9;
+      lp.type='lowpass';lp.frequency.value=2850;lp.Q.value=1.2;
+      pk.type='peaking';pk.frequency.value=1550;pk.Q.value=2.0;pk.gain.value=6;
+      cF.type='bandpass';cF.frequency.value=2100;cF.Q.value=.9;cWs.curve=SES.ws3;cG.gain.value=1.15;
+      tr.gain.value=.75;g.gain.value=0;
+      // İki farklı hızda düzensiz AM sinyal düşüşü; düzeyden önce olduğu için düzey 0 olunca tam susar
+      l1.frequency.value=3.7;lg1.gain.value=.28;l1.connect(lg1).connect(tr.gain);
+      l2.frequency.value=11.3;lg2.gain.value=.18;l2.connect(lg2).connect(tr.gain);
+      s.connect(sG).connect(hp);hm.connect(hmG).connect(hp);c.connect(cF).connect(cWs).connect(cG).connect(hp);
       hp.connect(lp).connect(pk).connect(tr).connect(g).connect(mg);
-      s.start();c.start();lfo.start();
+      s.start();c.start();hm.start();l1.start();l2.start();
       SES.rad={g,hp,on:false};
     }
     const v=on?Math.max(.08,.22*(vol??.6)):0;
     SES.rad.g.gain.setTargetAtTime(v,T,on?.025:.04);
-    // Kanal tararken kısa heterodin ıslığı
+    // Kanal tararken belirgin heterodin ıslığı
     if(on&&!SES.rad.on){
       const o=AC.createOscillator(),og=AC.createGain();
-      o.type='sine';o.frequency.setValueAtTime(1950,T+.04);
+      o.type='sine';o.frequency.setValueAtTime(2150,T+.04);
       o.frequency.exponentialRampToValueAtTime(520,T+.26);
-      o.frequency.exponentialRampToValueAtTime(1480,T+.48);
-      _zarf(og.gain,T+.04,.02,.28,.16,.05*(vol??.6));
+      o.frequency.exponentialRampToValueAtTime(1620,T+.48);
+      _zarf(og.gain,T+.04,.02,.28,.16,.085*(vol??.6));
       o.connect(og).connect(SES.rad.hp);o.start(T+.04);o.stop(T+.52);_temiz(o,og);
     }
     SES.rad.on=!!on;
@@ -1114,17 +1164,23 @@ const snd={
   radyo(d=1.3,t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
     if(!_sesIzni(now+d+.1))return;
-    const hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),pk=AC.createBiquadFilter(),g=AC.createGain();
-    hp.type='highpass';hp.frequency.value=380;lp.type='lowpass';lp.frequency.value=3400;
-    pk.type='peaking';pk.frequency.value=1400;pk.Q.value=1.8;pk.gain.value=4;
-    const s=AC.createBufferSource(),c=AC.createBufferSource(),cg=AC.createGain();
-    s.buffer=SES.bufW;s.loop=true;c.buffer=SES.bufC;c.loop=true;cg.gain.value=.65;
+    const hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),pk=AC.createBiquadFilter(),tr=AC.createGain(),g=AC.createGain();
+    hp.type='highpass';hp.frequency.value=480;hp.Q.value=.9;
+    lp.type='lowpass';lp.frequency.value=2850;lp.Q.value=1.2;
+    pk.type='peaking';pk.frequency.value=1550;pk.Q.value=2.0;pk.gain.value=6;
+    const s=AC.createBufferSource(),sG=AC.createGain(),c=AC.createBufferSource(),cWs=AC.createWaveShaper(),cg=AC.createGain();
+    const l1=AC.createOscillator(),l2=AC.createOscillator(),lg1=AC.createGain(),lg2=AC.createGain();
+    s.buffer=SES.bufW;s.loop=true;sG.gain.value=.46;c.buffer=SES.bufC;c.loop=true;cWs.curve=SES.ws3;cg.gain.value=1.15;
+    tr.gain.value=.75;
+    l1.frequency.value=3.7;lg1.gain.value=.28;l1.connect(lg1).connect(tr.gain);
+    l2.frequency.value=11.3;lg2.gain.value=.18;l2.connect(lg2).connect(tr.gain);
     _zarf(g.gain,now,.02,Math.max(.05,d-.18),.16,.24);
-    s.connect(hp);c.connect(cg).connect(hp);hp.connect(lp).connect(pk).connect(g).connect(mg);
-    s.start(now,Math.random()*2);c.start(now,Math.random()*2);s.stop(now+d+.03);c.stop(now+d+.03);
-    // Kısa istasyon tarama ıslığı
-    _ton(1900,560,now+.12,.02,.24,.045,'sine',hp);
-    _ton(620,1650,now+.42,.02,.26,.040,'sine',hp);
+    s.connect(sG).connect(hp);c.connect(cWs).connect(cg).connect(hp);hp.connect(lp).connect(pk).connect(tr).connect(g).connect(mg);
+    s.start(now,Math.random()*2);c.start(now,Math.random()*2);l1.start(now);l2.start(now);
+    s.stop(now+d+.03);c.stop(now+d+.03);l1.stop(now+d+.03);l2.stop(now+d+.03);
+    // Kısa istasyon tarama heterodin ıslığı
+    _ton(2100,560,now+.10,.02,.24,.075,'sine',hp);
+    _ton(620,1750,now+.40,.02,.28,.070,'sine',hp);
     _temiz(s,g);
   },
 };
@@ -1153,15 +1209,15 @@ function phrase(seed){
   return a;
 }
 
-// Asma davul: tokmak (kalın deri) ve çubuk (ince deri + kasnak)
+// Asma davul: güçlü derin tokmak (kalın deri) ve çubuk (ince deri + kasnak)
 function _davulDum(t,v=1){
   const p=_pan(-.12);p.connect(SES.mix||mg);
-  const sh=AC.createWaveShaper();sh.curve=SES.ws0;sh.connect(p);
-  const o0=_ton(132,56,t,.002,.28,.40*v,'sine',sh);
-  _ton(128,58,t,.002,.18,.12*v,'triangle',sh);
-  _darbe(SES.bufP,t,.002,.12,.34*v,140,105,2.6,'bandpass',p);
-  _darbe(SES.bufP,t,.001,.026,.42*v,640,420,1.2,'bandpass',p);
-  if(SES.air){const ag=AC.createGain();ag.gain.value=.14;p.connect(ag).connect(SES.air)}
+  const sh=AC.createWaveShaper();sh.curve=SES.ws1;sh.connect(p);
+  const o0=_ton(128,48,t,.002,.34,.40*v,'sine',sh,.006);
+  _ton(118,52,t,.002,.22,.12*v,'triangle',sh);
+  _darbe(SES.bufP,t,.002,.15,.32*v,125,88,2.8,'bandpass',p);
+  _darbe(SES.bufP,t,.001,.028,.36*v,580,360,1.2,'bandpass',p);
+  if(SES.air){const ag=AC.createGain();ag.gain.value=.16;p.connect(ag).connect(SES.air)}
   _temiz(o0,p);
 }
 function _davulTek(t,v=1){
@@ -1173,30 +1229,33 @@ function _davulTek(t,v=1){
   _temiz(o0,p);
 }
 
-// Sürekli nefesli çift kamış zurna (legato, glisando, çarpma, vibrato, dem zurnası)
+// Sürekli nefesli çift kamış zurna (zengin kamış/nefes gürültüsü, akıcı glisando, çarpma, vibrato, dem)
 function _zurnaKur(t){
   if(SES.zur)return SES.zur;
   const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();
   o1.type='sawtooth';o2.type='sawtooth';o3.setPeriodicWave(SES.wP28);
-  o2.detune.value=5.5;
-  const g1=AC.createGain(),g2=AC.createGain(),g3=AC.createGain(),mgz=AC.createGain();
-  g1.gain.value=.58;g2.gain.value=.24;g3.gain.value=.18;mgz.gain.value=0;
-  // 6.2 Hz zurna vibratosu
-  const vib=AC.createOscillator(),vg=AC.createGain();
-  vib.frequency.value=6.2;vg.gain.value=4.5;
+  o2.detune.value=6.5;
+  const g1=AC.createGain(),g2=AC.createGain(),g3=AC.createGain(),brM=AC.createGain(),mgz=AC.createGain();
+  g1.gain.value=.54;g2.gain.value=.24;g3.gain.value=.20;brM.gain.value=1;mgz.gain.value=0;
+  // 5.8 Hz canlı zurna vibratosu + 2.3 Hz doğal nefes basıncı dalgalanması
+  const vib=AC.createOscillator(),vg=AC.createGain(),bl=AC.createOscillator(),blg=AC.createGain();
+  vib.frequency.value=5.8;vg.gain.value=5.2;
   vib.connect(vg);vg.connect(o1.frequency);vg.connect(o2.frequency);vg.connect(o3.frequency);
-  // Hafif kamış nefesi
+  bl.frequency.value=2.3;blg.gain.value=.07;bl.connect(blg).connect(brM.gain);
+  // Belirgin çift kamış gürültüsü ve üfleme nefesi (sentetikliği kıran katman)
   const br=AC.createBufferSource(),bf=AC.createBiquadFilter(),bg=AC.createGain();
-  br.buffer=SES.bufW;br.loop=true;bf.type='bandpass';bf.frequency.value=2800;bf.Q.value=2.0;bg.gain.value=.045;
-  o1.connect(g1).connect(mgz);o2.connect(g2).connect(mgz);o3.connect(g3).connect(mgz);
-  br.connect(bf).connect(bg).connect(mgz);
-  mgz.connect(SES.zurB||mg);
-  // Çok kısık dem zurnası (karar sesi La 220 Hz)
+  br.buffer=SES.bufW;br.loop=true;bf.type='bandpass';bf.frequency.value=2600;bf.Q.value=1.5;bg.gain.value=.11;
+  const br2=AC.createBufferSource(),bf2=AC.createBiquadFilter(),bg2=AC.createGain();
+  br2.buffer=SES.bufP;br2.loop=true;bf2.type='bandpass';bf2.frequency.value=1150;bf2.Q.value=2.4;bg2.gain.value=.075;
+  o1.connect(g1).connect(brM);o2.connect(g2).connect(brM);o3.connect(g3).connect(brM);
+  br.connect(bf).connect(bg).connect(brM);br2.connect(bf2).connect(bg2).connect(brM);
+  brM.connect(mgz).connect(SES.zurB||mg);
+  // Kısık dem zurnası (karar sesi La 220 Hz)
   const dm=AC.createOscillator(),df=AC.createBiquadFilter(),dg=AC.createGain();
-  dm.type='sawtooth';dm.frequency.value=220;df.type='lowpass';df.frequency.value=1600;dg.gain.value=0;
+  dm.type='sawtooth';dm.frequency.value=220;df.type='lowpass';df.frequency.value=1500;dg.gain.value=0;
   dm.connect(df).connect(dg).connect(SES.zurB||mg);
-  o1.start(t);o2.start(t);o3.start(t);vib.start(t);br.start(t);dm.start(t);
-  SES.zur={o1,o2,o3,vib,vg,br,dm,g:mgz,dg,son:440};
+  o1.start(t);o2.start(t);o3.start(t);vib.start(t);bl.start(t);br.start(t);br2.start(t);dm.start(t);
+  SES.zur={o1,o2,o3,vib,vg,bl,br,br2,dm,g:mgz,dg,son:440,sus:1};
   return SES.zur;
 }
 function _zurnaSus(){
@@ -1204,7 +1263,7 @@ function _zurnaSus(){
   SES.zur=null;const t=AC.currentTime;
   z.g.gain.cancelScheduledValues(t);z.g.gain.setTargetAtTime(0,t,.025);
   z.dg.gain.cancelScheduledValues(t);z.dg.gain.setTargetAtTime(0,t,.04);
-  for(const n of[z.o1,z.o2,z.o3,z.vib,z.br,z.dm])try{n.stop(t+.14)}catch(e){}
+  for(const n of[z.o1,z.o2,z.o3,z.vib,z.bl,z.br,z.br2,z.dm])try{n.stop(t+.14)}catch(e){}
   _temiz(z.o1,z.g);
 }
 
@@ -1244,14 +1303,20 @@ function musicTick(){
         };
         if(carp){
           const fc=440*2**(SC[d+1]/12);
-          setF(fc,at,0);setF(f,at+.042,1);
-        }else{setF(z.son,at,0);setF(f,at+.022,1)}
-        z.g.gain.setTargetAtTime(.22,at,.016);
-        z.vg.gain.setTargetAtTime(step%2==0?6.5:3.2,at+.05,.04);
-        z.son=f;
+          setF(z.son,at,0);setF(fc,at+.016,1);setF(f,at+.064,1);
+        }else{
+          // Perdeler arası belirgin ama doğal zurna kayması (portamento 44-56 ms)
+          const gl=Math.abs(f-z.son)>120?.056:.044;
+          setF(z.son,at,0);setF(f,at+gl,1);
+        }
+        // Cümle başı / vurguda hafif dil ve kamış nefesi darbesi
+        if((z.sus||step%4==0)&&SES.bufW)_darbe(SES.bufW,at,.003,.022,.08,2400,1900,1.8,'bandpass',SES.zurB);
+        z.g.gain.setTargetAtTime(.21,at,.018);
+        z.vg.gain.setTargetAtTime(step%2==0?7.5:3.8,at+.055,.045);
+        z.son=f;z.sus=0;
       }else{
         // Cümle sonu kısa nefes aralığı
-        z.g.gain.setTargetAtTime(.001,at,.025);
+        z.g.gain.setTargetAtTime(.001,at,.025);z.sus=1;
       }
       // Sivas düz halay davul kalıbı (8 adım = 1,6 sn; insan mikro zamanlamalı)
       const k=n%8,hm=k==0?0:((n*29%9)-4)*.002,vel=.92+((n*17%10)/10)*.16;
@@ -1322,24 +1387,33 @@ function _kusGuguk(){
   _temiz(o2,pan);
 }
 function _circir(birey){
-  // İki yandan gerçek stridülasyon: 3-4 darbeli kanat sürtmesi (4,3-4,8 kHz)
-  const cf=[4360,4730,4520][birey%3],pn=[-.62,.58,.15][birey%3],gv=[.048,.034,.022][birey%3];
-  const now=AC.currentTime,np=3+(birey==1?1:0);
-  if(!_sesIzni(now+.14))return;
-  const pan=_pan(pn),bf=AC.createBiquadFilter();
-  bf.type='bandpass';bf.frequency.value=cf;bf.Q.value=6;
-  bf.connect(pan).connect(mg);
-  const o=AC.createOscillator(),o2=AC.createOscillator(),g2=AC.createGain(),g=AC.createGain();
-  o.type='sine';o.frequency.value=cf;o2.type='sine';o2.frequency.value=cf*2;g2.gain.value=.22;
-  g.gain.setValueAtTime(0,now);
-  for(let i=0;i<np;i++){
-    const s=now+i*.024;
-    g.gain.linearRampToValueAtTime(gv,s+.003);
-    g.gain.linearRampToValueAtTime(0,s+.018);
+  // Gerçek stridülasyon: 4,2-4,8 kHz taşıyıcı + 30-60 Hz AM kanat sürtme atımları + hafif kanat gürültüsü
+  const b=birey%3,cf=[4260,4640,4430][b]+(Math.random()-.5)*60;
+  const pn=[-.64,.58,.12][b],gv=[.044,.029,.018][b],amF=[41,52,36][b]+(Math.random()-.5)*6;
+  const now=AC.currentTime,dur=.092+Math.random()*.048;
+  if(!_sesIzni(now+dur+.05))return;
+  const pan=_pan(pn),bf=AC.createBiquadFilter(),am=AC.createGain(),env=AC.createGain();
+  bf.type='bandpass';bf.frequency.value=cf;bf.Q.value=4.5;
+  am.gain.value=.5;
+  let tail=bf;
+  if(b==2){const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5200;bf.connect(lp);tail=lp}
+  tail.connect(pan).connect(mg);
+  // Taşıyıcı + 2. harmonik + hafif kanat sürtünme gürültüsü aynı 30-60 Hz AM süzgecinden geçer
+  const o=AC.createOscillator(),o2=AC.createOscillator(),g2=AC.createGain(),lfo=AC.createOscillator(),lg=AC.createGain();
+  o.type='sine';o.frequency.value=cf;o2.type='sine';o2.frequency.value=cf*2;g2.gain.value=.20;
+  lfo.type='triangle';lfo.frequency.value=amF;lg.gain.value=.5;
+  lfo.connect(lg).connect(am.gain);
+  _zarf(env.gain,now,.008,dur-.024,.016,gv);
+  o.connect(am);o2.connect(g2).connect(am);
+  let ns=null;
+  if(SES.bufW){
+    ns=AC.createBufferSource();const nf=AC.createBiquadFilter(),ng=AC.createGain();
+    ns.buffer=SES.bufW;ns.loop=true;nf.type='bandpass';nf.frequency.value=cf*1.04;nf.Q.value=4.2;ng.gain.value=.22;
+    ns.connect(nf).connect(ng).connect(am);ns.start(now,Math.random()*2);ns.stop(now+dur+.025);
   }
-  o.connect(g);o2.connect(g2).connect(g);g.connect(bf);
-  const bit=now+np*.024+.015;
-  o.start(now);o2.start(now);o.stop(bit);o2.stop(bit);_temiz(o,pan);
+  am.connect(env).connect(bf);
+  const bit=now+dur+.025;
+  o.start(now);o2.start(now);lfo.start(now);o.stop(bit);o2.stop(bit);lfo.stop(bit);_temiz(o,pan);
 }
 function _kurbaga(w){
   const now=AC.currentTime,pan=_pan((Math.random()-.5)*1.2);pan.connect(mg);
@@ -1532,19 +1606,20 @@ function sesTick(d,t,n){
     if(koy&&st>=5&&st<7){
       if((SES.horT-=d)<=0){SES.horT=13+Math.random()*12;snd.horoz(0,(.20+Math.random()*.12)*kapali)}
     }
-    // Arada uzak koyun ve köpek
+    // Arada çok uzak köy koyunu ve köpeği (düşük düzey, yumuşak mesafe süzgeçli)
     if(koy&&(SES.uzkT-=d)<=0){
       SES.uzkT=15+Math.random()*16;
-      if(Math.random()<.55)snd.mee(1,0,.11*kapali);else snd.bark(0,.10*kapali);
+      if(Math.random()<.55)snd.mee(1,0,.06*kapali);else snd.bark(0,.055*kapali);
     }
   }else{
-    // Gece: gerçek ritimli iki yandan cırcır böceği korosu
-    if((SES.cirT-=d)<=0){
-      SES.cirT=.34+Math.random()*.14;
-      for(let i=0;i<3;i++){
-        if(SES.cirS[i]>0){SES.cirS[i]--;continue}
-        if(Math.random()<.08){SES.cirS[i]=4+(Math.random()*5|0);continue}
-        if(i==0||Math.random()<.72)_circir(i);
+    // Gece: 3 ayrı birey kendi düzensiz ritminde ve duraklamalarıyla (asla radar gibi eşzamanlı değil)
+    const ar=[[ .38,.22],[.48,.28],[.62,.36]];
+    for(let i=0;i<3;i++){
+      if((SES.cirT[i]-=d)<=0){
+        if(SES.cirS[i]>0){SES.cirS[i]--;SES.cirT[i]=.45+Math.random()*.45;continue}
+        if(Math.random()<.16){SES.cirS[i]=2+(Math.random()*4|0);SES.cirT[i]=.6+Math.random()*.7;continue}
+        SES.cirT[i]=ar[i][0]+Math.random()*ar[i][1];
+        _circir(i);
       }
     }
     // Dere yanında kurbağa
