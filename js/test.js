@@ -22,6 +22,24 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
     if(KOY)await dene('Motor ustası',()=>{opt.ar=0;opt.mod=undefined;const c=arabaKur(),g=c.mot.t;[c.x,c.z]=[USTA.x-3,USTA.z+9];place(c,0);iste(ustaAraba().c==c,'dükkânın önündeki araba tanınmıyor');for(let i=0;i<ARB.length;i++){opt.ar=i;const k=arabaKur();modKoy(k,true);iste(k.mot.t>ARB[i].mot.t*2.9&&k.modG,ARB[i].ad+' modifiye olmuyor');iste(!i||MODH[i]&&MODH[i][0]<MODH[0][0],ARB[i].ad+' steyşından hızlı ya da js/usta.js içindeki MODH listesinde yok');modKoy(k,false);iste(k.mot==ARB[i].mot,ARB[i].ad+' eski hâline dönmüyor')}});
     // deneme yeri: trafik
     // deneme yeri: meydan
+    if(KOY)await dene('Meydan',()=>{
+      iste(Array.isArray(MEYDAN.asik)&&MEYDAN.asik.length>=12,'âşık havuzu eksik');
+      for(const q of MEYDAN.asik){iste(q.d.length==3&&q.s.length==3,'dörtlük biçimi bozuk');iste(q.s.filter(x=>x[1]).length==1,'âşık sorusunda tam bir doğru seçenek yok')}
+      if(pl.car)leave(true);const b0=free(MEYDAN.x,MEYDAN.z+6,1.2);tp(b0[0],b0[1],0);git(10);
+      iste(MEYDAN.kisiler&&MEYDAN.kisiler.length>=(touch?9:16),'meydan kalabalığı eksik');
+      for(const k of MEYDAN.kisiler){iste(isFinite(k.x+k.y+k.z),k.ad+' konumu sonlu değil');iste(!insideB(k.x,k.z,k.y+.5),k.ad+' yapı içinde')}
+      for(const ad of['asik','penalti','kilim','kangal']){
+        MEYDAN.ac(ad);iste(mode==ad,ad+' etkinliği başlamadı');
+        if(ad=='asik'||ad=='kangal'){key('Digit1');git(.2)}
+        else if(ad=='penalti'){K.KeyD=1;git(.25);K.KeyD=0;K.Space=1;git(.45);K.Space=0;git(.6)}
+        else{git(3.1);key('Digit1');key('ArrowRight');key('Digit2');git(.1)}
+        key('Escape');iste(!mode,ad+' sonrası mode boşalmadı');
+      }
+      iste(!mode&&!busy,'etkinlik sonrası oyun kilitli');
+      const p0=free(MEYDAN.x,MEYDAN.z+6,1.5);tp(p0[0],p0[1],0);const x0=pl.x,z0=pl.z;K.KeyW=1;git(1.5);K.KeyW=0;
+      const u=Math.hypot(pl.x-x0,pl.z-z0);iste(u>.5&&isFinite(pl.x+pl.y+pl.z),'meydan sonrası oyuncu hareket etmiyor');
+      return `${MEYDAN.kisiler.length} kişi, ${MEYDAN.asik.length} dörtlük, 4 etkinlik`;
+    });
     // deneme yeri: isler
     // deneme yeri: kavsak
     await dene('Menü ve harita',()=>{pause();iste($('men').querySelectorAll('button').length>4,'menü boş');closeMenu();mapToggle();mapToggle();busy=false});
