@@ -24,23 +24,31 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
     await dene('Trafik',async()=>{
       if(pl.car)leave(true);const eskiT=S.t;S.t=11;
       const ev=evYeri(cars[0]);aracKoy(cars[0],ev);
-      const kenar=(x,z,cl,off)=>{const y=roadside(x,z,cl,off);if(!roadAt(y[0],y[1]))return y;for(let r=6;r<45;r+=3)for(let i=0;i<16;i++){const X=x+Math.cos(i/16*TAU)*r,Z=z+Math.sin(i/16*TAU)*r;if(!roadAt(X,Z)&&!insideB(X,Z,1e4)&&!lakeAt(X,Z))return[X,Z,0]}return y};
+      const kenar=(x,z,cl,off)=>{const gok=GOB.find(g=>Math.hypot(x-g.x,z-g.z)<g.R+g.w/2+12);
+        const uygun=(X,Z)=>!roadAt(X,Z)&&!insideB(X,Z)&&!lakeAt(X,Z)&&(!gok||Math.hypot(X-gok.x,Z-gok.z)>gok.R+gok.w/2+4);
+        const y=roadside(x,z,cl,off);if(uygun(y[0],y[1]))return y;
+        for(let r=gok?Math.ceil(gok.R+gok.w/2+5):6;r<55;r+=3)for(let i=0;i<16;i++){const X=x+Math.cos(i/16*TAU)*r,Z=z+Math.sin(i/16*TAU)*r;if(uygun(X,Z))return[X,Z,Math.atan2(-(x-X),-(z-Z))]}return y};
+      const kutuTr=c=>{const t=boyT[c.g.kind]||boyT.taksi;return{x:c.g.position.x,z:c.g.position.z,yaw:c.g.rotation.y,w:t[0]/2,l:t[1]/2}};
       const kontrol=(ad,gor,minN)=>{
         if(minN)iste(gor.length>=minN,`${ad}: ${gor.length} araç var, en az ${minN} olmalı`);
         for(let i=0;i<gor.length;i++){
-          const a=gor[i],p=a.g.position;
+          const a=gor[i],p=a.g.position,bA=kutuTr(a);
           iste(isFinite(p.x+p.y+p.z+a.g.rotation.y+a.v),ad+': konum bozuk');
           iste(roadAt(p.x,p.z),`${ad}: (${p.x.toFixed(0)},${p.z.toFixed(0)}) yolun dışında`);
-          for(let j=i+1;j<gor.length;j++){const q=gor[j].g.position,d=Math.hypot(p.x-q.x,p.z-q.z);iste(d>=1.5,`${ad}: iki araç ${d.toFixed(2)} m yaklaştı`)}
+          for(let j=i+1;j<gor.length;j++){
+            const b=gor[j],q=b.g.position;if(Math.hypot(p.x-q.x,p.z-q.z)>10)continue;
+            const k=kutuKes(bA,kutuTr(b));
+            iste(!k||k.d<=.15,`${ad}: ${a.c}:${a.k} ile ${b.c}:${b.k} ${k?k.d.toFixed(2):0} m iç içe`);
+          }
         }
       };
-      const yerDene=async(ad,x,z,cl,off,minN)=>{
+      const yerDene=async(ad,x,z,cl,off,minN,sure)=>{
         const y=kenar(x,z,cl,off);tp(y[0],y[1],y[2]);
         for(let s=0;s<20;s++){git(1);if(s%5==4)await bek(0)}
         const gor=traf.filter(c=>c.on&&c.g.visible);kontrol(ad,gor,minN);const n20=gor.length;
-        const iz=new Map();
-        for(let s=0;s<60;s++){
-          git(1);if(s%10==9)await bek(0);
+        const iz=new Map(),adim=.5;
+        for(let s=0;s<sure*2;s++){
+          git(adim);if(s%20==19)await bek(0);
           const acik=traf.filter(c=>c.on&&c.g.visible);kontrol(ad,acik,0);
           const var_=new Set();
           for(const c of acik){
@@ -48,20 +56,22 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
             const r=iz.get(id);
             if(!r)iz.set(id,{x:p.x,z:p.z,t:0});
             else if(Math.hypot(p.x-r.x,p.z-r.z)>1){r.x=p.x;r.z=p.z;r.t=0}
-            else{r.t++;iste(r.t<=15,`${ad}: araç ${id} 15 sn'den uzun kıpırdamadı`)}
+            else{r.t+=adim;iste(r.t<=15,`${ad}: araç ${id} 15 sn'den uzun kıpırdamadı`)}
           }
           for(const id of iz.keys())if(!var_.has(id))iz.delete(id);
         }
         return n20;
       };
       try{
-        const cm=KOY?[-4589,1339]:(()=>{const q=places.find(p=>p.t=='town')||places[0];return q?[q.x,q.z]:[pl.x,pl.z]})();
+        let cm=KOY?[-4589,1339]:(()=>{const q=places.find(p=>p.t=='town')||places[0];return q?[q.x,q.z]:[pl.x,pl.z]})();
+        const gob=GOB.reduce((e,g)=>{const d=Math.hypot(g.x-cm[0],g.z-cm[1]);return d<350&&(!e||d<e[0])?[d,g]:e},null);
+        if(gob)cm=[gob[1].x,gob[1].z];
         const cMin=KOY||chains.some(u=>u.cl>0&&cm[0]>=u.x0-800&&cm[0]<=u.x1+800&&cm[1]>=u.z0-800&&cm[1]<=u.z1+800)?6:0;
-        const nC=await yerDene('Çarşı',cm[0],cm[1],2,7,cMin);
+        const nC=await yerDene('Çarşı',cm[0],cm[1],2,7,cMin,90);
         const aCh=chains.find(u=>u.cl==0&&u.len>1200)||chains.find(u=>u.cl==0);
         const ap=aCh?at(aCh,aCh.len*.5):P;
-        const nA=await yerDene('Anayol',ap[0],ap[1],0,12,aCh?6:0);
-        return `çarşı ${nC}, anayol ${nA} araç, ${chains.length} zincir`;
+        const nA=await yerDene('Anayol',ap[0],ap[1],0,12,aCh?6:0,60);
+        return `çarşı ${nC} (90 sn), anayol ${nA} araç, ${chains.length} zincir`;
       }finally{S.t=eskiT}
     });
     // deneme yeri: meydan

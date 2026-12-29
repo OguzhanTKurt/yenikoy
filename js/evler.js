@@ -86,7 +86,7 @@ function merdiven(B,x,y,z,r,no){
     const o={x:p[0],z:p[1],w:w/2+.05,d:d/2+.05,c,s,y:t};for(const k of new Set([-1,1].flatMap(i=>[-1,1].map(j=>Math.floor((p[0]+i*1.3)/20)*5000+Math.floor((p[1]+j*1.3)/20)))))(BAS.get(k)||BAS.set(k,[]).get(k)).push(o);if(t-a>.45)boxCollider(p[0],p[1],w,d,r,a,t-a)};
   kutu(0,.56,1.9,1.14,ust);
   // öne, sağa ya da sola: engelsiz ve en az basamakla inen yön
-  let iyi=null;for(const[m,n]of[[0,1],[1,0],[-1,0]]){const L=[];let k=0,p=0;for(;k<30;k++){const a=(n?1.13:.95)+EN*(k+.5),u=m*a,v=n?a:.56,t=ust-BY*(k+1);let yk=-1e9;for(const e of[-.5,.5])yk=Math.max(yk,g(n?u+e:u,n?v:v+e*.8));if(t<yk+.05)break;const q=yer(u,v);if(roadAt(...q)||insideB(...q,1e4)||lakeAt(...q))p+=30;L.push([u,v,t])}
+  let iyi=null;for(const[m,n]of[[0,1],[1,0],[-1,0]]){const L=[];let k=0,p=0;for(;k<30;k++){const a=(n?1.13:.95)+EN*(k+.5),u=m*a,v=n?a:.56,t=ust-BY*(k+1);let yk=-1e9;for(const e of[-.5,.5])yk=Math.max(yk,g(n?u+e:u,n?v:v+e*.8));if(t<yk+.05)break;const q=yer(u,v);if(roadAt(...q)||insideB(...q)||lakeAt(...q))p+=30;L.push([u,v,t])}
     p+=k+(n?0:2)+(k>29?60:0);if(!iyi||p<iyi.p)iyi={p,L,m,n}}
   const{L,m,n}=iyi;for(const[u,v,t]of L)kutu(u,v,n?1.5:EN+.02,n?EN+.02:1.04,t);
   // yüksekse korkuluk
@@ -118,7 +118,7 @@ function makeBuildings(){
     const h=hash(x,z),no=evNo(x,z);
     if(rf==4){// sera: kemerli naylon, enliyse yan yana birkaç göz
       const y=ly+.02,Lx=a>=d,L=Math.max(a,d),En=Math.min(a,d),n=Math.max(1,Math.round(En/7.5)),e=En/n;for(let k=0;k<n;k++){const o=-En/2+(k+.5)*e,p=Lx?yer(0,o):yer(o,0);cati('kemer',{x:p[0],y:H(...p)-.05,z:p[1],r:Lx?R:R+Math.PI/2,s:[L,Math.min(2.9,e*.55),e*.99],c:RC[4]},3)}boxCollider(x,z,a,d,R,y,2.6);return}
-    const shed=ek?ek.dt!=0:wl==4,ko=KOY&&i<W.nh?KOYE[i]:null,ht=ek?ek.h:shed?3:f*2.9+.25,y=hy+.05,kd4=[[0,d/2+1.3],[a/2+1.3,0],[0,-d/2-1.3],[-a/2-1.3,0]].map(([u,v])=>y-H(...yer(u,v)));let yz=onYuz(x,z,c,s,a,d);if(kd4[yz]>1.1){const e=kd4.map((v,i)=>v+(i==yz?-.5:0)+(insideB(...yer(...[[0,d/2+1.3],[a/2+1.3,0],[0,-d/2-1.3],[-a/2-1.3,0]][i]),1e4)?20:0));yz=e.indexOf(Math.min(...e))}
+    const shed=ek?ek.dt!=0:wl==4,ko=KOY&&i<W.nh?KOYE[i]:null,ht=ek?ek.h:shed?3:f*2.9+.25,y=hy+.05,kd4=[[0,d/2+1.3],[a/2+1.3,0],[0,-d/2-1.3],[-a/2-1.3,0]].map(([u,v])=>y-H(...yer(u,v)));let yz=onYuz(x,z,c,s,a,d);if(kd4[yz]>1.1){const e=kd4.map((v,i)=>v+(i==yz?-.5:0)+(insideB(...yer(...[[0,d/2+1.3],[a/2+1.3,0],[0,-d/2-1.3],[-a/2-1.3,0]][i]))?20:0));yz=e.indexOf(Math.min(...e))}
     let T=ek?ek.dt:wl==4?1:wl==3?3:(wl==8&&h<.30)||(!ko&&f<3&&h>.84)?4:0;const renk=T==4?0xffffff:T==1?[0x93a0a6,0xa3a59f,0x7d8f98][no%3]:WC[wl];
     w.push({x,y:y+ht/2-2,z,r:R,s:[a,ht+4,d],c:renk});kd.push(T+10*yz+100*no);boxCollider(x,z,a,d,R,y,ht);
     // çatı
@@ -144,7 +144,7 @@ function makeBuildings(){
     const by=yer(-a*.22,d*.12);if(h>.12)Y.bac.ekle(by[0],bic=='d'?y+ht+.3:lerp(y+ht,tepe,.62)+.12,by[1],R,[1,1,1]);
     if(h>.42&&bic!='y'){const g=yer(a*.16,-d*.1);Y.gun.ekle(g[0],bic=='d'?y+ht+.2:lerp(y+ht,tepe,.55),g[1],h>.7?.15:-.1,[1,1,1])}
     if(no%2){const g=yer(a*.34,d*.22);Y.cnk.ekle(g[0],bic=='d'?y+ht+.8:lerp(y+ht,tepe,.45)+.75,g[1],2.6,[1,1,1])}
-    if(f<3&&h>.35&&h<.75){const q=(yz+1)%4,[u0,v0,ry]=yan[q],g=yer(u0+[0,1,0,-1][q]*.75,v0+[1,0,-1,0][q]*.75);if(!roadAt(g[0],g[1])&&!insideB(g[0],g[1],1e4)){Y.odn.ekle(g[0],H(g[0],g[1])-.03,g[1],R+ry,[1,1,1]);boxCollider(g[0],g[1],2.4,1.1,R+ry,H(g[0],g[1]),1)}}
+    if(f<3&&h>.35&&h<.75){const q=(yz+1)%4,[u0,v0,ry]=yan[q],g=yer(u0+[0,1,0,-1][q]*.75,v0+[1,0,-1,0][q]*.75);if(!roadAt(g[0],g[1])&&!insideB(g[0],g[1])){Y.odn.ekle(g[0],H(g[0],g[1])-.03,g[1],R+ry,[1,1,1]);boxCollider(g[0],g[1],2.4,1.1,R+ry,H(g[0],g[1]),1)}}
   }
   W.b.forEach((b,i)=>{if(!inB(b))return;const[x,n,a,d,r,f,rf,wl,k]=b;if(k==9||k==8||wl==6)return;const R=r*Math.PI/180;
     if(k==7){let hy=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]])hy=Math.max(hy,H(x+(u*a*Math.cos(R)+v*d*Math.sin(R))/2,-n+(-u*a*Math.sin(R)+v*d*Math.cos(R))/2));mosques.push({x,z:-n,w:a,d,r:R,y:hy,hero:KOY&&i==2});boxCollider(x,-n,a,d,R,hy,9);return}
@@ -167,7 +167,7 @@ function avlular(){
   duv(p(0,[830,1165],[960,1172]),1.0,3,.2,1);duv(p(0,[1025,1178],[1145,1180]),1.0,3,.2,1);tel(p(0,[395,440],[600,470]));tel(p(0,[615,235],[625,455]));
   tel(p(-141.9,[845,520],[990,560]));tel(p(-141.9,[850,350],[845,520]));duv(p(-141.9,[770,560],[766,615]),1.2,1,.35);duv(p(-141.9,[850,720],[985,745]),1.0,3,.2,1);tel(p(141.5,[960,985],[1040,965],[1050,860]));
   // römork, su deposu, tekerlekli el arabası, briket yığını: birkaç avluya
-  const yig=(x,y,o,f)=>{const q=piks(x,y,o);if(!insideB(q[0],q[1],1e4)&&!roadAt(q[0],q[1]))f(q[0],H(q[0],q[1]),q[1])};
+  const yig=(x,y,o,f)=>{const q=piks(x,y,o);if(!insideB(q[0],q[1])&&!roadAt(q[0],q[1]))f(q[0],H(q[0],q[1]),q[1])};
   const depo=(x,y,z)=>{for(const a of[-.45,.45])for(const b of[-.45,.45])bx(l,.07,1.5,.07,x+a,y+.7,z+b,0x6d7276);bx(l,1.15,.07,1.15,x,y+1.45,z,0x7d8589);cy(l,.52,1.05,x,y+2.0,z,0x2f6ea0);cy(l,.2,.12,x,y+2.58,z,0x24567e);boxCollider(x,z,1.1,1.1,0,y,2.5)},brk=(x,y,z)=>{for(let i=0;i<3;i++)for(let j=0;j<5-i;j++)for(let k=0;k<2;k++)bx(l,.38,.18,.18,x+j*.40+i*.2,y+.1+i*.19,z+k*.2,0x9fa09b);boxCollider(x+.8,z+.1,2,.5,0,y,.6)};
   yig(1190,1010,0,depo);yig(1395,1330,0,depo);yig(640,300,-141.9,depo);yig(985,700,0,brk);yig(870,1120,0,brk);yig(1130,1040,0,brk);yig(1290,1120,0,brk);yig(1000,1130,141.5,brk);
   const m=new THREE.Mesh(merge(l),vMat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}

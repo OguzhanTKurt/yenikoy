@@ -7,13 +7,13 @@ const evBahce=(x,z)=>KOY&&x>-20&&x<16&&z>-43&&z<-20.6;// evin içi ve çitli bah
 function sigar(c,x,z,yaw,kac){// yapı, ağaç, su, yamaç, başka araç ya da insan yoksa
   let en=1e9,ek=-1e9;const B=govdeler(c,x,z,yaw);
   for(const b of B){const s=Math.sin(yaw),k=Math.cos(yaw),nl=Math.ceil(b.l*2/1.1),W2=b.w+.25,L2=b.l+.3;
-    for(let i=0;i<=nl;i++)for(const j of[-1,0,1]){const v=-L2+i/nl*L2*2,X=b.x+s*v+k*W2*j,Z=b.z+k*v-s*W2*j,h=H(X,Z),p={x:X,z:Z};if(insideB(X,Z,1e4)||evBahce(X,Z)||lakeAt(X,Z)||dereAt(X,Z)||treePush(p,.25)||solidPush(p,.25,h))return false;en=Math.min(en,h);ek=Math.max(ek,h)}
+    for(let i=0;i<=nl;i++)for(const j of[-1,0,1]){const v=-L2+i/nl*L2*2,X=b.x+s*v+k*W2*j,Z=b.z+k*v-s*W2*j,h=H(X,Z),p={x:X,z:Z};if(insideB(X,Z)||evBahce(X,Z)||lakeAt(X,Z)||dereAt(X,Z)||treePush(p,.25)||solidPush(p,.25,h))return false;en=Math.min(en,h);ek=Math.max(ek,h)}
     const g={...b,w:b.w+.3,l:b.l+.4};for(const o of cars)if(o!=c&&kutuKes(g,kutu(o)))return false;for(const T of TREY)if(T!=c.T&&kutuKes(g,treyKutu(T)))return false;
     for(const q of kac){const dx=q.x-b.x,dz=q.z-b.z;if(Math.abs(dx*k-dz*s)<b.w+.55&&Math.abs(dx*s+dz*k)<b.l+.55)return false}}
   return ek-en<.5+.14*(B.length>1?16:c.L)}
 function bosYer(c,x,z,yaw,r0=0,bas=0){// (x,z) çevresinde aracın sığdığı en yakın yer; önce ana yolun dışı
   const kac=[...(pl.car?[]:[pl]),...(ODA?[...ON.p.values()].filter(u=>!u.arac&&u.y>-900):[])];if(!r0&&sigar(c,x,z,yaw,kac))return[x,z,yaw];
-  for(const son of[24,110])for(let r=Math.max(r0,2.5);r<son;r+=r<14?1.3:4){const n=Math.max(10,Math.round(r*1.3));for(let i=0;i<n;i++){const a=bas+(i%2?1:-1)*Math.ceil(i/2)/n*TAU,X=x-Math.sin(a)*r,Z=z-Math.cos(a)*r;if(insideB(X,Z,1e4)||lakeAt(X,Z)||dereAt(X,Z))continue;const q=roadAt(X,Z);if(q&&q[5]<4&&son==24)continue;
+  for(const son of[24,110])for(let r=Math.max(r0,2.5);r<son;r+=r<14?1.3:4){const n=Math.max(10,Math.round(r*1.3));for(let i=0;i<n;i++){const a=bas+(i%2?1:-1)*Math.ceil(i/2)/n*TAU,X=x-Math.sin(a)*r,Z=z-Math.cos(a)*r;if(insideB(X,Z)||lakeAt(X,Z)||dereAt(X,Z))continue;const q=roadAt(X,Z);if(q&&q[5]<4&&son==24)continue;
     const y=q?Math.atan2(-(q[2]-q[0]),-(q[3]-q[1])):yaw;for(const w of q?[y,y+Math.PI]:[y,y+Math.PI/2,y+.8,y-.8])if(sigar(c,X,Z,w,kac))return[X,Z,wrap(w)]}}
   return null}
 function aracKoy(c,[x,z,yaw]){c.x=x;c.z=z;c.yaw=yaw;c.v=c.st=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=yaw;place(c,0);c.itB=T0;if(ODA)c.ts=saat();if(pl.car==c){pl.x=x;pl.z=z;pl.y=c.y;pl.cy=0;cyaw=yaw;updTrees(x,z,1)}}
