@@ -70,10 +70,10 @@ function ustaMenu(){
     {l:'Eyvallah usta'}])}
 function ustaIs(ac){// arabayı göze al, çalış, dükkânın önüne çıkar
   const c=cars[0];if(pl.car)leave(true);const el=opt.mod||[];
-  for(let i=0;i<7;i++)snd.nz(.16,.10,2600,3,.55+i*.21);for(let i=0;i<4;i++)snd.tone(1500+i*90,.05,.05,'square',900,.7+i*.42);
+  snd.usta();
   fade(()=>{opt.mod=ac?[...new Set([...el,c.tip])]:el.filter(t=>t!=c.tip);modKoy(c,ac);[c.x,c.z,c.yaw]=[USTA.x-4,USTA.z+6.5,Math.PI];c.v=c.st=c.kx=c.kz=c.kw=0;c.ts=ODA?saat():0;c.itB=T0;place(c,0);tp(USTA.x+.6,USTA.z+3.2,0);save();
     const O=ARB[c.tip];setTimeout(()=>{if(ac){motorSes();talk(USTA.ad,O.ad=='Steyşın'?[`Al bakalım: ${modBg(O)} beygir. Dışı aile arabası, içi canavar.`,'Bundan hızlısı yok bu vadide. Virajda gazdan ayağını çek, yolcun varsa haber ver.']:[`Al bakalım, ${O.bg} beygirdi, ${modBg(O)} oldu.`,'Lastikleri de değiştirdim, tutunur. Yine de virajda efendi ol.'])}else toast(O.ad+' eski hâline döndü.')},900)})}
-function motorSes(){for(let i=0;i<3;i++){snd.tone(70+i*12,.5,.16,'sawtooth',210+i*60,i*.55);snd.nz(.3,.05,500,.7,i*.55+.2)}}
+function motorSes(){snd.gaz()}
 /* ---------- arabaya uygulama ---------- */
 const modNokta=(c,z,r=.14)=>{let y=0;c.g.children[0].traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)if(Math.abs(p.getZ(i)-z)<r&&Math.abs(p.getX(i))<.45&&p.getY(i)>y)y=p.getY(i)});return y};
 function modKoy(c,ac){

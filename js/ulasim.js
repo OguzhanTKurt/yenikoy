@@ -22,6 +22,6 @@ function eveDon(){fade(()=>{const c=surdugum(),y=c&&bosYer(c,...evYeri(c));if(y)
 function yaninaGit(u){fade(()=>{const c=surdugum(),y=c&&bosYer(c,u.x,u.z,u.arac?u.arac.yaw:c.yaw,c.T?9:5.5);if(y)return aracKoy(c,y);leave(true);const q=free(u.x+1.6,u.z+1.2,.6);tp(q[0],q[1],Math.atan2(-(u.x-q[0]),-(u.z-q[1])))})}
 function arabaCagir(){// kendi araban: hikâyede de odada da ilk araç
   const c=cars[0];if(!c||pl.car==c)return;if(mode){toast('Önce işini bitir, sonra çağır.');return}if(c.uz){toast(c.uz.ad+' arabanı kullanıyor, bırakınca çağırırsın.');return}
-  const kor=()=>{const v=snd.kornaAc(kornaTip(c),.7);setTimeout(v,110)};if(Math.hypot(c.x-pl.x,c.z-pl.z)<7&&Math.abs(c.y-pl.y)<3){kor();toast('Araban zaten yanında.');return}
+  const kor=(t=0)=>snd.korna(kornaTip(c),.14,.7,t);if(Math.hypot(c.x-pl.x,c.z-pl.z)<7&&Math.abs(c.y-pl.y)<3){kor();toast('Araban zaten yanında.');return}
   const ev=evBahce(pl.x,pl.z),q=evYeri(c);if(ev&&Math.hypot(c.x-q[0],c.z-q[1])<8){kor();toast('Araban zaten evin önünde.');return}
-  const y=ev?bosYer(c,...q):bosYer(c,pl.x,pl.z,pl.yaw+Math.PI/2,3.6,pl.yaw);if(!y){toast('Buraya araba sığmıyor, biraz açıklığa çık.');return}aracKoy(c,y);kor();setTimeout(kor,240);toast(ev?'Araban evin önüne geldi.':'Araban geldi.')}
+  const y=ev?bosYer(c,...q):bosYer(c,pl.x,pl.z,pl.yaw+Math.PI/2,3.6,pl.yaw);if(!y){toast('Buraya araba sığmıyor, biraz açıklığa çık.');return}aracKoy(c,y);kor(0);kor(.24);toast(ev?'Araban evin önüne geldi.':'Araban geldi.')}
