@@ -34,7 +34,13 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       }
       for(const b of KAV.barKutu){
         const n=Math.max(2,Math.ceil(b.w*2/1.5));
-        for(let i=0;i<=n;i++){const u=lerp(-b.w,b.w,i/n);for(const v of[-b.d,0,b.d])iste(!roadAt(b.x+u*b.c+v*b.s,b.z-u*b.s+v*b.c),'bariyer kutusu yol asfaltının içinde')}
+        for(let i=0;i<=n;i++){const u=lerp(-b.w,b.w,i/n);for(const v of[-b.d,0,b.d]){const x=b.x+u*b.c+v*b.s,z=b.z-u*b.s+v*b.c,o=insideB(x,z);iste(!roadAt(x,z),'bariyer kutusu yol asfaltının içinde');iste(!o||o.bar,'bariyer binanın içinde')}}
+      }
+      for(const p of KAV.dikili){const o=insideB(p.x,p.z);iste(!roadAt(p.x,p.z),'levha ya da ışık direği yolun içinde: '+(p.x|0)+','+(p.z|0));iste(!o||o.bar,'levha ya da ışık direği binanın içinde: '+(p.x|0)+','+(p.z|0))}
+      for(const b of KAV.boya){const r=roadAt(b.x,b.z);iste(r&&r[5]<3,b.tip+' boyası asfalt dışında: '+(b.x|0)+','+(b.z|0))}
+      if(KOY){
+        const ada=KAV.ada.filter(a=>Math.hypot(a.cx+565,a.cz-1115)<60).length,isikli=KAV.kume.filter(k=>k.isikli).length;
+        iste(ada>=4,'büyük kavşakta yalnız '+ada+' ada');iste(isikli>=4&&isikli<=14,'ışıklı kavşak sayısı '+isikli);
       }
       if(KOY){
         if(pl.car)leave(true);
