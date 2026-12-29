@@ -250,7 +250,7 @@ function at(ch,s){const p=ch.p;if(!ch.a){const a=ch.a=new Float64Array(p.length)
 /* ---------- oyuncu ---------- */
 const nearH=(x,z)=>KOY&&x>-25&&x<22&&z>-48&&z<-14;
 function solidPush(p,r,feet,h=1.7){let hit=0;if(!nearH(p.x,p.z))return 0;for(const s of solids){if(!s.on||s.y1<feet+.45||s.y0>feet+h)continue;const cx=clamp(p.x,s.x0,s.x1),cz=clamp(p.z,s.z0,s.z1),dx=p.x-cx,dz=p.z-cz,d=dx*dx+dz*dz;if(d<r*r){hit=1;if(d>1e-8){const l=Math.sqrt(d);p.x=cx+dx/l*r;p.z=cz+dz/l*r}else{const a=[p.x-s.x0,s.x1-p.x,p.z-s.z0,s.z1-p.z],m=Math.min(...a),i=a.indexOf(m);if(i==0)p.x=s.x0-r;else if(i==1)p.x=s.x1+r;else if(i==2)p.z=s.z0-r;else p.z=s.z1+r}}}return hit}
-function groundP(x,z,feet){let g=groundT(x,z);if(nearH(x,z))for(const f of floors){if(x<f.x0||x>f.x1||z<f.z0||z>f.z1)continue;const y=f.r===null?f.y:lerp(f.y,f.r,(x-f.x0)/(f.x1-f.x0));if(y<=feet+.55&&y>g)g=y}const bs=BAS.get(Math.floor(x/20)*5000+Math.floor(z/20));if(bs)for(const o of bs){if(o.y>feet+.55||o.y<=g)continue;const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w&&Math.abs(dx*o.s+dz*o.c)<o.d)g=o.y}return g}
+function groundP(x,z,feet){let g=groundT(x,z,feet);if(nearH(x,z))for(const f of floors){if(x<f.x0||x>f.x1||z<f.z0||z>f.z1)continue;const y=f.r===null?f.y:lerp(f.y,f.r,(x-f.x0)/(f.x1-f.x0));if(y<=feet+.55&&y>g)g=y}const bs=BAS.get(Math.floor(x/20)*5000+Math.floor(z/20));if(bs)for(const o of bs){if(o.y>feet+.55||o.y<=g)continue;const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w&&Math.abs(dx*o.s+dz*o.c)<o.d)g=o.y}return g}
 function tp(x,z,yaw){[pl.x,pl.z]=[x,z];pl.yuz=false;pl.der=0;pl.y=groundT(x,z);pl.yaw=yaw??pl.yaw;pl.vy=0;updTrees(x,z,1)}
 let stepA=0;
 function walk(d){

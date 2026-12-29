@@ -68,15 +68,7 @@ function snowTop(m,amt=1){// üst yüzlere kar
 }
 
 /* ---------- arazi ---------- */
-function terrainMat(far){
-  const m=new THREE.MeshLambertMaterial({color:0xffffff});
-  m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO})});
-    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNn=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil;uniform float uSnow;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+NOISE)
-    .replace('#include <color_fragment>',`
-    {
-      vec2 p=vP.xz;${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
+function araziRenk(far){return`
       float big=fb(p*.0016),mid=fb(p*.012),fine=.5,gr=.5;if(dist<400.)fine=mix(vn(p*.9)*.6+vn(p*3.7)*.4,.5,smoothstep(60.,400.,dist));if(dist<45.)gr=mix(vn(p*11.)*.6+vn(p*27.)*.4,.5,smoothstep(8.,45.,dist));fine=clamp(fine*.72+gr*.6-.16,0.,1.);
       vec3 dry=mix(S(.71,.62,.40),S(.62,.56,.34),mid),grn=mix(S(.42,.47,.22),S(.34,.43,.19),mid);
       float g=smoothstep(.50,.80,big+(vP.y-1050.)*.00030+mid*.25-.08);
@@ -100,7 +92,17 @@ function terrainMat(far){
       c=mix(c,S(.36,.44,.22),k.b*.8);
       if(p.y<-7000.){float dz=-7495.-(p.x-4030.)*.2-p.y,w=mix(205.,70.,clamp(dz/290.,0.,1.));float dm=step(-20.,dz)*step(dz,290.)*smoothstep(w+8.,w-8.,abs(p.x-4030.+dz*.05)+(fine-.5)*14.);c=mix(c,mix(S(.50,.47,.43),S(.66,.62,.56),h1(floor(p*.5))*.6+fine*.4)*(.9+.14*step(.93,fract(dz/60.))),dm);}
       ${far||!KOY?'':`vec2 vu=vec2((p.x+480.)/960.,(p.y+320.)/640.);if(vu.x>0.&&vu.x<1.&&vu.y>0.&&vu.y<1.){vec4 v=texture2D(uVil,vu);vec3 vc=pow(v.rgb,vec3(2.2));float ed=smoothstep(0.,.05,vu.x)*smoothstep(1.,.95,vu.x)*smoothstep(0.,.05,vu.y)*smoothstep(1.,.95,vu.y);c=mix(c,vc,v.a*ed);}`}
-      c*=.80+fine*.40;
+      c*=.80+fine*.40;`}
+function terrainMat(far){
+  const m=new THREE.MeshLambertMaterial({color:0xffffff});
+  m.onBeforeCompile=s=>{
+    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO})});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNn=normal;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil;uniform float uSnow;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+NOISE)
+    .replace('#include <color_fragment>',`
+    {
+      vec2 p=vP.xz;${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
+      ${araziRenk(far)}
       if(uSnow>.005){float sn=uSnow*smoothstep(.62,.25,sl+(fine-.5)*.2)*(.86+.14*vn(p*.4));c=mix(c,vec3(.82,.87,.95),clamp(sn,0.,.97));}
       float cap=smoothstep(2150.,2500.,vP.y+mid*300.)*(1.-smoothstep(.25,.45,sl));c=mix(c,vec3(.85,.89,.95),cap);
       diffuseColor.rgb=c;
@@ -241,8 +243,9 @@ function gobek(g){// orta ada: bordür, hafif bombeli çim, çalılar ve ortada 
   const h=y(g.x,g.z)+.4;cy(l,.11,1.5,g.x,h+.7,g.z,0x6a5138);for(const[r,q,s]of[[1.35,1.5,1.5],[1.05,2.5,1.4],[.7,3.4,1.3],[.34,4.2,1.1]])cn(l,r,s,g.x,h+q,g.z,0x3d5d3a);boxCollider(g.x,g.z,.6,.6,0,h,2);
   const m=new THREE.Mesh(G,snowTop(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.6)),b=new THREE.Mesh(merge(l),vMat);m.receiveShadow=b.castShadow=b.receiveShadow=true;m.matrixAutoUpdate=b.matrixAutoUpdate=false;scene.add(m,b)}
 function roadAt(x,z){const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||s[5]<best[5]))best=s}return best}
-function groundT(x,z){// yol, kenarındaki eğimli banket ve göbekler
+function groundT(x,z,feet){// yol, kenarındaki eğimli banket, köprü ve göbekler
   for(const g of GOB){const d=Math.hypot(x-g.x,z-g.z);if(d<g.ic+.05)return H(x,z)+RO[1]+lerp(.42,.2,d/g.ic)}
+  const ky=kopruAt(x,z);if(ky!==null){if(feet===undefined||feet>=ky-.38)return ky;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
   const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=0;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}if(y)return H(x,z)+y;const a=aprH(x,z);if(a)return H(x,z)+a;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
 
 function waterMat(river){
@@ -250,8 +253,9 @@ function waterMat(river){
     vertexShader:`${river?'attribute vec2 cls;varying float hw;':''}varying vec3 p;varying vec2 u;void main(){p=position;u=uv;${river?'hw=cls.y;':''}gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
     fragmentShader:`${river?'varying float hw;':''}varying vec3 p;varying vec2 u;uniform float t,fogD,snow;uniform vec3 sunD,sunC,skyC,horC;${NOISE}
     void main(){vec3 v=normalize(cameraPosition-p);float d=length(cameraPosition-p);vec2 q=${river?'vec2(u.x*1.2,u.y*.5-t*.9)':'p.xz*.16'};float a=${river?'0.':'t*.35'};
-    float k=1./(1.+d*.004);vec2 g=vec2(vn(q+a)-vn(q+vec2(.35,0)+a),vn(q*1.3-a)-vn(q*1.3+vec2(0,.35)-a))*.55+vec2(vn(q*4.+a*2.)-.5,vn(q*4.3-a*2.)-.5)*.10;
-    vec3 n=normalize(vec3(g.x*k,1.,g.y*k));float f=.03+.97*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);
+    float k=1./(1.+d*.004);vec2 g=(vec2(vn(q+a)-vn(q+vec2(.35,0)+a),vn(q*1.3-a)-vn(q*1.3+vec2(0,.35)-a))*.55+vec2(vn(q*4.+a*2.)-.5,vn(q*4.3-a*2.)-.5)*.10)*k;
+    ${river?'':'if(d<120.){vec2 q1=p.xz*1.65+vec2(t*.42,t*.28),q2=p.xz*3.1+vec2(-t*.52,t*.65);vec2 gn=(vec2(vn(q1)-vn(q1+vec2(.22,0.)),vn(q1)-vn(q1+vec2(0.,.22)))*.42+vec2(vn(q2)-vn(q2+vec2(.16,0.)),vn(q2)-vn(q2+vec2(0.,.16)))*.26)/(1.+d*.012);g=mix(gn,g,smoothstep(70.,120.,d));}'}
+    vec3 n=normalize(vec3(g.x,1.,g.y));float f=.03+.97*pow(1.-max(dot(n,v),0.),5.);vec3 r=reflect(-v,n);
     float br=dot(sunC,vec3(.33));vec3 deep=mix(vec3(.035,.10,.11),vec3(.06,.13,.10),${river?'1.':'0.'})*(.1+br);vec3 c=mix(deep,mix(horC,skyC,clamp(r.y*1.6,0.,1.)),f);
     c+=sunC*pow(max(dot(r,sunD),0.),260.)*3.;
     ${river?'c=mix(c,vec3(.5,.55,.55)*(.1+br),smoothstep(.62,.8,vn(vec2(u.x*2.,u.y*.35-t*1.1)))*.35);':''}
@@ -309,7 +313,7 @@ const inB=b=>b[0]>X0+15&&b[0]<X1-15&&-b[1]>Z0+15&&-b[1]<Z1-15;
 function boxCollider(x,z,w,d,r,y,h){if(koyYok)return{};const o={x,z,w:w/2,d:d/2,c:Math.cos(r),s:Math.sin(r),y,h},R=Math.hypot(w,d)/2+1;
   for(let i=Math.floor((x-R)/40);i<=Math.floor((x+R)/40);i++)for(let j=Math.floor((z-R)/40);j<=Math.floor((z+R)/40);j++){const k=i*1000+j;(bGrid.get(k)||bGrid.set(k,[]).get(k)).push(o)}return o}
 function pushOut(p,r,feet){// p: {x,z}
-  let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
+  let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4||o.kop&&feet<o.y-.42)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
     if(a>0&&b>0){hit=1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
   return hit}
 function insideB(x,z,y){const l=bGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const o of l){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w+.2&&Math.abs(dx*o.s+dz*o.c)<o.d+.2&&y<o.y+o.h)return o}return null}
