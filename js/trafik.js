@@ -456,10 +456,11 @@ function traffic(d){
     if(bi<0)break;trSil(bi);
   }
   const en=TR.en;let enN=0;
-  const ekE=(x,z,r)=>{let o=en[enN];if(!o)o=en[enN]={x:0,z:0,r:0};o.x=x;o.z=z;o.r=r;enN++};
-  ekE(pl.x,pl.z,.85);
-  if(ODA)for(const u of ON.p.values())if(u.y>-900)ekE(u.x,u.z,.85);
-  for(let i=0;i<cars.length;i++){const k=cars[i];ekE(k.x,k.z,Math.max(k.Wd,k.L)*.46)}
+  // engel: gerçek en kadar daire, hızı ve oyuncunun aracı olup olmadığı (uzun araç boyunca iki daire)
+  const ekE=(x,z,r,vx=0,vz=0,oy=0)=>{let o=en[enN];if(!o)o=en[enN]={x:0,z:0,r:0,vx:0,vz:0,oy:0};o.x=x;o.z=z;o.r=r;o.vx=vx;o.vz=vz;o.oy=oy;enN++};
+  if(!pl.car&&mode!='otobus')ekE(pl.x,pl.z,.4,0,0,1);// araçtaki ya da otobüsteki yaya sayılmaz
+  if(ODA)for(const u of ON.p.values())if(u.y>-900&&!u.arac&&u.g.visible)ekE(u.x,u.z,.4,0,0,1);
+  for(let i=0;i<cars.length;i++){const k=cars[i],s=Math.sin(k.yaw),c=Math.cos(k.yaw),a=Math.max(0,k.L*.5-k.Wd*.5),v=k.v||0,oy=k==pl.car||k.uz?1:0;ekE(k.x-s*a,k.z-c*a,k.Wd*.5,-s*v,-c*v,oy);ekE(k.x+s*a,k.z+c*a,k.Wd*.5,-s*v,-c*v,oy)}
   for(let i=0;i<TREY.length;i++){const T=TREY[i],s=Math.sin(T.yaw),c=Math.cos(T.yaw),m1=T.on-T.kp-1.5,m2=(T.on+T.son)*.5,m3=T.son-.8;ekE(T.x+s*m1,T.z+c*m1,1.25);ekE(T.x+s*m2,T.z+c*m2,1.25);ekE(T.x+s*m3,T.z+c*m3,1.25)}
   if(OTO.b&&OTO.b.visible&&OTO.v>.5){const B=OTO.b,s=Math.sin(B.rotation.y),c=Math.cos(B.rotation.y);ekE(B.position.x-s*2.1,B.position.z-c*2.1,1.4);ekE(B.position.x+s*2.1,B.position.z+c*2.1,1.4)}
 
@@ -539,15 +540,21 @@ function traffic(d){
     if(c.tdv<vm)vm=c.tdv;
     // oyuncu, arabalar, traktör, römork, tır ve hareketli otobüs
     const plD=Math.hypot(px-pl.x,pz-pl.z);
-    let disEngel=c.kaza>0||c.tdv<1;
+    let disEngel=c.kaza>0||c.tdv<1,kapali=0,ani=0;
     for(let j=0;j<enN;j++){
-      const o=en[j],dx=o.x-px,dz=o.z-pz;if(dx*dx+dz*dz>1200)continue;
+      const o=en[j],dx=o.x-px,dz=o.z-pz;if(dx*dx+dz*dz>2000)continue;
       const fwd=dx*fx+dz*fz,lat=dx*rx+dz*rz;
-      if(fwd>.5&&fwd<8+c.v*1.2+o.r&&Math.abs(lat)<c.hw+o.r+.65){
-        vm=0;disEngel=true;
-        if(c.v>4&&T0-(c.kt||-9)>2.5){c.kt=T0;snd.korna(c.g.kind,.35+Math.random()*.5,kornaUz(px,pz))}
-      }
+      if(fwd<.5||fwd>10+c.v*1.7+o.r||Math.abs(lat)>c.hw+o.r+.3)continue;
+      // önündeki aynı yöne gidiyorsa hızına uy, duruyorsa arkasında dur
+      const ov=o.vx*fx+o.vz*fz,ara=fwd-c.hl-o.r-2;
+      vm=Math.min(vm,ara<=0?0:Math.max(0,ov)+ara*.6);
+      if(vm<.5)disEngel=true;
+      if(o.oy&&ov<1.5&&ara<3)kapali=1;
+      if(o.oy&&c.v>7&&c.v-ov>5&&ara<c.v*.45)ani=1;
     }
+    // korna: önü birkaç saniyedir kapalıysa ya da aniden önüne çıkıldıysa; hep birden çalmazlar
+    c.kb=kapali&&c.v<1?(c.kb||0)+d:0;
+    if((ani||c.kb>3.2+2*karma(c.c,c.k+41))&&T0-(c.kt??-99)>(ani?6:11)&&T0-(TR.kt??-99)>4){c.kt=TR.kt=T0;snd.korna(c.g.kind,ani?.55:.25+Math.random()*.25,kornaUz(px,pz))}
 
     /* --- 1) Göbek kuralı --- */
     if(c.gi>=0){
