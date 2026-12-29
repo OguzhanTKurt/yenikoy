@@ -2,6 +2,7 @@
 // Her ses AC.currentTime ile zamanlanır, setTimeout kullanılmaz.
 'use strict';
 let AC,mg,eng,amb;
+const ARACSES=1/3;// bütün araç seslerinin ortak düzeyi: motor, yol, fren, egzoz, korna, çarpma
 
 // Araç korna profilleri (ARB sırası 0..6 + trafik ve ağır araçlar)
 const KORNA={
@@ -12,6 +13,7 @@ const KORNA={
   4:{f:[400,500],w:[1,.95],p:[1100,2300],lp:4700,g:.37,sat:0,tr:7},// Arazi aracı
   5:{f:[455,570],w:[1,.85],p:[1050,2200],lp:4100,g:.34,sat:0,tr:8},// 1.0 Hatchback
   6:{f:[415,523],w:[1,.95],p:[1000,2350],lp:4400,g:.35,sat:0,tr:6},// Hibrit
+  7:{f:[505],w:[1],p:[1350,2800],lp:4600,g:.30,sat:1,tr:9},// Naked 250
   taksi:{f:[435,520],w:[1,.95],p:[850,1950],lp:4600,g:.36,sat:1,tr:7,st:.006},
   sari:{f:[435,520],w:[1,.95],p:[850,1950],lp:4600,g:.36,sat:1,tr:7,st:.006},
   kamyonet:{f:[392,470],w:[1,.95],p:[780,1750],lp:4200,g:.37,sat:1,tr:7,st:.006},
@@ -31,6 +33,7 @@ const MPROF={
   4:{cyl:4,lp:[220,780],pk:110,pkG:5,sat:1,kn:[1100,4,.09],gn:.42,ro:.015,mud:1},// Arazi aracı
   5:{cyl:3,lp:[350,1650],pk:310,pkG:3,sat:0,kn:0,gn:.33,ro:.018,hp:85,sub:.667},// 1.0 Hatchback
   6:{cyl:4,lp:[240,900],pk:150,pkG:2.5,sat:0,kn:0,gn:.28,ro:.006,hib:1},// Hibrit
+  7:{cyl:1,lp:[420,2300],pk:205,pkG:5,sat:2,kn:[1500,3.5,.05],gn:.40,ro:.022,hp:55,sub:1,inF:620,kes:10000},// Naked 250
   traktor:{cyl:3,lp:[150,340],pk:78,pkG:5,sat:2,kn:[980,4.5,.24],kn2:[1880,5,.14],gn:.46,ro:.028,wh:[220,560,.05]},
   tir:{cyl:6,lp:[175,520],pk:72,pkG:6,sat:1,kn:[840,4.2,.12],gn:.46,ro:.014,trb:[1150,3100,.045],jake:1},
   oto:{cyl:6,lp:[190,560],pk:88,pkG:4.5,sat:1,kn:[920,4,.10],gn:.40,ro:.012},
@@ -38,7 +41,7 @@ const MPROF={
 
 // İç durum: bağlam değişince snd.init tarafından tazelenir
 const SES={
-  ac:null,mix:null,air:null,oda:null,sazB:null,zurB:null,
+  ac:null,mix:null,arac:null,aracT:null,air:null,oda:null,sazB:null,zurB:null,
   bufW:null,bufP:null,bufB:null,bufC:null,
   wGlt:null,wP28:null,wEng:null,
   ws0:null,ws1:null,ws2:null,ws3:null,
@@ -177,7 +180,7 @@ function _motorAyar(m,profKey,mod){
 function _motorSur(m,profKey,mod,rpm,V,yuk,ara,ev,fren,uz,dop,t){
   const T=AC.currentTime,p=_motorAyar(m,profKey,mod);
   if(uz<.003){m.out.gain.setTargetAtTime(0,T,.12);return}
-  const kes=profKey=='tir'?2100:profKey=='traktor'?2200:profKey=='oto'?2300:5500;
+  const kes=p.kes||(profKey=='tir'?2100:profKey=='traktor'?2200:profKey=='oto'?2300:5500);
   const rN=Math.max(0,Math.min(1.2,(rpm-650)/Math.max(1200,kes-650)));
   // Rölantide hafif düzensizlik
   const roA=(mod?.032:p.ro)*(1-Math.min(1,rN*2.4));
@@ -331,6 +334,8 @@ const snd={
     mg.connect(comp).connect(lim).connect(out).connect(AC.destination);
     // Sürekli katmanlar için yumuşak ducking hattı (bildirim ve konuşma araç içinde duyulsun)
     const mix=AC.createGain();mix.gain.value=1;mix.connect(mg);SES.mix=mix;
+    // Araç hatları: sürekli katmanlar ve kısa efektler
+    SES.arac=AC.createGain();SES.arac.gain.value=ARACSES;SES.arac.connect(mix);SES.aracT=AC.createGain();SES.aracT.gain.value=ARACSES;SES.aracT.connect(mg);
     // Ortak tamponlar, eğriler ve dalgalar bir kez üretilir
     SES.ac=AC;SES.vx.length=0;SES.lastStep=SES.lastSu=SES.lastFire=-9;SES.uzak={};SES.zur=null;SES.rad=null;
     this.pl={};
@@ -394,20 +399,20 @@ const snd={
     // Fren lastik/balata katmanı + bisiklet lastik/zincir katmanı
     const frS=AC.createBufferSource(),frF=AC.createBiquadFilter(),frG=AC.createGain();
     frS.buffer=SES.bufB;frS.loop=true;frF.type='lowpass';frF.frequency.value=180;frG.gain.value=0;
-    frS.connect(frF).connect(frG).connect(mix);frS.start();
+    frS.connect(frF).connect(frG).connect(SES.arac);frS.start();
     const bpS=AC.createBufferSource(),bpF=AC.createBiquadFilter(),bpG=AC.createGain();
     bpS.buffer=SES.bufW;bpS.loop=true;bpF.type='bandpass';bpF.frequency.value=1900;bpF.Q.value=5.5;bpG.gain.value=0;
-    bpS.connect(bpF).connect(bpG).connect(mix);bpS.start();
+    bpS.connect(bpF).connect(bpG).connect(SES.arac);bpS.start();
     SES.fren={f:frF,g:frG,bf:bpF,bg:bpG};
     const biS=AC.createBufferSource(),biF=AC.createBiquadFilter(),biG=AC.createGain();
     biS.buffer=SES.bufP;biS.loop=true;biF.type='bandpass';biF.frequency.value=480;biF.Q.value=1.2;biG.gain.value=0;
-    biS.connect(biF).connect(biG).connect(mix);biS.start();
+    biS.connect(biF).connect(biG).connect(SES.arac);biS.start();
     const znS=AC.createBufferSource(),znF=AC.createBiquadFilter(),znG=AC.createGain();
     znS.buffer=SES.bufW;znS.loop=true;znF.type='bandpass';znF.frequency.value=3200;znF.Q.value=4.5;znG.gain.value=0;
-    znS.connect(znF).connect(znG).connect(mix);znS.start();
+    znS.connect(znF).connect(znG).connect(SES.arac);znS.start();
     SES.bis={f:biF,g:biG,zf:znF,zg:znG};
     // Oyuncu aracı motoru
-    eng=_motorKur(mix);
+    eng=_motorKur(SES.arac);
   },
 
   tone(f,d=.15,v=.1,ty='sine',f2,t=0){
@@ -753,13 +758,13 @@ const snd={
 
   // Otobüs pnömatik kapısı: valf tıslaması -> piston/ray -> çift kanat kauçuk kapanma + son fıs
   oto(t=0){
-    if(!AC||!SES.bufW)return;const now=_at(t);
+    if(!AC||!SES.bufW)return;const now=_at(t),mg=SES.aracT;
     if(!_sesIzni(now+1.7,1))return;
     const p=.92+Math.random()*.16;
     // 1: Valf açılışı "PŞT!"
-    _darbe(SES.bufW,now,.008,.21,.46,3200*p,1750*p,1.7);
+    _darbe(SES.bufW,now,.008,.21,.46,3200*p,1750*p,1.7,'bandpass',mg);
     // 2: Piston hava akışı + mekanik katlanır ray sesi
-    _darbe(SES.bufP,now+.11,.045,1.05,.44,1600*p,820*p,1.4);
+    _darbe(SES.bufP,now+.11,.045,1.05,.44,1600*p,820*p,1.4,'bandpass',mg);
     const rs=AC.createBufferSource(),rf=AC.createBiquadFilter(),rg=AC.createGain(),rl=AC.createOscillator(),rlg=AC.createGain();
     rs.buffer=SES.bufP;rs.loop=true;rf.type='bandpass';rf.frequency.value=540*p;rf.Q.value=3.8;
     _zarf(rg.gain,now+.14,.05,.82,.18,.24);
@@ -768,15 +773,15 @@ const snd={
     rs.start(now+.14,Math.random()*2);rs.stop(now+1.22);rl.start(now+.14);rl.stop(now+1.22);_temiz(rs,rg);
     // 3: Çift kanat kauçuk-metal kapanma + son tahliye + kilit tıkı
     const k1=now+1.12,k2=k1+.058;
-    _ton(96*p,42*p,k1,.003,.11,.46,'triangle');_darbe(SES.bufP,k1,.003,.09,.52,320*p,180*p,1.4);
-    _ton(90*p,40*p,k2,.003,.10,.38,'triangle');_darbe(SES.bufP,k2,.003,.08,.44,300*p,170*p,1.4);
-    _darbe(SES.bufW,k2+.03,.010,.28,.26,2400*p,1100*p,1.5);
-    _darbe(SES.bufW,k2+.045,.001,.018,.20,2300*p,1900*p,8);
+    _ton(96*p,42*p,k1,.003,.11,.46,'triangle',mg);_darbe(SES.bufP,k1,.003,.09,.52,320*p,180*p,1.4,'bandpass',mg);
+    _ton(90*p,40*p,k2,.003,.10,.38,'triangle',mg);_darbe(SES.bufP,k2,.003,.08,.44,300*p,170*p,1.4,'bandpass',mg);
+    _darbe(SES.bufW,k2+.03,.010,.28,.26,2400*p,1100*p,1.5,'bandpass',mg);
+    _darbe(SES.bufW,k2+.045,.001,.018,.20,2300*p,1900*p,8,'bandpass',mg);
   },
 
   // Tır hava freni tahliyesi: 0,75-1,0 sn basınçlı "PŞŞŞŞT!"
   havaFreni(ses=1,t=0){
-    if(!AC||!SES.bufW||ses<.01)return;const now=_at(t);
+    if(!AC||!SES.bufW||ses<.01)return;const now=_at(t);ses*=ARACSES;
     if(!_sesIzni(now+1.15,1))return;
     const p=.90+Math.random()*.20,dur=.72+Math.random()*.22;
     // Valf açılma patlaması ("P!")
@@ -801,7 +806,7 @@ const snd={
 
   // Tır geri vites piezo alarmı
   geriVites(ses=1,t=0){
-    if(!AC||ses<.01)return;const now=_at(t);
+    if(!AC||ses<.01)return;const now=_at(t);ses*=ARACSES;
     if(!_sesIzni(now+.46))return;
     const o=AC.createOscillator(),p1=AC.createBiquadFilter(),p2=AC.createBiquadFilter(),hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),g=AC.createGain();
     o.setPeriodicWave(SES.wP28);o.frequency.value=1180;
@@ -816,7 +821,7 @@ const snd={
 
   // Araç çarpışması: hafif tampon -> orta sac/plastik -> ağır metal ezilme + kırılan cam şelalesi
   carp(g=8,t=0){
-    if(!AC||!SES.bufW)return;const now=_at(t);
+    if(!AC||!SES.bufW)return;const now=_at(t),mg=SES.aracT;
     const s=Math.max(.08,Math.min(1,g/14));
     if(!_sesIzni(now+.45+s*1.4,1))return;
     // 1: Şasi / tampon alt bas darbesi
@@ -841,27 +846,27 @@ const snd={
     }
     // 3: Plaka tıngırtısı (hafif/orta) veya kırılan cam şelalesi + enkaz (ağır)
     if(s<=.32){
-      for(let i=0;i<3;i++)_darbe(SES.bufW,now+.04+i*.07+Math.random()*.03,.002,.032,.24*(1-i*.25),1400+Math.random()*1200,1100,8);
+      for(let i=0;i<3;i++)_darbe(SES.bufW,now+.04+i*.07+Math.random()*.03,.002,.032,.24*(1-i*.25),1400+Math.random()*1200,1100,8,'bandpass',mg);
     }else if(s<=.62){
-      for(let i=0;i<5;i++)_darbe(SES.bufW,now+.08+i*.11+Math.random()*.04,.002,.045,.28*(1-i*.16),1300+Math.random()*2200,1000,10);
-      for(let i=0;i<3;i++)_darbe(SES.bufW,now+.06+Math.random()*.35,.001,.028,.18,4800+Math.random()*2400,4200,14);
+      for(let i=0;i<5;i++)_darbe(SES.bufW,now+.08+i*.11+Math.random()*.04,.002,.045,.28*(1-i*.16),1300+Math.random()*2200,1000,10,'bandpass',mg);
+      for(let i=0;i<3;i++)_darbe(SES.bufW,now+.06+Math.random()*.35,.001,.028,.18,4800+Math.random()*2400,4200,14,'bandpass',mg);
     }else{
       // Kırılan cam şelalesi (yoğun başlar, seyrekleşerek söner)
       for(let i=0;i<16;i++){
         const dt=.05+Math.pow(i/16,1.45)*1.15+Math.random()*.05;
         const f=3300+Math.random()*5600;
-        _darbe(SES.bufW,now+dt,.001,.018+Math.random()*.036,(.26+Math.random()*.18)*(1-i*.045),f,f*.88,16);
-        if(i%3==0)_ton(f*.95,f*.93,now+dt,.001,.035+Math.random()*.03,.045*(1-i*.04),'triangle');
+        _darbe(SES.bufW,now+dt,.001,.018+Math.random()*.036,(.26+Math.random()*.18)*(1-i*.045),f,f*.88,16,'bandpass',mg);
+        if(i%3==0)_ton(f*.95,f*.93,now+dt,.001,.035+Math.random()*.03,.045*(1-i*.04),'triangle',mg);
       }
       // Tampon / parça düşmesi enkaz kuyruğu
-      for(let i=0;i<4;i++)_darbe(SES.bufP,now+.38+i*.28+Math.random()*.08,.006,.09,.30*(1-i*.2),950+Math.random()*1100,520,2.8);
+      for(let i=0;i<4;i++)_darbe(SES.bufP,now+.38+i*.28+Math.random()*.08,.006,.09,.30*(1-i*.2),950+Math.random()*1100,520,2.8,'bandpass',mg);
     }
   },
 
   // Korna aç: durdurma işlevi döner; sn > 0 verilirse setTimeout olmadan AC.currentTime ile kapanır
   kornaAc(tip,ses=1,t=0,sn=0){
     if(!AC||ses<.01)return()=>{};
-    if(tip=='bisiklet'){this.zil(ses,t);return()=>{}}
+    if(tip=='bisiklet'){this.zil(ses,t);return()=>{}}ses*=ARACSES;
     const k=KORNA[tip]||KORNA[0],T=_at(t),rnd=.985+Math.random()*.03;
     const g=AC.createGain(),w=AC.createWaveShaper(),p1=AC.createBiquadFilter(),p2=AC.createBiquadFilter(),hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter();
     w.curve=k.sat==2?SES.ws2:k.sat==1?SES.ws1:SES.ws0;
@@ -924,7 +929,7 @@ const snd={
 
   // Bisiklet zili: başparmak mandal tıklaması + çelik kubbe inharmonik çınlama çifti
   zil(ses=1,t=0){
-    if(!AC||ses<.01)return;const now=_at(t);
+    if(!AC||ses<.01)return;const now=_at(t);ses*=ARACSES;
     if(!_sesIzni(now+1.4,1))return;
     const p=.96+Math.random()*.08,dt2=.125+Math.random()*.03;
     for(const[dt,k]of[[0,1],[dt2,.92]]){
@@ -971,7 +976,7 @@ const snd={
 
   // Motor gaz denemesi (Nuri Usta çıkışı): rölanti zemini + iki canlı ara gaz + emiş "hoh!"
   gaz(t=0){
-    if(!AC||!SES.bufW)return;const now=_at(t);
+    if(!AC||!SES.bufW)return;const now=_at(t),mg=SES.aracT;
     if(!_sesIzni(now+1.98,1))return;
     const o1=AC.createOscillator(),o2=AC.createOscillator(),o3=AC.createOscillator();
     o1.setPeriodicWave(SES.wEng);o2.type='triangle';o3.type='sine';
@@ -995,10 +1000,10 @@ const snd={
       else g.gain.linearRampToValueAtTime(0,now+dt);
     }
     // Hava emiş "hoh!" patlamaları ve gaz bırakışında hafif egzoz pıtırtısı
-    _darbe(SES.bufW,now+.19,.012,.09,.30,620,1250,1.7);
-    _darbe(SES.bufW,now+.92,.012,.11,.38,650,1450,1.7);
-    _darbe(SES.bufP,now+1.32,.005,.04,.24,220,140,2.2);
-    _darbe(SES.bufP,now+1.43,.005,.035,.18,200,130,2.2);
+    _darbe(SES.bufW,now+.19,.012,.09,.30,620,1250,1.7,'bandpass',mg);
+    _darbe(SES.bufW,now+.92,.012,.11,.38,650,1450,1.7,'bandpass',mg);
+    _darbe(SES.bufP,now+1.32,.005,.04,.24,220,140,2.2,'bandpass',mg);
+    _darbe(SES.bufP,now+1.43,.005,.035,.18,200,130,2.2,'bandpass',mg);
     o1.start(now);o2.start(now);o3.start(now);
     o1.stop(now+1.95);o2.stop(now+1.95);o3.stop(now+1.95);
     _temiz(o1,g);
@@ -1008,7 +1013,7 @@ const snd={
   cuf(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
     if(!_sesIzni(now+.28))return;
-    _darbe(SES.bufW,now,.008,.18,.44,3100,1350,2.5);
+    _darbe(SES.bufW,now,.008,.18,.44,3100,1350,2.5,'bandpass',SES.aracT);
   },
 
   // Para: gerçek metal bozuk para şıngırtısı + hafif kâğıt para hışırtısı
@@ -1401,7 +1406,7 @@ function sesMotorUzak(id,on,x,z,v,ic,d,arac){
   if(!on){if(u)u.m.out.gain.setTargetAtTime(0,AC.currentTime,.12);return}
   if(!u){
     if(Object.keys(SES.uzak).length>=2)return;
-    u=SES.uzak[id]={m:_motorKur(SES.mix),dPrev:null};
+    u=SES.uzak[id]={m:_motorKur(SES.arac),dPrev:null};
   }
   const cx=typeof cam=='object'&&cam?cam.position.x:0,cz=typeof cam=='object'&&cam?cam.position.z:0;
   const D=Math.hypot(x-cx,z-cz);
@@ -1444,8 +1449,8 @@ function sesTick(d,t,n){
         if((SES.patT-=d)<=0){
           SES.patT=.09+Math.random()*.15;
           const gv=c.mod?.34:.16;
-          _darbe(SES.bufP,T,.002,.032,gv,190+Math.random()*90,120,2.0);
-          if(c.mod)_darbe(SES.bufW,T,.002,.024,.20,950+Math.random()*400,500,2.4);
+          _darbe(SES.bufP,T,.002,.032,gv,190+Math.random()*90,120,2.0,'bandpass',SES.aracT);
+          if(c.mod)_darbe(SES.bufW,T,.002,.024,.20,950+Math.random()*400,500,2.4,'bandpass',SES.aracT);
         }
       }else SES.patT=0;
       // Fren lastik ve hafif balata sesi
@@ -1475,7 +1480,7 @@ function sesTick(d,t,n){
         SES.bisT-=d;
         if(SES.bisT<=0){
           SES.bisT=1/clamp(10+V*1.9,10,28);
-          _darbe(SES.bufW,T,.001,.008,.11,4300,3600,9);
+          _darbe(SES.bufW,T,.001,.008,.11,4300,3600,9,'bandpass',SES.aracT);
         }
       }
     }else{
@@ -1486,7 +1491,7 @@ function sesTick(d,t,n){
   // Rüzgâr + kuru ot hışırtısı (geniş bantlı, yavaş nefes alan, sakin)
   if(amb){
     const gust=.5+.32*Math.sin(t*.55)+.18*Math.sin(t*1.17+1.3);
-    const road=V>1?Math.min(.14,V*.0045):0;
+    const road=V>1?Math.min(.14,V*.0045)*ARACSES:0;
     const base=ins?.012:lerp(.048,.024,n)*(.65+.70*gust);
     amb.g.gain.setTargetAtTime(base+road,T,.28);
     amb.f.frequency.setTargetAtTime(lerp(340,210,n)+gust*130+V*14,T,.35);
