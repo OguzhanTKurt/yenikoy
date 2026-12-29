@@ -1,8 +1,8 @@
 // Araç çarpışması ve kornalar
 'use strict';
 /* ---------- çarpışma: dönük kutular, itme gücü ağırlığa göre ---------- */
-const AGIR={traktor:2600,bisiklet:85,taksi:1150,minibus:2300,kamyon:7000,oto:9000};
-const kutle=c=>c.mot?c.mot.m:AGIR[c.kind]||1100,boyT={taksi:[1.7,4.1,0],minibus:[1.98,5.25,0],kamyon:[2.4,7.3,0]};
+const AGIR={traktor:2600,bisiklet:85,taksi:1150,sari:1150,kamyonet:2100,minibus:2300,kamyon:7000,oto:9000};
+const kutle=c=>c.mot?c.mot.m:AGIR[c.kind]||1100,boyT={taksi:[1.7,4.1,0],sari:[1.7,4.1,0],kamyonet:[1.85,4.85,0],minibus:[1.98,5.25,0],kamyon:[2.4,7.3,0],traktor:[1.75,3.3,0]};
 function kutuKes(a,b){// a,b: {x,z,yaw,w,l} yarım ölçüler; b'den a'ya bakan yön ve derinlik
   const dx=a.x-b.x,dz=a.z-b.z;let en=1e9,nx=0,nz=0;const sa=Math.sin(a.yaw),ca=Math.cos(a.yaw),sb=Math.sin(b.yaw),cb=Math.cos(b.yaw);
   for(const[x,z]of[[sa,ca],[ca,-sa],[sb,cb],[cb,-sb]]){const p=dx*x+dz*z,r=a.l*Math.abs(sa*x+ca*z)+a.w*Math.abs(ca*x-sa*z)+b.l*Math.abs(sb*x+cb*z)+b.w*Math.abs(cb*x-sb*z),o=r-Math.abs(p);if(o<=0)return null;if(o<en){en=o;const s=p<0?-1:1;nx=x*s;nz=z*s}}
@@ -36,7 +36,7 @@ function trafKaza(c,d){// trafikteki araç: savrulur, bekler, şeridine döner
   if(c.kaza>0)c.kaza-=d;c.ox=(c.ox||0)+(c.kx||0)*d;c.oz=(c.oz||0)+(c.kz||0)*d;c.or=(c.or||0)+(c.kw||0)*d;const e=Math.exp(-d*3.2);c.kx=(c.kx||0)*e;c.kz=(c.kz||0)*e;c.kw=(c.kw||0)*e;if(!(c.kaza>0)&&(c.ox||c.oz||c.or)){const q=Math.exp(-d*.8*Math.min(1,.2+c.v*.2));c.ox*=q;c.oz*=q;c.or*=q;if(Math.hypot(c.ox,c.oz)<.05){c.ox=c.oz=0;if(Math.abs(c.or)<.02)c.or=0}}}
 snd.carp=function(g){const s=clamp(g/14,.08,1);this.nz(.16+.2*s,.10+.34*s,150,.7,0,'lowpass');this.nz(.10+.16*s,.05+.16*s,900+Math.random()*500,1.1,.008);this.tone(95,.16+.14*s,.10+.22*s,'sine',42);if(s>.22){this.tone(410+Math.random()*160,.12,.05*s,'square',190,.02);this.nz(.35,.05+.09*s,2900,1.6,.03)}if(s>.5)for(let i=0;i<7;i++)this.tone(2600+Math.random()*3200,.09,.018,'triangle',0,.08+Math.random()*.5)};
 /* ---------- korna: her aracın kendi sesi, basılı tutulduğu sürece çalar ---------- */
-const KORNA={0:{f:[408,512],g:.10,s:2100},1:{f:[494,622],g:.09,s:2700},2:{f:[370,466],g:.10,s:1900},3:{f:[440,554,659],g:.075,s:2500},4:{f:[330,415],g:.11,s:1600},taksi:{f:[392,494],g:.10,s:2100},traktor:{f:[262,268],g:.11,s:1100},minibus:{f:[349,440],g:.10,s:1700},kamyon:{f:[185,233,277],g:.11,s:1000,h:1},oto:{f:[208,262,330],g:.10,s:1200,h:1},tir:{f:[155,196,233],g:.14,s:900,h:1}};
+const KORNA={0:{f:[408,512],g:.10,s:2100},1:{f:[494,622],g:.09,s:2700},2:{f:[370,466],g:.10,s:1900},3:{f:[440,554,659],g:.075,s:2500},4:{f:[330,415],g:.11,s:1600},taksi:{f:[392,494],g:.10,s:2100},sari:{f:[392,494],g:.10,s:2100},kamyonet:{f:[370,466],g:.10,s:1850},traktor:{f:[262,268],g:.11,s:1100},minibus:{f:[349,440],g:.10,s:1700},kamyon:{f:[185,233,277],g:.11,s:1000,h:1},oto:{f:[208,262,330],g:.10,s:1200,h:1},tir:{f:[155,196,233],g:.14,s:900,h:1}};
 let krEgri=null;
 snd.kornaAc=function(tip,ses=1){// durdurma işlevi döner
   if(!AC||ses<.01)return()=>{};if(tip=='bisiklet'){this.zil(ses);return()=>{}}
