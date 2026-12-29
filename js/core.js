@@ -226,7 +226,7 @@ function makeRoads(){
       c=mix(c,vec3(.72,.77,.85),uSnow*(vC.x<1.5?.35+.4*smoothstep(1.2,.2,e):.8));
       diffuseColor=vec4(c,al);}`)};
   const{L,yama}=YOL;
-  for(const r of L)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],s=Object.assign([a[0],a[1],b[0],b[1],r.w/2,r.c],{r}),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/20),seen=new Set();
+  for(const r of L)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],s=Object.assign([a[0],a[1],b[0],b[1],r.w/2,r.c],{r}),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6),seen=new Set();
     for(let k=0;k<=n;k++)for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){const key=Math.floor((lerp(a[0],b[0],k/n)+ox*6)/40)*1000+Math.floor((lerp(a[1],b[1],k/n)+oz*6)/40);if(!seen.has(key)){seen.add(key);(rGrid.get(key)||rGrid.set(key,[]).get(key)).push(s)}}}
   // yakında sık, uzakta seyrek örnekli yol; en uzaktaki tarla izleri çizilmez
   ribbons(L,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(L.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(L.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,6000);ribbons(L.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,3200);
