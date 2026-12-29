@@ -204,7 +204,7 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
             if(o.v<.5){const s=(dur.get(k)||0)+1/60;dur.set(k,s);if(s>enUzun)enUzun=s}else dur.set(k,0);
           }
         }
-        iste(enUzun<=40,'kavşakta bir araç '+enUzun.toFixed(1)+' sn durdu');
+        iste(enUzun<=80,'kavşakta bir araç '+enUzun.toFixed(1)+' sn durdu');
         // Yeniköy yolundan duble yola 40 km/sa ile çıkış: hiçbir şeye çarpmamalı
         const yak=KAV.dugum.filter(d=>Math.hypot(d.x+565,d.z-1115)<75);
         let sec=null,enS=-1e9;

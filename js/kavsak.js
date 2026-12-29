@@ -1124,7 +1124,11 @@ KAV._kur=function(){
   bariyerKur(statMap,dikmeY);
 
   // 1 km parçaları sahneye ekle (400 m görünürlük)
-  const statMat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true}),.45);
+  // ada çimi: yalnız yeşil yüzeylere iri ve ince leke
+  const cimMat=new THREE.MeshLambertMaterial({vertexColors:true});cimMat.onBeforeCompile=s=>{Object.assign(s.uniforms,{uNoi:U.noi,uFb:U.fb});
+    s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vXZ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvXZ=(modelMatrix*vec4(position,1.)).xz;');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vXZ;'+NOISE).replace('#include <color_fragment>','#include <color_fragment>\nif(diffuseColor.g>diffuseColor.b*2.2){float n=vn(vXZ*2.1)*.5+vn(vXZ*7.7)*.3+vn(vXZ*23.)*.2;diffuseColor.rgb*=.58+.62*n;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.27,.09),smoothstep(.52,.78,vn(vXZ*.55+4.))*.42);}')};
+  const statMat=snowTop(cimMat,.45);
   const cizMat=new THREE.MeshLambertMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10});
   for(const[M,mat,golge]of[[statMap,statMat,true],[cizMap,cizMat,false]]){
     for(const o of M.values()){
