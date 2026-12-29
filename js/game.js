@@ -231,21 +231,6 @@ function surucu(d,c=pl.car,a=me.an,uz){a.st=damp(a.st||0,c.st/(c.kind=='bisiklet
 const bounds=p=>{const a=p.x,b=p.z;p.x=clamp(p.x,X0+60,X1-60);p.z=clamp(p.z,Z0+60,Z1-60);if((a!=p.x||b!=p.z)&&T0-(bounds.t||-9)>6){bounds.t=T0;toast('Haritanın sınırı burası. Gerisi başka hikâye.')}};
 // Ortak zaman: online'da odanın saati, yalnızken bu oturumun süresi. Trafik ve hayvanlar buna göre yürür, herkes aynısını görür.
 const DT=()=>ODA&&ON.h?saat()%86400:T0,karma=(a,b=0)=>{let h=Math.imul(a+40503|0,374761393)^Math.imul(b|0,668265263);h=Math.imul(h^h>>>13,1274126177);return((h^h>>>16)>>>0)/4294967296};
-// trafik: her ana yolda arabaların yeri saatten bellidir
-const traf=[],TRH={},TRA=520,TRK=[['taksi',0],['taksi',1],['minibus',0],['taksi',2],['kamyon',0],['taksi',3],['taksi',4]];let trW=0;
-const trN=ch=>Math.max(1,Math.floor(ch.len/TRA)),trV=c=>15+9*karma(c,7),trS=(ch,c,k,t)=>((k+.6*karma(c,k+100))*ch.len/trN(ch)+trV(c)*t)%ch.len;
-function trAl(c,k){const y=karma(c,k+5000)*TRK.length|0,h=TRH[y]=TRH[y]||[];let g=h.pop();if(!g){g=vehicle(...TRK[y]);scene.add(g)}g.visible=true;return{g,y}}
-function traffic(d){
-  if(!traf.hazir){traf.hazir=1;TRK.forEach((q,i)=>{const g=vehicle(...q);g.visible=false;scene.add(g);TRH[i]=[g]})}
-  const t=DT();if((trW-=d)<0){trW=.4;const L=[];chains.forEach((ch,c)=>{for(let k=0,n=trN(ch);k<n;k++){const s=trS(ch,c,k,t);if(s>ch.len-30)continue;const p=at(ch,s),D=Math.hypot(p[0]-pl.x,p[1]-pl.z);if(D<900&&!traf.some(o=>o.c==c&&o.k==k))L.push([D,c,k,s])}});L.sort((a,b)=>a[0]-b[0]);
-    for(const[,c,k,s]of L){if(traf.length>=9)break;const v=trV(c);traf.push({...trAl(c,k),on:true,c,k,ch:chains[c],s,vm:v,v,kaza:0,kx:0,kz:0,kw:0,ox:0,oz:0,or:0})}}
-  const en=[pl];if(ODA)for(const u of ON.p.values())if(u.y>-900)en.push(u);for(const T of TREY)for(const t of[T.on-T.kp-1.5,(T.on+T.son)/2,T.son-.8])en.push(treyNokta(T,t));
-  for(let i=traf.length-1;i>=0;i--){const c=traf[i];trafKaza(c,d);const l=c.ch.len;let fk=trS(c.ch,c.c,c.k,t)-c.s;if(fk>l/2)fk-=l;if(fk<-l/2)fk+=l;let vm=c.kaza>0?0:Math.max(3,c.vm+clamp(fk*.25,-6,7));const p=at(c.ch,c.s),n=at(c.ch,c.s+4),h=Math.atan2(-(n[0]-p[0]),-(n[1]-p[1]));let uz=1e9;
-    for(const o of en){const dx=o.x-p[0],dz=o.z-p[1],a=-dx*Math.sin(h)-dz*Math.cos(h),b=dx*Math.cos(h)-dz*Math.sin(h);uz=Math.min(uz,Math.hypot(dx,dz)+(o==pl?0:1e6));if(a>0&&a<10+c.v*1.3&&Math.abs(b-2)<2.2){vm=0;if(c.v>6&&T0-(c.kt||-9)>2.5){c.kt=T0;snd.korna(c.g.kind,.35+Math.random()*.5,kornaUz(p[0],p[1]))}}}
-    for(const o of traf)if(o!=c&&o.ch==c.ch&&o.s>c.s&&o.s-c.s<16)vm=Math.min(vm,o.v);
-    c.v=lerp(c.v,vm,1-Math.exp(-d*(vm<c.v?3:.6)));c.s+=c.v*d;const off=2,x=p[0]+Math.cos(h)*off+c.ox,z=p[1]-Math.sin(h)*off+c.oz;c.g.position.set(x,groundT(x,z),z);c.g.rotation.set(Math.atan2(groundT(n[0],n[1])-groundT(p[0],p[1]),4),h+c.or,0,'YXZ');for(const w of c.g.wh)w.w.rotation.x-=c.v*d/w.R;if(c.s>l-8||uz>1000){c.on=false;c.g.visible=false;TRH[c.y].push(c.g);traf.splice(i,1)}}
-}
-function at(ch,s){const p=ch.p;if(!ch.a){const a=ch.a=new Float64Array(p.length);for(let i=1;i<p.length;i++)a[i]=a[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])}const A=ch.a;let i=0,j=p.length-1;while(j-i>1){const m=i+j>>1;if(A[m]<=s)i=m;else j=m}const a=p[i],b=p[j],t=clamp((s-A[i])/(A[j]-A[i]||1),0,1);return[lerp(a[0],b[0],t),lerp(a[1],b[1],t)]}
 
 /* ---------- oyuncu ---------- */
 const nearH=(x,z)=>KOY&&x>-25&&x<22&&z>-48&&z<-14;
@@ -429,7 +414,7 @@ function frame(d){
 }
 /* ---------- görüntü ayarı: bilgisayara göre kendini kurar ---------- */
 // pr: çözünürlük, mp: en çok milyon piksel, sh: gölge haritası, hz: kaç karede bir gölge, cut: yapraklı ağaç uzaklığı, gr: yakın çimen, cu: uzak çimen (m), uz/det: uzaklık çarpanları
-const KAL=[{n:'en hafif',pr:.75,mp:.6,sh:0,hz:1,cut:55,cu:0,near:20,gr:0,uz:.5,det:.45},{n:'hafif',pr:1,mp:1.1,sh:1024,hz:2,cut:85,cu:75,near:32,gr:56,uz:.7,det:.7},{n:'orta',pr:1,mp:2.1,sh:2048,hz:2,cut:115,cu:120,near:42,gr:84,uz:1,det:1},{n:'yüksek',pr:1.5,mp:3.7,sh:2048,hz:1,cut:135,cu:160,near:52,gr:100,uz:1.3,det:1.4}];
+const KAL=[{n:'en hafif',pr:.75,mp:.6,sh:0,hz:1,cut:55,cu:0,near:20,gr:0,uz:.5,det:.45,tr:14},{n:'hafif',pr:1,mp:1.1,sh:1024,hz:2,cut:85,cu:75,near:32,gr:56,uz:.7,det:.7,tr:22},{n:'orta',pr:1,mp:2.1,sh:2048,hz:2,cut:115,cu:120,near:42,gr:84,uz:1,det:1,tr:34},{n:'yüksek',pr:1.5,mp:3.7,sh:2048,hz:1,cut:135,cu:160,near:52,gr:100,uz:1.3,det:1.4,tr:46}];
 let kal=2,gO=2,auto=1;const gpu={ad:'',yaz:false,dahili:false};
 window.kalNo=()=>kal;
 function gpuBak(){try{const x=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),e=x.getExtension('WEBGL_debug_renderer_info'),s=String(x.getParameter(e?e.UNMASKED_RENDERER_WEBGL:x.RENDERER));x.getExtension('WEBGL_lose_context')?.loseContext();
