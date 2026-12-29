@@ -112,6 +112,16 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       const u=Math.hypot(pl.x-x0,pl.z-z0);iste(u>.5&&isFinite(pl.x+pl.y+pl.z),'meydan sonrası oyuncu hareket etmiyor');
       return `${MEYDAN.kisiler.length} kişi, ${MEYDAN.asik.length} dörtlük, 4 etkinlik`;
     });
+    if(KOY)await dene('Ortak trafik ve stoplar',async()=>{
+      if(pl.car)leave(true);git(.5);iste(traf.length>3,'yolda araç yok');
+      // yürütenin listesi karşıda aynı yerleri vermeli
+      const L=tagListe(48),yer=new Map(traf.map(c=>[c.c+':'+c.k,[c.x-c.ox,c.z-c.oz]]));while(traf.length)trSil(0);
+      const u={off:0,acik:true};TAG.liste={id:'deneme',u,t:performance.now(),al:1,M:new Map(JSON.parse(JSON.stringify(L)).map(r=>[r[0]+':'+r[1],r]))};tagIzle(.016,48);TAG.liste=null;
+      let en=0;for(const c of traf){const y=yer.get(c.c+':'+c.k);iste(y,'listede olmayan araç çıktı');en=Math.max(en,Math.hypot(c.x-y[0],c.z-y[1]))}
+      iste(traf.length>3&&en<3,'araçlar karşıda başka yerde: '+en.toFixed(1)+' m');
+      // stop lambası: gece yanar, frende parlar
+      const c=cars[0],t0=S.t;S.t=22;enter(c);git(.5);const g=c.sm.emissiveIntensity;c.v=8;K.Space=1;git(.4);const f=c.sm.emissiveIntensity;K.Space=0;S.t=t0;leave(true);
+      iste(g>.15&&f>g*2,`stop lambası yanmıyor: gece ${g.toFixed(2)}, fren ${f.toFixed(2)}`);return `${traf.length} araç, fark ${en.toFixed(1)} m`});
     // deneme yeri: isler
     if(KOY)await dene('Açık dünya işleri',async()=>{
       if(pl.car)leave(true);

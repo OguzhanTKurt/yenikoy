@@ -29,7 +29,7 @@ function arabaCarp(c){
   if(c.T)treyCarp(c.T,c);
   for(const k of traf){if(!k.on)continue;const t=boyT[k.g.kind]||boyT.taksi,h=k.g.rotation.y;vur({x:k.g.position.x,z:k.g.position.z,yaw:h,w:t[0]/2,l:t[1]/2},AGIR[k.g.kind]||1150,[-Math.sin(h)*k.v,-Math.cos(h)*k.v],'trafik',{al:(ix,iz,q)=>{const v=[ix,iz,q.x-k.g.position.x,q.z-k.g.position.z];trafVur(k,...v);if(ODA)olay({e:'trf',a:[k.c,k.k,...v.map(q=>yuv(q))]})}})}
   const B=OTO.b;if(B&&B.visible)vur({x:B.position.x,z:B.position.z,yaw:B.rotation.y,w:1.17,l:3.95},AGIR.oto,[-Math.sin(B.rotation.y)*OTO.v,-Math.cos(B.rotation.y)*OTO.v],'oto',null)}
-function trafVur(k,ix,iz,rx,rz){k.kx=(k.kx||0)+ix;k.kz=(k.kz||0)+iz;k.kw=clamp((k.kw||0)+(rz*ix-rx*iz)*.3,-2,2);const g=Math.hypot(ix,iz);if(g>.4){k.v*=.25;if(!(k.kaza>0)&&g>1.2&&play)snd.korna(k.g.kind,.5,kornaUz(k.g.position.x,k.g.position.z),.7);k.kaza=Math.min(7,2.5+g*.5)}}
+function trafVur(k,ix,iz,rx,rz){k.vt=T0;k.kx=(k.kx||0)+ix;k.kz=(k.kz||0)+iz;k.kw=clamp((k.kw||0)+(rz*ix-rx*iz)*.3,-2,2);const g=Math.hypot(ix,iz);if(g>.4){k.v*=.25;if(!(k.kaza>0)&&g>1.2&&play)snd.korna(k.g.kind,.5,kornaUz(k.g.position.x,k.g.position.z),.7);k.kaza=Math.min(7,2.5+g*.5)}}
 function kayma(c,d,yol){// yana savrulma ve dönme sönümü
   if(!c.kx&&!c.kz&&!c.kw)return;c.x+=(c.kx||0)*d;c.z+=(c.kz||0)*d;c.yaw+=(c.kw||0)*d;const s=Math.exp(-d*(yol?3.4:4.6)),h=Math.hypot(c.kx||0,c.kz||0),y=h>0?Math.max(0,h*s-1.6*d)/h:0;c.kx*=y;c.kz*=y;c.kw=(c.kw||0)*Math.exp(-d*3.6);if(h<.05)c.kx=c.kz=0;if(Math.abs(c.kw)<.02)c.kw=0}
 function trafKaza(c,d){// trafikteki araç: savrulur, bekler, şeridine döner

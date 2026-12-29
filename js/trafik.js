@@ -457,16 +457,45 @@ function trGobekTarama(){// her göbekteki araçları tek listede topla (zincird
   }
 }
 
+/* ---------- araç ekle, yerine koy ---------- */
+function trEkle(c,k,s,v){
+  const ch=chains[c],tip=trTipSec(ch,c,k),bt=boyT[TRK[tip][0]]||boyT.taksi;if(!ch.tek){const L=trPer(ch);s=((s%L)+L)%L}
+  trYer(ch,s,TR.q0);const x=TR.q0.x,z=TR.q0.z,h=TR.q0.h;
+  const al=trAl(ch,c,k),v0=al.y==11?25/3.6:ch.cl==1&&trMerkezde(x,z,false)?(28+12*karma(c,7))/3.6:ch.vc;
+  const gy=groundT(x,z),fx=-Math.sin(h),fz=-Math.cos(h);
+  al.g.position.set(x,gy,z);al.g.rotation.set(0,h,0,'YXZ');
+  traf.push({...al,on:true,c,k,ch,s,vm:v0,v:v??v0,x,z,h,fx,fz,rx:Math.cos(h),rz:-Math.sin(h),hw:bt[0]*.5,hl:bt[1]*.5,ken:0,
+    gy,gpi:0,gt:0,sh:null,tdt:karma(c,k+99)*.2,tdv:Infinity,durT:0,gi:-1,gb:null,gGir:null,gMes:1e9,ga:0,
+    kaza:0,kx:0,kz:0,kw:0,ox:0,oz:0,or:0});
+}
+function trCiz(c,d){// TR.qn: şeritteki yeri; dönen değer kameraya uzaklığı
+  const x=TR.qn.x+c.ox,z=TR.qn.z+c.oz,h=TR.qn.h;
+  c.x=x;c.z=z;c.h=h;c.fx=-Math.sin(h);c.fz=-Math.cos(h);c.rx=Math.cos(h);c.rz=-Math.sin(h);
+  const camD=Math.hypot(x-cam.position.x,z-cam.position.z),shOn=camD<260;
+  if(shOn!==c.sh){c.sh=shOn;const sm_=c.g.shM;if(sm_)for(let j=0;j<sm_.length;j++)sm_[j].castShadow=shOn}
+  if(shOn||(c.gt-=d)<=0){
+    c.gt=shOn?0:.35;c.gy=groundT(x,z);
+    c.gpi=Math.atan2(groundT(x+c.fx*2,z+c.fz*2)-groundT(x-c.fx*2,z-c.fz*2),4);
+  }
+  c.g.position.set(x,c.gy,z);c.g.rotation.set(c.gpi,h+c.or,0,'YXZ');
+  // stop lambası: yavaşlarken ve dururken parlar
+  if(c.v<(c.fv??c.v)-.9*d||c.v<.25)c.frT=.3;else c.frT=(c.frT||0)-d;c.fv=c.v;if(c.g.stm)c.g.stm.material=c.frT>0?TR_FREN:TR_STOP;
+  if(shOn&&c.v>.01){const wh=c.g.wh;for(let j=0;j<wh.length;j++)wh[j].w.rotation.x-=c.v*d/wh[j].R}
+  return camD;
+}
+
 /* ---------- her kare trafik ---------- */
 function traffic(d){
   if(!traf.hazir){traf.hazir=1;TRK.forEach((q,i)=>{const g=vehicle(...q);g.visible=false;scene.add(g);TRH[i]=[g]})}
   if(!TR.durTemiz&&DUR.length)parkDurakTemizle();
   const ne=U.night.value>.25?clamp((U.night.value-.25)/.35,0,1):0;
-  TR_FAR.emissiveIntensity=ne*1.45;TR_STOP.emissiveIntensity=ne*1.25;if(TR_TAK)TR_TAK.emissiveIntensity=ne*1.15;
-  const t=DT(),gece=S.t>=23||S.t<5,kn=kalNo(),lim=(KAL[kn]&&KAL[kn].tr)||22;
+  TR_FAR.emissiveIntensity=ne*1.45;TR_STOP.emissiveIntensity=ne*.24;if(TR_TAK)TR_TAK.emissiveIntensity=ne*1.15;
+  const t=DT(),gece=S.t>=23||S.t<5,kn=kalNo(),lim0=(KAL[kn]&&KAL[kn].tr)||22;
+  if(tagTick(d)){tagIzle(d,Math.max(lim0,16));return}// online: araçları yakındaki başka oyuncu yürütüyor
+  const YL=TAG.yolla,lim=YL.length?Math.min(40,Math.max(lim0,14)+8*YL.filter(u=>Math.hypot(u.x-pl.x,u.z-pl.z)>250).length):lim0;
   if(TR.kal!=kn){TR.kal=kn;TR.w=0}
   while(traf.length>lim){
-    let bi=-1,bd=-1;for(let i=0;i<traf.length;i++){const q=traf[i],D=(q.x-pl.x)**2+(q.z-pl.z)**2;if(D>bd){bd=D;bi=i}}
+    let bi=-1,bd=-1;for(let i=0;i<traf.length;i++){const q=traf[i],D=tagUzak(q.x,q.z);if(D>bd){bd=D;bi=i}}
     if(bi<0)break;trSil(bi);
   }
   const en=TR.en;let enN=0;
@@ -483,12 +512,12 @@ function traffic(d){
     TR.w=.38;const R=880,L=TR.aday;L.length=0;
     for(const[k,bit]of TR.silT)if(bit<=T0)TR.silT.delete(k);
     for(let c=0;c<chains.length;c++){
-      const ch=chains[c];if(pl.x<ch.x0-R||pl.x>ch.x1+R||pl.z<ch.z0-R||pl.z>ch.z1+R)continue;
+      const ch=chains[c];const dis=o=>o.x<ch.x0-R||o.x>ch.x1+R||o.z<ch.z0-R||o.z>ch.z1+R;if(dis(pl)&&YL.every(dis))continue;
       for(let k=0,n=ch.n;k<n;k++){
         if(gece&&!trGece(c,k))continue;
         if(TR.silT.has(c+':'+k))continue;
         const s=trS(ch,c,k,t);if(ch.tek&&s>ch.len-30)continue;
-        trYer(ch,s,TR.q0);const x=TR.q0.x,z=TR.q0.z,D=Math.hypot(x-pl.x,z-pl.z);if(D>=R)continue;
+        trYer(ch,s,TR.q0);const x=TR.q0.x,z=TR.q0.z,D=tagUzak(x,z);if(D>=R)continue;
         if(ch.ara==160&&trIcMerkez(x,z)&&karma(c,k+419)>=80/130)continue;
         if(ch.mer&&!ch.merTam&&!trMerkezde(x,z,false)&&karma(c,k+313)>=(ch.cl==1?80/210:80/420))continue;
         // göbeğin içinde ya da tam ağzında doğmasın
@@ -503,7 +532,7 @@ function traffic(d){
     for(let i=0;i<L.length;i++){
       const[D,c,k,s,x,z,h]=L[i];
       if(traf.length>=lim){
-        let fi=-1,fd=-1;for(let j=0;j<traf.length;j++){const q=traf[j],qd=Math.hypot(q.x-pl.x,q.z-pl.z);if(qd>fd){fd=qd;fi=j}}
+        let fi=-1,fd=-1;for(let j=0;j<traf.length;j++){const q=traf[j],qd=tagUzak(q.x,q.z);if(qd>fd){fd=qd;fi=j}}
         if(fi>=0&&fd>Math.max(300,D+140))trSil(fi);else break;
       }
       const ch=chains[c],tip=trTipSec(ch,c,k),bt=boyT[TRK[tip][0]]||boyT.taksi,hw=bt[0]*.5,hl=bt[1]*.5;
@@ -514,12 +543,7 @@ function traffic(d){
       }
       if(!dolu)for(let j=0;j<enN;j++){if(Math.hypot(en[j].x-x,en[j].z-z)<10){dolu=1;break}}
       if(dolu)continue;
-      const al=trAl(ch,c,k),v0=al.y==11?25/3.6:ch.cl==1&&trMerkezde(x,z,false)?(28+12*karma(c,7))/3.6:ch.vc;
-      const gy=groundT(x,z),fx=-Math.sin(h),fz=-Math.cos(h);
-      al.g.position.set(x,gy,z);al.g.rotation.set(0,h,0,'YXZ');
-      traf.push({...al,on:true,c,k,ch,s,vm:v0,v:v0,x,z,h,fx,fz,rx:Math.cos(h),rz:-Math.sin(h),hw,hl,ken:0,
-        gy,gpi:0,gt:0,sh:null,tdt:karma(c,k+99)*.2,tdv:Infinity,durT:0,gi:-1,gb:null,gGir:null,gMes:1e9,ga:0,
-        kaza:0,kx:0,kz:0,kw:0,ox:0,oz:0,or:0});
+      trEkle(c,k,s);
     }
   }
 
@@ -554,7 +578,6 @@ function traffic(d){
     c.durT2=c.v<.6&&c.tdv<1?(c.durT2||0)+d:0;// yol verirken bekleme süresi
     if(c.tdv<vm)vm=c.tdv;
     // oyuncu, arabalar, traktör, römork, tır ve hareketli otobüs
-    const plD=Math.hypot(px-pl.x,pz-pl.z);
     let disEngel=c.kaza>0||c.tdv<1,kapali=0,ani=0;
     for(let j=0;j<enN;j++){
       const o=en[j],dx=o.x-px,dz=o.z-pz;if(dx*dx+dz*dz>2000)continue;
@@ -569,7 +592,7 @@ function traffic(d){
     }
     // korna: önü birkaç saniyedir kapalıysa ya da aniden önüne çıkıldıysa; hep birden çalmazlar
     c.kb=kapali&&c.v<1?(c.kb||0)+d:0;
-    if((ani||c.kb>3.2+2*karma(c.c,c.k+41))&&T0-(c.kt??-99)>(ani?6:11)&&T0-(TR.kt??-99)>4){c.kt=TR.kt=T0;snd.korna(c.g.kind,ani?.55:.25+Math.random()*.25,kornaUz(px,pz))}
+    if((ani||c.kb>3.2+2*karma(c.c,c.k+41))&&T0-(c.kt??-99)>(ani?6:11)&&T0-(TR.kt??-99)>4){c.kt=TR.kt=T0;const g=ani?.55:.25+Math.random()*.25;snd.korna(c.g.kind,g,kornaUz(px,pz));for(const u of YL)if(Math.hypot(px-u.x,pz-u.z)<150)olay({e:'tkr',a:[c.g.kind,yuv(g),yuv(px,0),yuv(pz,0)]},u)}
 
     /* --- 1) Göbek kuralı --- */
     if(c.gi>=0){
@@ -707,25 +730,17 @@ function traffic(d){
     }else c.ken=yeniKen;
 
     c.v=nv;c.s=ns;
-    const x=TR.qn.x+c.ox,z=TR.qn.z+c.oz,nh2=TR.qn.h;
-    c.x=x;c.z=z;c.h=nh2;c.fx=-Math.sin(nh2);c.fz=-Math.cos(nh2);c.rx=Math.cos(nh2);c.rz=-Math.sin(nh2);
-    const camD=Math.hypot(x-cxCam,z-czCam),shOn=camD<260;
-    if(shOn!==c.sh){c.sh=shOn;const sm_=c.g.shM;if(sm_)for(let j=0;j<sm_.length;j++)sm_[j].castShadow=shOn}
-    if(shOn||(c.gt-=d)<=0){
-      c.gt=shOn?0:.35;c.gy=groundT(x,z);
-      c.gpi=Math.atan2(groundT(x+c.fx*2,z+c.fz*2)-groundT(x-c.fx*2,z-c.fz*2),4);
-    }
-    c.g.position.set(x,c.gy,z);c.g.rotation.set(c.gpi,nh2+c.or,0,'YXZ');
-    if(shOn&&c.v>.01){const wh=c.g.wh;for(let j=0;j<wh.length;j++)wh[j].w.rotation.x-=c.v*d/wh[j].R}
+    const camD=trCiz(c,d),x=c.x,z=c.z;
 
     // kilitlenme çözümü: iç içe geçirmeden, 40 m'den uzaktayken ya da kamera görmezken kaldır
     if(!disEngel&&c.v<.35){
       c.durT+=d;
-      if(c.durT>6.5&&(camD>40||!gorunur(x,c.gy+1,z))){
+      if(c.durT>6.5&&(camD>40||!gorunur(x,c.gy+1,z))&&tagKonuk(x,z)>60){
         TR.silT.set(c.c+':'+c.k,T0+18);trSil(i);continue;
       }
     }else c.durT=0;
 
-    if((ch.tek&&c.s>ch.len-8)||plD>960||(gece&&!trGece(c.c,c.k)&&plD>250))trSil(i);
+    const oyD=tagUzak(x,z);
+    if((ch.tek&&c.s>ch.len-8)||oyD>960||(gece&&!trGece(c.c,c.k)&&oyD>250))trSil(i);
   }
 }

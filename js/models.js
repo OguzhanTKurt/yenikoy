@@ -20,7 +20,10 @@ function beast(k){
 function wheel(r,w,c=0x9aa0a4){const l=[];put(l,gCyl24,0,0,0,0x1b1b1d,0,0,Math.PI/2,r,w,r);put(l,gCyl24,0,0,0,c,0,0,Math.PI/2,r*.6,w*1.04,r*.6);for(let i=0;i<4;i++)bx(l,w*1.08,r*1.05,.05,0,0,0,0x55595c,i*Math.PI/4);const m=mesh(l),g=new THREE.Group();g.add(m);g.w=m;g.R=r;return g}
 const glassM=()=>new THREE.MeshLambertMaterial({color:0x9fc0cf,transparent:true,opacity:.34,side:THREE.DoubleSide});
 const TR_FAR=new THREE.MeshLambertMaterial({color:0xf4f0dd,emissive:0xffe9a8,emissiveIntensity:0});
-const TR_STOP=new THREE.MeshLambertMaterial({color:0xb3261e,emissive:0xff2818,emissiveIntensity:0});
+const TR_STOP=new THREE.MeshLambertMaterial({color:0xb3261e,emissive:0xff0d08,emissiveIntensity:0,toneMapped:false});
+const TR_FREN=new THREE.MeshLambertMaterial({color:0xc8261c,emissive:0xff3a2a,emissiveIntensity:1,toneMapped:false});// frene basan trafik aracının stopu
+const STOP_G=new THREE.Color(0xff0d08),STOP_F=new THREE.Color(0xff3a2a);// gece ve frende stop rengi
+const stopYak=(m,yan,fren,d)=>{m.emissiveIntensity=damp(m.emissiveIntensity,yan&&fren?1.15:yan&&U.night.value>.25?.24:0,18,d);m.emissive.copy(fren?STOP_F:STOP_G)};
 let TR_TAK=null;// sarı taksi tepe ışığı malzemesi
 function taksiMat(){if(TR_TAK)return TR_TAK;const c=document.createElement('canvas');c.width=128;c.height=48;const q=c.getContext('2d');q.fillStyle='#ffe252';q.fillRect(0,0,128,48);q.strokeStyle='#1b1c1f';q.lineWidth=4;q.strokeRect(2,2,124,44);q.fillStyle='#15161a';q.font='800 32px "Barlow Condensed",sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText('TAKSİ',64,26);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return TR_TAK=new THREE.MeshLambertMaterial({map:t,emissiveMap:t,emissive:0xffe066,emissiveIntensity:0})}
 function vehicle(k,r=0){
@@ -28,7 +31,7 @@ function vehicle(k,r=0){
   const g=new THREE.Group(),l=[],fl=[],sl=[];g.wh=[];g.shM=[];g.kind=k;
   const w=(x,z,r,t,f,c)=>{const q=wheel(r,t,c);q.position.set(x,r,z);q.front=f;g.wh.push(q);g.shM.push(q.w);g.add(q)};
   const ekM=a=>{const m=mesh(a);g.shM.push(m);g.add(m);return m};
-  const lamba=()=>{if(fl.length)g.add(new THREE.Mesh(merge(fl),TR_FAR));if(sl.length)g.add(new THREE.Mesh(merge(sl),TR_STOP))};
+  const lamba=()=>{if(fl.length)g.add(new THREE.Mesh(merge(fl),TR_FAR));if(sl.length)g.add(g.stm=new THREE.Mesh(merge(sl),TR_STOP))};
   if(k=='araba'||k=='taksi'||k=='sari'){const c=k=='sari'?0xe6b41c:k=='taksi'?[0x7b1f24,0x2f4a6b,0xb8bcc0,0x44604a,0xd8d4c8][r%5]:0xeceae3;
     bx(l,1.62,.5,4.0,0,.66,0,c);bx(l,1.58,.16,1.2,0,.94,-1.32,c,.05);bx(l,1.58,.18,.85,0,.95,1.52,c);bx(l,1.32,.07,1.5,0,1.41,.15,c);
     for(const s of[-1,1]){bx(l,.06,.52,.07,s*.70,1.2,-.72,c,.55);bx(l,.06,.46,.08,s*.70,1.2,.12,c);bx(l,.06,.5,.1,s*.70,1.2,1.0,c,-.45);bx(l,.03,.05,3.9,s*.82,.66,0,0x26272a);bx(l,.18,.1,.09,s*.92,1.03,-.62,0x26272a);bx(fl,.34,.17,.05,s*.58,.77,-2.0,0xf4f0dd);bx(sl,.34,.17,.05,s*.58,.77,2.0,0xb3261e);bx(l,.03,.03,.14,s*.83,.83,-.1,0xb9bdc0);bx(l,.03,.03,.14,s*.83,.83,.75,0xb9bdc0);bx(l,.46,.46,.11,s*.36,.98,.36,0x5d5148,-.22);bx(l,.24,.14,.08,s*.36,1.24,.42,0x5d5148,-.22);if(k=='sari')for(let i=0;i<7;i++)bx(l,.015,.08,.22,s*.82,.75,-1.2+i*.4,i%2?0x18191c:0xf2f2ec)}
@@ -50,7 +53,7 @@ function vehicle(k,r=0){
   else if(k=='bisiklet')return yolBisikleti(g);
   return g;
 }
-function trailer(){const g=new THREE.Group(),l=[];bx(l,1.9,.1,3.2,0,.85,2.4,0x6e5a40);for(const s of[-1,1])bx(l,.06,.45,3.2,s*.95,1.1,2.4,0x2c6a57);for(const z of[.8,4])bx(l,1.9,.45,.06,0,1.1,z,0x2c6a57);bx(l,.08,.08,1.2,0,.6,.3,0x3a3b3d);g.add(mesh(l));{const q=[];for(const s of[-1,1]){for(let i=0;i<3;i++)bx(q,.115,.035,3.0,s*(.60+i*.125),1.235,2.42,[0x9a7a4e,0x8a6b43,0x937349][i]);for(const z of[1.0,2.42,3.84])bx(q,.34,.32,.05,s*.72,1.06,z,0x6e5535);for(const z of[.86,1.9,2.94,3.98])bx(q,.045,.95,.045,s*.95,1.60,z,0x2c6a57);for(const y of[1.55,1.80,2.05])bx(q,.03,.09,3.16,s*.95,y,2.42,0x8a6b43);bx(q,.30,.02,2.9,s*.72,1.262,2.42,s>0?0x8f2f2a:0x2f4f7a)}for(const y of[1.55,1.80,2.05])bx(q,1.86,.09,.03,0,y,.84,0x8a6b43);g.sira=mesh(q);g.add(g.sira)}g.wh=[];for(const s of[-1,1]){const w=wheel(.42,.22);w.position.set(s*1.0,.42,2.8);g.add(w);g.wh.push(w)}return g}
+function trailer(){const g=new THREE.Group(),l=[];bx(l,1.9,.1,3.2,0,.85,2.4,0x6e5a40);for(const s of[-1,1])bx(l,.06,.45,3.2,s*.95,1.1,2.4,0x2c6a57);for(const z of[.8,4])bx(l,1.9,.45,.06,0,1.1,z,0x2c6a57);bx(l,.08,.08,1.2,0,.6,.3,0x3a3b3d);g.add(mesh(l));{const q=[];for(const s of[-1,1])bx(q,.20,.10,.04,s*.78,.94,4.05,0xb3261e);g.add(new THREE.Mesh(merge(q),TR_STOP))}{const q=[];for(const s of[-1,1]){for(let i=0;i<3;i++)bx(q,.115,.035,3.0,s*(.60+i*.125),1.235,2.42,[0x9a7a4e,0x8a6b43,0x937349][i]);for(const z of[1.0,2.42,3.84])bx(q,.34,.32,.05,s*.72,1.06,z,0x6e5535);for(const z of[.86,1.9,2.94,3.98])bx(q,.045,.95,.045,s*.95,1.60,z,0x2c6a57);for(const y of[1.55,1.80,2.05])bx(q,.03,.09,3.16,s*.95,y,2.42,0x8a6b43);bx(q,.30,.02,2.9,s*.72,1.262,2.42,s>0?0x8f2f2a:0x2f4f7a)}for(const y of[1.55,1.80,2.05])bx(q,1.86,.09,.03,0,y,.84,0x8a6b43);g.sira=mesh(q);g.add(g.sira)}g.wh=[];for(const s of[-1,1]){const w=wheel(.42,.22);w.position.set(s*1.0,.42,2.8);g.add(w);g.wh.push(w)}return g}
 function bale(){const l=[];put(l,gCyl24,0,.6,0,0xd1ac5c,0,0,Math.PI/2,.6,1.15,.6);for(const x of[-.4,-.15,.15,.4])put(l,gCyl24,x,.6,0,0xb8924a,0,0,Math.PI/2,.61,.03,.61);return mesh(l)}
 
 /* ================= FOTOĞRAFTAKİ EV ================= */

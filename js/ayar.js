@@ -9,7 +9,7 @@ function pause(){
     {l:'Devam et',cls:'ana'},
     {l:ODA?'Odadan çık, ana menüye dön':'Ana menüye dön',keep:1,f:anaMenu},
     {g:'Ulaşım'},
-    {l:(KOY?'Evin önüne dön':'Yolun başına dön')+(surdugum()?', '+(surdugum().kind=='araba'?'arabayla':surdugum().name.toLocaleLowerCase('tr')+' ile'):''),f:eveDon},
+    ...(ODA&&HK.on?[]:[{l:(KOY?'Evin önüne dön':'Yolun başına dön')+(surdugum()?', '+(surdugum().kind=='araba'?'arabayla':surdugum().name.toLocaleLowerCase('tr')+' ile'):''),f:eveDon}]),// hikâyeli odada ışınlanma yok
     ...(pl.car!=cars[0]?[{l:'Arabamı yanıma çağır',f:arabaCagir}]:[]),
     ...(ODA?[{g:(HK.on?'Hikâyeli oda ':'Oda ')+ODA},...onMenu()]:[]),
     {g:'Zaman'+(ODA?' (odadaki herkes için)':'')},

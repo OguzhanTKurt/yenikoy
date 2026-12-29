@@ -29,7 +29,7 @@ const treyKapali=(x,y,z)=>{for(const T of TREY){const A=treyKutu(T),dx=x-A.x,dz=
 /* ---------- çekici ve dorse ---------- */
 const TIC={value:0},TO=5.58,DO=3.6;// çizim eksenindeki çekici ortası ve bağlantı pimi
 function tirArac(PL='58 SF 958'){
-  let K=[],SY=[],CM=[];const W=[],KIR=0xa3161a,KIR2=0x86121a,ALU=0xb3b9bd,GRI=0x4a4e52,KOYU=0x17181a;// K boya, SY mat plastik ve şasi, CM lamba ve cam, W saydam cam
+  let K=[],SY=[],CM=[];const SL=[];const W=[],KIR=0xa3161a,KIR2=0x86121a,ALU=0xb3b9bd,GRI=0x4a4e52,KOYU=0x17181a;// K boya, SY mat plastik ve şasi, CM lamba ve cam, W saydam cam
   const kes=(pts,delik)=>{const f=(s,P)=>P.forEach(([a,h],i)=>i?s.lineTo(-a,h):s.moveTo(-a,h)),s=new THREE.Shape();f(s,pts);for(const d of delik||[]){const p=new THREE.Path();f(p,d);s.holes.push(p)}return s};
   const ex=(L,pts,w,b,x,y,z,c,ry2=0,delik)=>{const g=new THREE.ExtrudeGeometry(kes(pts,delik),{depth:w-2*b,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:3,steps:1});g.translate(0,0,-(w-2*b)/2);g.rotateY(Math.PI/2);put(L,g,x,y,z,c,0,ry2)};// pts: [z, y] yan kesit
   /* çekici kabini: içi boş kabuk, camlardan sürücü görünür */
@@ -83,12 +83,12 @@ function tirArac(PL='58 SF 958'){
   for(const s of[-1,1]){for(let i=0;i<22;i++){const z=-5.0+i*.615;bx(SY,.012,.62,.05,s*1.288,1.52,z,0x8b8e8c);bx(SY,.03,.10,.075,s*1.292,1.27,z,0xc2c6c8);bx(SY,.02,.13,.03,s*1.290,1.15,z,0x55595c)}for(let i=0;i<9;i++)bx(CM,.012,.05,.75,s*1.265,1.20,-4.5+i*1.5,i%2?0xd8d8d2:0xc23a2a);
     // yan koruma, palet kutusu, ayak, stop lambası, paçalık
     for(const y of[.55,.86])bx(SY,.05,.13,4.0,s*1.17,y,.85,ALU);for(const z of[-1.0,.9,2.75])bx(SY,.05,.55,.06,s*1.15,.80,z,0x8d9397);bx(SY,.17,.62,.17,s*.92,.86,-2.35,0x3a3d40);
-    bx(SY,.52,.16,.06,s*.92,.92,8.27,0x202224);bx(CM,.24,.12,.03,s*1.03,.92,8.305,0xb3121a);bx(CM,.12,.12,.03,s*.83,.92,8.305,0xd8871c);bx(CM,.09,.12,.03,s*.71,.92,8.305,0xe6e6e2);bx(SY,.48,.50,.03,s*.98,.50,7.35,0x1d1e20);
+    bx(SY,.52,.16,.06,s*.92,.92,8.27,0x202224);bx(SL,.24,.12,.03,s*1.03,.92,8.305,0xb3121a);bx(CM,.12,.12,.03,s*.83,.92,8.305,0xd8871c);bx(CM,.09,.12,.03,s*.71,.92,8.305,0xe6e6e2);bx(SY,.48,.50,.03,s*.98,.50,7.35,0x1d1e20);
     for(let i=0;i<3;i++)for(let k=0;k<5;k++){const a=.6+k/4*1.95;bx(SY,.44,.035,.30,s*1.0,.50+Math.sin(a)*.58,3.95+i*1.32-Math.cos(a)*.58,0x26282a,-(Math.PI/2-a))}}
   bx(SY,2.1,.50,1.1,0,.72,-.35,0x2a2c2f);bx(SY,2.38,.12,.10,0,.52,8.20,0xe4e2da);for(let i=0;i<8;i++)bx(CM,.15,.122,.012,-1.05+i*.30,.52,8.257,0xb8231f);bx(SY,1.3,.07,.05,0,.72,8.2,0x2a2c2f);
   /* sahneye hazırla */
   const dm=[{specular:0x6a5a5c,shininess:55},{specular:0x26282a,shininess:18},{specular:0x4c565e,shininess:70}].map(o=>new THREE.MeshPhongMaterial({vertexColors:true,...o})),_i=dm[1].onBeforeCompile=s=>{s.uniforms.uIc=TIC;s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uIc;').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=(diffuseColor.rgb+.012)*uIc;')},ek=(g,geo,m,kay)=>{geo.translate(0,0,kay);const o=new THREE.Mesh(geo,m);o.castShadow=o.receiveShadow=true;g.add(o);return o};
-  const gd=new THREE.Group(),dg=new THREE.Group();gd.wh=[];dg.wh=[];cek.forEach((l,i)=>ek(gd,merge(l),dm[i],TO));[K,SY,CM].forEach((l,i)=>ek(dg,merge(l),dm[i],DO));
+  const gd=new THREE.Group(),dg=new THREE.Group();gd.wh=[];dg.wh=[];cek.forEach((l,i)=>ek(gd,merge(l),dm[i],TO));[K,SY,CM].forEach((l,i)=>ek(dg,merge(l),dm[i],DO));ek(dg,merge(SL),gd.sm=TR_STOP.clone(),DO);
   ek(dg,br[0],new THREE.MeshPhongMaterial({vertexColors:true,specular:0x1c1c1a,shininess:12,side:THREE.DoubleSide}),DO).castShadow=false;
   gd.cam_=ek(gd,merge(W),new THREE.MeshPhongMaterial({color:0x33414c,transparent:true,opacity:.34,side:THREE.DoubleSide,specular:0xaab8c4,shininess:90,depthWrite:false}),TO);gd.cam_.castShadow=false;
   {const l=[];for(const s of[-1,1]){bx(l,.12,.62,.12,s*.92,.45,-2.35,0x55595d);bx(l,.30,.05,.30,s*.92,.13,-2.35,0x3a3d40)}gd.ayak=ek(dg,merge(l),dm[1],DO)}

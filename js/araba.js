@@ -1,6 +1,6 @@
 // Özgün otomobiller. Kaporta, üstten görünen dış hat ve yükseklik eğrilerinden örülür; ön -Z yönünde.
 'use strict';
-const RENK=[['Lacivert',0x222c58],['Kırmızı',0x9c1a1c],['Beyaz',0xe9e8e2],['Siyah',0x15161a],['Gümüş',0x9aa0a6],['Yeşil',0x1f4a34],['Sarı',0xd9a417],['Turuncu',0xc2541a],['Mavi',0x2468a8],['Bordo',0x4d1220]];
+const RENK=[['Lacivert',0x222c58],['Kırmızı',0x9c1a1c],['Beyaz',0xe9e8e2],['Siyah',0x15161a],['Gümüş',0x9aa0a6],['Yeşil',0x1f4a34],['Sarı',0xd9a417],['Turuncu',0xc2541a],['Mavi',0x2468a8],['Bordo',0x4d1220],['Gri',0x5a5f64]];
 // arka hat, ön hat, cam ve tavan yolları: 0 ön orta, 3-4 ön direk, 5 orta direk, 7-8 arka köşe, 11 arka orta
 const ONB=[[0,-.88],[.35,-.865],[.58,-.81],[.705,-.70],[.742,-.52],[.748,.22]],ONR=[[0,-.13],[.33,-.12],[.525,-.09],[.622,-.02],[.648,.10],[.655,.27]];
 const ARB=[
@@ -57,9 +57,9 @@ function yanAyna(B,D,[x,y,z],NV){
     const l=[],x0=.760,w=x-x0;kabuk(l,[[-.030,-.012,.044,.022,.8],[.02,-.010,.040,.018,.8],[w*.55,-.002,.032,.015,.8],[w*.85,.018,.030,.014,.8]],KR,12,16);for(const o of l){o.applyMatrix4(new THREE.Matrix4().makeRotationY(s*Math.PI/2));o.translate(s*x0,y-.072,z-.012);D.push(o)}}
 }
 function modelOto(O,tip,renk){
-  const gd=new THREE.Group(),g=new THREE.Group(),B=[],D=[],W=[],F=[],I=[],M=MODEL[O.model],oy=O.otur||0,icK=O.ic||[0,0];gd.add(g);gd.wh=[];gd.kind='araba';
+  const gd=new THREE.Group(),g=new THREE.Group(),B=[],D=[],W=[],F=[],I=[],S=[],M=MODEL[O.model],oy=O.otur||0,icK=O.ic||[0,0];gd.add(g);gd.wh=[];gd.kind='araba';
   const LF=O.yuk||0,NV=(RENK[renk??O.rk]||RENK[0])[1];g.position.y=LF;
-  const RK={boya:NV,boya2:O.tav?0x1a1b1f:NV,boya3:NV,plastik:0x232529,doseme:0x8b887f,siyah:0x141518,gumus:0xb9bec3,cam:0xffffff,far:O.farC||0xf3f1e2,stop:0x8e1713},YR={boya:B,boya2:B,boya3:B,cam:W,far:F,doseme:I};
+  const RK={boya:NV,boya2:O.tav?0x1a1b1f:NV,boya3:NV,plastik:0x232529,doseme:0x8b887f,siyah:0x141518,gumus:0xb9bec3,cam:0xffffff,far:O.farC||0xf3f1e2,stop:0x8e1713},YR={boya:B,boya2:B,boya3:B,cam:W,far:F,doseme:I,stop:S};
   for(const k in M){const[P,N]=M[k],G=new THREE.BufferGeometry(),c=new Float32Array(P.length);cA.set(RK[k]);for(let i=0;i<c.length;i+=3){c[i]=cA.r;c[i+1]=cA.g;c[i+2]=cA.b}G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('color',new THREE.BufferAttribute(c,3));G.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(P.length/3*2),2));(YR[k]||D).push(LF?G.clone().translate(0,-LF,0):G)}
   if(O.ayna)yanAyna(B,D,O.ayna,NV);
   if(O.tapa)put(B,gCyl24,0,O.tapa[0],O.tapa[1],RK.boya,Math.PI/2+O.tapa[3],0,0,O.tapa[2],.02,O.tapa[2]);// amblem yerinin kapağı
@@ -67,10 +67,10 @@ function modelOto(O,tip,renk){
   const y=oy*.9,z=icK[1],ark=.86;bx(I,1.40,.05,2.5,0,.27,.30,0x2c2d31);for(const s of[-1,1])bx(I,.03,.62,2.0,s*.73,.62,.25,0x55565b);bx(D,1.30,.35,.05,0,.62,1.28,0x2a2b2f);bx(D,1.30,.03,.55,0,.80,1.52,0x2a2b2f);
     for(const s of[-1,1]){bx(I,.48,.15,.48,s*.36,.42+y,.12+z*.8,0x4d515b);bx(I,.46,.56,.12,s*.36,.74+y,.40+z*.8,0x4d515b,.24);bx(I,.24,.15,.07,s*.36,1.09+y,.49+z*.8,0x3f434c,.24)}bx(I,1.24,.15,.46,0,.44,ark,0x4d515b);bx(I,1.24,.50,.12,0,.70,ark+.24,0x4d515b,.20);
   kokpit(I,O,icK,O.uz??.10);
-  return arabaTopla({gd,g,O,tip,renk,B,D,W,F,I,oy,icK,JR:O.R||.285})}
+  return arabaTopla({gd,g,O,tip,renk,B,D,W,F,S,I,oy,icK,JR:O.R||.285})}
 function otomobil(tip=0,renk){
   const O=ARB[tip]||ARB[0];if(O.iki)return motosiklet(O,tip,renk);if(MODEL[O.model])return modelOto(O,tip,renk);const{ZN,ZB,ZW,TY,BB,RR,cam}=O,LF=O.yuk||0,GN=O.gen||1;
-  const gd=new THREE.Group(),g=new THREE.Group(),B=[],D=[],W=[],F=[],I=[];g.position.y=LF;gd.add(g);gd.wh=[];gd.kind='araba';// B: boya, D: mat parçalar, W: cam
+  const gd=new THREE.Group(),g=new THREE.Group(),B=[],D=[],W=[],F=[],I=[],S=[];g.position.y=LF;gd.add(g);gd.wh=[];gd.kind='araba';// B: boya, D: mat parçalar, W: cam
   const NV=(RENK[renk??O.rk]||RENK[0])[1],KR=0x1a1b1f,GR=0x33353b;
   const cv=a=>new THREE.CatmullRomCurve3(a.map(p=>new V3(p[0],0,p[1])),false,'centripetal');
   const hat=O.dik?[[0,0],[.36,.005],[.62,.02],[.755,.06],[.815,.15],[.838,.32],[.842,.6],[.845,1.4],[.845,2.2],[.842,-.75],[.838,-.40],[.825,-.18],[.77,-.055],[.64,-.015],[.4,-.004],[0,0]]:[[0,0],[.30,.01],[.52,.045],[.67,.12],[.765,.24],[.805,.41],[.815,.67],[.82,1.47],[.822,2.37],[.818,-.90],[.808,-.45],[.79,-.24],[.73,-.10],[.6,-.03],[.4,-.005],[0,0]];const out=cv(hat.map((p,i)=>[p[0]*GN,i<9?Math.min(ZN+p[1],ZB-1.5):ZB+p[1]]));out.arcLengthDivisions=600;const LT=out.getLength();
@@ -118,8 +118,8 @@ function otomobil(tip=0,renk){
   else{const f0=O.cj?.40:.36,t0_=O.cj?.72:.66,t1_=O.cj?.90:.93;yama(D,sF(f0*GN),sF(.70*GN),t0_,t1_,.010,0x9aa3ab,8);yama(F,sF((f0+.025)*GN),sF(.66*GN),t0_+.03,t1_-.03,.015,O.farC||0xf3f1e2,8);yama(D,sF(.70*GN)+.012,sz(ZN+.24),t0_,t1_,.010,0xd98a2b,6);
   yama(D,0,sF(.31),O.cj?.74:.70,O.cj?.84:.90,.006,KR,4);if(!O.cj)for(const t of[.75,.82])kalin(D,0,sF(.305),t,t+.022,.016,tip==2?0xb4b9be:0x4b4f57,4)}
   for(const[a,b]of[[.30,.46]])yama(D,0,sF(.42),.20,.32,.056,KR,4);
-  if(O.led){const h=O.led>1,b=sR((h?.42:.50)*GN);yama(D,sz(ZB-.34),b,h?.80:.70,h?.96:.97,.010,0x6e1512,10);yama(D,sz(ZB-.30),b-.02,h?.87:.90,h?.915:.94,.016,0xe23a30,10);yama(D,sR(.70*GN),b-.03,h?.815:.74,h?.85:.80,.015,0xe9e6de,4);yama(D,sz(ZB-.24),sR(.72*GN),h?.815:.74,h?.85:.80,.015,0xd98a2b,4);if(h){yama(D,b,LT,.85,.93,.009,KR,6);yama(D,b-.02,LT,.875,.905,.014,0xc9302a,6)}yama(D,0+sR(.52*GN),LT,.20,h?.42:.34,.058,KR,6)}
-  else for(const[t0,t1,c]of O.dek?[[.64,.72,0xe9e6de],[.72,.80,0xd98a2b],[.80,.95,0xa81f1b]]:[[.55,.70,0xe9e6de],[.70,.80,0xd98a2b],[.80,.985,0xa81f1b]])yama(D,sz(ZB-(O.dek?.14:.20)),sR((O.dek?.44:.585)*GN),t0,t1,.010,c,8);
+  if(O.led){const h=O.led>1,b=sR((h?.42:.50)*GN);yama(D,sz(ZB-.34),b,h?.80:.70,h?.96:.97,.010,0x6e1512,10);yama(S,sz(ZB-.30),b-.02,h?.87:.90,h?.915:.94,.016,0xe23a30,10);yama(D,sR(.70*GN),b-.03,h?.815:.74,h?.85:.80,.015,0xe9e6de,4);yama(D,sz(ZB-.24),sR(.72*GN),h?.815:.74,h?.85:.80,.015,0xd98a2b,4);if(h){yama(D,b,LT,.85,.93,.009,KR,6);yama(S,b-.02,LT,.875,.905,.014,0xc9302a,6)}yama(D,0+sR(.52*GN),LT,.20,h?.42:.34,.058,KR,6)}
+  else for(const[t0,t1,c]of O.dek?[[.64,.72,0xe9e6de],[.72,.80,0xd98a2b],[.80,.95,0xa81f1b]]:[[.55,.70,0xe9e6de],[.70,.80,0xd98a2b],[.80,.985,0xa81f1b]])yama(c==0xa81f1b?S:D,sz(ZB-(O.dek?.14:.20)),sR((O.dek?.44:.585)*GN),t0,t1,.010,c,8);
   // kapı araları, kollar, depo kapağı
   for(const z of O.kapi){const s=sz(z);yama(D,s-.005,s+.005,z>.85?.50:.14,1,.003,0x0c1022,1)}for(const z of O.kol){yama(D,sz(z)-.10,sz(z)+.04,.80,.86,.004,0x0c1022,2);kalin(D,sz(z)-.095,sz(z)+.03,.825,.852,.026,KR,3)}
   {const a=sR((O.dek?.60:.565)*GN);yama(D,a-.005,a+.005,.50,1,.003,0x0c1022,1)}kalin(D,sR(.30),LT,.825,.850,.024,KR,4);
@@ -137,10 +137,10 @@ function otomobil(tip=0,renk){
   if(O.led)bx(B,1.02,.022,.16,0,TY+.004,RR[11][1]+.05,O.tav?KR:NV,.10);// tavan ucu
   if(O.kanat){const y=top(ZB-.12)+.10,z=ZB-.13;bx(B,1.34,.022,.17,0,y,z,NV,.10);for(const s of[-1,1])bx(B,.03,.10,.11,s*.52,y-.055,z,NV)}
   if(!O.cj)cy(D,.0035,.42,-.40*Math.min(1,TY/1.4),TY+.195,RR[0][1]+.15,0x15161a,-.62);for(const[x,r]of[[-.40,-.10],[.16,-.10]])bx(D,.46,.010,.014,x+.12,tb+.047,Z0c+.018+Math.abs(x)*.05,0x101114,0,r*.4,.05);cy(D,O.cj?.034:.022,.16,.45,.245,ZB-.04,0x7d8085,Math.PI/2);if(O.cj)cy(D,.034,.16,-.45,.245,ZB-.04,0x7d8085,Math.PI/2);
-  return arabaTopla({gd,g,O,tip,renk,B,D,W,F,I,oy,icK,JR})
+  return arabaTopla({gd,g,O,tip,renk,B,D,W,F,S,I,oy,icK,JR})
 }
 // örülen ya da dosyadan gelen parçalardan araba: malzemeler, plaka, tekerlekler, oturma yerleri
-function arabaTopla({gd,g,O,tip,renk,B,D,W,F,I,oy,icK,JR}){
+function arabaTopla({gd,g,O,tip,renk,B,D,W,F,S,I,oy,icK,JR}){
   const{ZN,ZB,ZW}=O,LF=O.yuk||0,GN=O.gen||1;
   // boya hafif parlak
   const bm=new THREE.MeshPhongMaterial({vertexColors:true,side:THREE.DoubleSide,specular:0x4a5468,shininess:42}),bo=new THREE.Mesh(merge(B),bm);bm.onBeforeCompile=s=>{s.uniforms.uIc=IC;s.uniforms.uAs={value:O.astar||[.30,.29,.27]};s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uIc;uniform vec3 uAs;').replace('#include <color_fragment>','#include <color_fragment>\nif(!gl_FrontFacing)diffuseColor.rgb=uAs;').replace('#include <emissivemap_fragment>','if(!gl_FrontFacing)totalEmissiveRadiance+=diffuseColor.rgb*uIc;')};bm.customProgramCacheKey=()=>'arabaG';// içeriden bakınca açık renk döşeme
@@ -148,6 +148,7 @@ function arabaTopla({gd,g,O,tip,renk,B,D,W,F,I,oy,icK,JR}){
   const dm=new THREE.Mesh(merge(D),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));dm.castShadow=dm.receiveShadow=true;g.add(dm);
   const im=new THREE.Mesh(merge(I),icMat());im.receiveShadow=true;g.add(im);
   gd.fm=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:O.farC||0xf3f1e2,emissiveIntensity:0});g.add(new THREE.Mesh(merge(F),gd.fm));// far camı, geceleri sürülürken yanar
+  gd.sm=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0xff0d08,emissiveIntensity:0,toneMapped:false});g.add(new THREE.Mesh(merge(S),gd.sm));// stop camı: gece yanar, frende parlar
   const gm=new THREE.MeshPhongMaterial({color:0x3b4a55,transparent:true,opacity:.30,side:THREE.DoubleSide,specular:0xaab8c4,shininess:90,depthWrite:false});gd.cam_=new THREE.Mesh(merge(W),gm);g.add(gd.cam_);
   // direksiyon ayrı durur, ellerle döner; gösterge camı
   {const a=new THREE.Group(),l=[],q=DIREK;put(l,new THREE.TorusGeometry(q.r,.0155,10,36),0,0,0,0x1d1e22);kabuk(l,[[-.028,-.010,.035,.030,.8],[-.004,-.012,.062,.050,.8],[.012,-.012,.052,.042,.8]],0x2c2d32,8,20);for(const s of[-1,1])bx(l,.115,.030,.014,s*.108,.004,-.004,0x2c2d32,0,0,s*.06);bx(l,.034,.115,.014,0,-.105,-.004,0x2c2d32);for(const s of[-1,1])bx(l,.030,.012,.004,s*.088,.006,.005,0x8d9298);const m=new THREE.Mesh(merge(l),icMat());a.position.set(-.36,q.y+icK[0],q.z+icK[1]);a.rotation.x=q.t;a.add(m);g.add(a);gd.dir=m}
