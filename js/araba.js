@@ -35,7 +35,7 @@ function kokpit(l,O,[dy,dz],uz){// torpido cama kadar uzanır; uz: camı daha ö
 /* ---------- dosyadan gelen modeller (araclar/model_yap.py ile hazırlanır) ---------- */
 const MODEL={};
 async function modelYukle(){const coz=(s,T)=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)};
-  await Promise.all(ARB.filter(o=>o.model).map(async o=>{try{const r=await fetch(`modeller/${o.model}.json?v=1`);if(!r.ok)throw Error(r.status);const j=await r.json(),m={};for(const k in j.parca){const q=j.parca[k],v=coz(q.v,Int16Array),n=coz(q.n,Int8Array),ix=q.k>65535?coz(q.i,Uint32Array):coz(q.i,Uint16Array),P=new Float32Array(ix.length*3),N=new Float32Array(ix.length*3);
+  await Promise.all(ARB.filter(o=>o.model).map(async o=>{try{const r=await fetch(`modeller/${o.model}.json?v=2`);if(!r.ok)throw Error(r.status);const j=await r.json(),m={};for(const k in j.parca){const q=j.parca[k],v=coz(q.v,Int16Array),n=coz(q.n,Int8Array),ix=q.k>65535?coz(q.i,Uint32Array):coz(q.i,Uint16Array),P=new Float32Array(ix.length*3),N=new Float32Array(ix.length*3);
     for(let i=0;i<ix.length;i++)for(let a=0;a<3;a++){P[i*3+a]=v[ix[i]*3+a]*j.olcek;N[i*3+a]=n[ix[i]*3+a]/127}m[k]=[P,N]}MODEL[o.model]=m}catch(e){console.error('Model yüklenemedi: '+o.model,e)}}))}// yüklenemezse araba örülerek çizilir
 // yan ayna: boyalı kapak, siyah alt gövde, sinyal şeridi, içe dönük cam ve kapıdan çıkan ayak. y: camın ortası
 function yanAyna(B,D,[x,y,z],NV){

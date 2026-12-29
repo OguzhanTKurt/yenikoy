@@ -10,6 +10,7 @@
 --yaricap      tekerlek yarıçapı, metre
 --at           atılacak parçalar: malzeme:y0,y1:z0,z1 ya da malzeme:y0,y1:z0,z1:x0,x1 (amblem gibi). Aynı malzemenin
                belli parçası için malzeme#sıra# yazılır (black#9#: gövdenin 9. parçası). malzeme tek başına: hepsi
+               malzeme:y0,y1:z0,z1:x0,x1:ic yalnız yüzü arabanın içine, aşağı bakanlar (direğin içine taşan kaplama gibi)
 --yon          modelin ön tarafı başka yöne bakıyorsa: -x, x ya da -z. Öteki sayılar çevrilmiş modele göredir.
 --yan          modelin orta çizgisi sıfırda değilse çevrilmiş modeldeki x değeri
 --tur          bir parçanın türünü değiştirir: far=malzeme:y0,y1:z0,z1 (far camı cam sayılmasın diye)
@@ -62,8 +63,10 @@ def tur(ad):
 
 def icinde(k, ad, v, ix):  # malzeme:y0,y1:z0,z1 kutusunun içinde kalan üçgenler
     m, *K = k.split(':'); c = v[ix]; ok = np.full(len(ix), m in ad)
-    for e, q in zip((1, 2, 0), K):
+    for e, q in zip((1, 2, 0), K[:3]):
         a0, a1 = map(float, q.split(',')); ok &= ((c[..., e] > a0) & (c[..., e] < a1)).all(1)
+    if K[3:] == ['ic']:
+        f = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); ok &= (f[:, 0] * c[:, :, 0].mean(1) < 0) & (f[:, 1] < 0)
     return ok
 
 
