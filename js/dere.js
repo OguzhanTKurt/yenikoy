@@ -448,7 +448,7 @@ function dereKiyi(){
         const sag=h1>.5?1:-1,kiyi=h2>.38;
         const dist=kiyi?lerp(r.toe-.15,r.yari-.05,h3):r.toe*h3;
         const x=cx+nx*sag*dist,z=cz+nz*sag*dist;
-        if(roadAt(x,z)||insideB(x,z,1e4)||kopYakin(x,z))continue;
+        if(roadAt(x,z)||insideB(x,z)||kopYakin(x,z))continue;
         const y=taban(r,i,dist,sag>0),sc=(.18+h2*.26)*ol;
         tasY.ekle(x,y+sc*.12,z,h3*TAU,[sc*(.85+h1*.4),sc*(.75+h3*.5),sc*(.8+h2*.45)],TCOL[Math.floor(h1*9)%3]);
       }
@@ -458,7 +458,7 @@ function dereKiyi(){
         if(obek<.42||hash(i*19.3+sag*5,ri*13.7)<.52)continue;
         const h1=hash(i*7.1+sag*3,ri*5.3),h2=hash(i*11.7+sag*9,ri*17.1);
         const dist=lerp(r.toe,r.yari+.15,h1),x=cx+nx*sag*dist,z=cz+nz*sag*dist;
-        if(roadAt(x,z)||insideB(x,z,1e4)||kopYakin(x,z))continue;
+        if(roadAt(x,z)||insideB(x,z)||kopYakin(x,z))continue;
         const y=taban(r,i,Math.min(dist,r.yari),sag>0),boy=lerp(1.2,1.9,h2),gen=.75+h1*.55;
         sazY.ekle(x,y-.06,z,h1*TAU,[gen,boy,gen],SCOL[Math.floor(h2*9)%3]);
       }
