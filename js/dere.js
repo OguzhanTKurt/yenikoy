@@ -569,7 +569,7 @@ function dereKiyi(){
         const sag=tOb>.58?(hash(Math.floor(i/3)*7.3,ri*4.1)>.5?1:-1):(h1>.5?1:-1);
         const kiyi=h2>.32,dist=kiyi?clamp(r.yari+(h3-.35)*.6,0,r.delYari-.1):r.yari*.9*h3;
         const along=(h1-.5)*2.1,x=cx+nx*sag*dist+tx*along,z=cz+nz*sag*dist+tz*along;
-        if(roadAt(x,z)||insideB(x,z,1e4)||kopYakin(x,z))continue;
+        if(roadAt(x,z)||insideB(x,z)||kopYakin(x,z))continue;
         const y=taban(r,i,dist,sag>0),rad=lerp(.04,.225,Math.pow(h2,1.5));
         tasY.ekle(x,y+rad*.14,z,h3*TAU,[rad*(.85+h1*.35),rad*(.8+h3*.4),rad*(.82+h2*.36)],TCOL[Math.floor(h1*15)%TCOL.length]);
       }
@@ -582,7 +582,7 @@ function dereKiyi(){
           const h1=hash(i*7.1+sag*3+q*11,ri*5.3),h2=hash(i*11.7+sag*9+q*13,ri*17.1);
           const dist=clamp(r.yari+(h1-.15)*.65,0,r.delYari-.05),along=(h2-.5)*2.0;
           const x=cx+nx*sag*dist+tx*along,z=cz+nz*sag*dist+tz*along;
-          if(roadAt(x,z)||insideB(x,z,1e4)||kopYakin(x,z))continue;
+          if(roadAt(x,z)||insideB(x,z)||kopYakin(x,z))continue;
           const y=taban(r,i,dist,sag>0),boy=lerp(1.2,1.9,h2),gen=.75+h1*.55;
           sazY.ekle(x,y-.06,z,h1*TAU,[gen,boy,gen],SCOL[Math.floor(h2*9)%3]);
         }
@@ -594,7 +594,7 @@ function dereKiyi(){
         const h1=hash(i*9.3+sag*5,ri*7.9),h2=hash(i*15.1+sag*11,ri*29.3);
         const dist=r.delYari+lerp(-.45,.25,h1),along=(h2-.5)*2.2;
         const x=cx+nx*sag*dist+tx*along,z=cz+nz*sag*dist+tz*along;
-        if(roadAt(x,z)||insideB(x,z,1e4)||kopYakin(x,z))continue;
+        if(roadAt(x,z)||insideB(x,z)||kopYakin(x,z))continue;
         const y=dist<r.delYari?taban(r,i,dist,sag>0):H(x,z),boy=lerp(.20,.50,h2),gen=lerp(.32,.68,h1);
         otY.ekle(x,y-.03,z,h1*TAU,[gen,boy,gen],OCOL[Math.floor(h2*9)%3]);
       }
