@@ -109,7 +109,7 @@ function durumAl(u,s,sun){if(typeof s!='object'||!s||!isFinite(s.t)||!isFinite(s
   const f=n-s.t;if(u.off===null||f<u.off)u.off=f;else u.off+=Math.min(2,(f-u.off)*.02);if(e)u.ara=lerp(u.ara,clamp(s.t-e.t,30,900),.15);u.gec=damp(u.gec??f-u.off,f-u.off,2,.1);s.alt=n;if(u.mo!==!!s.mo){u.mo=!!s.mo;modKoy(cars.find(c=>c.key=='A'+u.id),u.mo)}tagAl(u,s);u.yk=s.yk;u.buf.push(s);if(u.buf.length>24)u.buf.shift();u.son=n;
   if(Array.isArray(s.k_)&&!kopBenim()&&(ON.kop&&ON.p.has(ON.kop.id)?ON.kop.id==u.id:[...ON.p.values()].every(q=>q==u||q.j>u.j))){KB.ag=s.k_;KB.at=n}
   if(s.p)for(const[k,x,z,r,ts,ty]of s.p){const c=cars.find(c=>c.key==k);if(!c||c.uz||c==pl.car&&!pl.yolcu||!(ts>(c.ts||0)+.002)||!isFinite(x+z+r))continue;c.ts=ts;if(Math.hypot(c.x-x,c.z-z)>.03||Math.abs(wrap(c.yaw-r))>.02){[c.x,c.z,c.yaw]=[x,z,r];c.v=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=isFinite(ty)?ty:r;place(c,0)}}}
-const KOLT=c=>{const r=c.rig,arka=Math.min(.86,(ARB[c.tip].dek||ARB[c.tip].ZB)-.62),f=c.rig.y-.5-(ARB[c.tip].otur||0);return[null,{x:.36,y:r.y,z:r.z,rec:r.rec,fx:.12,fy:r.fy,fz:r.z-.65},{x:.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46},{x:-.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46}]};
+const KOLT=c=>{const r=c.rig,arka=Math.min(.86,(ARB[c.tip].dek||ARB[c.tip].ZB)-.62),f=c.rig.y-.5-(ARB[c.tip].otur||0)+(ARB[c.tip].arkaY||0);return[null,{x:.36,y:r.y,z:r.z,rec:r.rec,fx:.12,fy:r.fy,fz:r.z-.65},{x:.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46},{x:-.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46}]};
 const MODL=new Set(['gez','hava','yuz','otur','halay']);
 function uzakTick(u,d){
   const b=u.buf,g=u.g,a=g.an,n=performance.now();if(!b.length){g.visible=false;u.et.visible=false;return}const s=b[b.length-1],gizli=s.m=='yok';

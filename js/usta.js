@@ -78,7 +78,7 @@ function motorSes(){snd.gaz()}
 const modNokta=(c,z,r=.14)=>{let y=0;c.g.children[0].traverse(o=>{if(!o.isMesh)return;const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++)if(Math.abs(p.getZ(i)-z)<r&&Math.abs(p.getX(i))<.45&&p.getY(i)>y)y=p.getY(i)});return y};
 function modKoy(c,ac){
   if(!c||c.kind!='araba'||!!c.mod==!!ac)return;const O=ARB[c.tip],M=O.mot;c.mod=!!ac;if(c.modG){c.g.remove(c.modG);c.modG.geometry.dispose();c.modG=null}
-  if(!ac){c.mot=M;c.vmax=O.hiz/3.6;return}const F=MODF(O);c.mot={...M,t:M.t*F.guc,or:M.or.map(v=>v/F.dis),tut:F.tut,kes:M.kes*1.04};c.vmax=MODH[c.tip][0]/3.6;if(O.iki){modMotor(c);return}
+  if(!ac){c.mot=M;c.vmax=O.hiz/3.6;return}const F=MODF(O);c.mot={...M,t:M.t*F.guc,or:M.or.map(v=>v/F.dis),tut:F.tut,kes:M.kes*1.04};c.vmax=MODH[c.tip][0]/3.6;if(O.iki){modMotor(c);return}if(O.gizli)return;// steyşın: dışarıdan hiç belli olmaz
   // arka kanat, kaput hava girişi, çift egzoz
   const l=[],R=(RENK[c.renk]||RENK[0])[1],LF=O.yuk||0,K=0x17181b,G=O.gen||1;
   if(O.dek){const z=O.ZB-.20,y=modNokta(c,z)||.95;bx(l,1.42*G,.035,.30,0,y+.24,z+.05,R,-.10);for(const s of[-1,1]){bx(l,.04,.24,.16,s*.52,y+.12,z+.04,K);bx(l,.03,.15,.34,s*.71*G,y+.25,z+.05,K)}}
