@@ -68,4 +68,4 @@ Kendi dalında çalış, bitince pull request aç. `main` dalı siteye konan sü
 
 ## Kaynaklar
 
-Yollar ve yapılar © OpenStreetMap katkıcıları (ODbL). Yükseklik: Terrain Tiles (SRTM). İnsan modelleri: MakeHuman (CC0). Hatchback modeli: bir arkadaşımızın çizimi, izniyle. Üç boyut: three.js (MIT).
+Yollar ve yapılar © OpenStreetMap katkıcıları (ODbL). Yükseklik: Terrain Tiles (SRTM). İnsan modelleri: MakeHuman (CC0). Hatchback ve Hibrit modelleri: arkadaşlarımızın çizimi, izinleriyle. Üç boyut: three.js (MIT).
