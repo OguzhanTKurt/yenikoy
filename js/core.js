@@ -71,12 +71,12 @@ function snowTop(m,amt=1){// üst yüzlere kar
 function terrainMat(far){
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uSnow:U.snow,uNoi:U.noi,uFb:U.fb});
+    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO})});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNn=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil;uniform float uSnow;'+NOISE)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil;uniform float uSnow;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+NOISE)
     .replace('#include <color_fragment>',`
     {
-      vec2 p=vP.xz;float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
+      vec2 p=vP.xz;${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
       float big=fb(p*.0016),mid=fb(p*.012),fine=.5,gr=.5;if(dist<400.)fine=mix(vn(p*.9)*.6+vn(p*3.7)*.4,.5,smoothstep(60.,400.,dist));if(dist<45.)gr=mix(vn(p*11.)*.6+vn(p*27.)*.4,.5,smoothstep(8.,45.,dist));fine=clamp(fine*.72+gr*.6-.16,0.,1.);
       vec3 dry=mix(S(.71,.62,.40),S(.62,.56,.34),mid),grn=mix(S(.42,.47,.22),S(.34,.43,.19),mid);
       float g=smoothstep(.50,.80,big+(vP.y-1050.)*.00030+mid*.25-.08);
@@ -243,7 +243,7 @@ function gobek(g){// orta ada: bordür, hafif bombeli çim, çalılar ve ortada 
 function roadAt(x,z){const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||s[5]<best[5]))best=s}return best}
 function groundT(x,z){// yol, kenarındaki eğimli banket ve göbekler
   for(const g of GOB){const d=Math.hypot(x-g.x,z-g.z);if(d<g.ic+.05)return H(x,z)+RO[1]+lerp(.42,.2,d/g.ic)}
-  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=0;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}return H(x,z)+(y||aprH(x,z))}
+  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=0;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}if(y)return H(x,z)+y;const a=aprH(x,z);if(a)return H(x,z)+a;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
 
 function waterMat(river){
   return new THREE.ShaderMaterial({uniforms:{t:U.t,sunD:U.sunD,sunC:U.sunC,skyC:U.skyC,horC:U.horC,fogD:U.fogD,snow:U.snow,uNoi:U.noi,uFb:U.fb},transparent:true,polygonOffset:river,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.DoubleSide,
@@ -264,10 +264,9 @@ function makeWater(fw){
   const mat=waterMat(false),p=[],ix=[];
   const D=new Uint8Array(NX*NZ);for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;i++){let m=0;for(let b=-1;b<=2&&!m;b++)for(let a=-1;a<=2&&!m;a++){const I=i+a,J=j+b;if(I>=0&&J>=0&&I<NX&&J<NZ)m=lakeM[J*NX+I]}const x=X0+i*ST;if(m&&!(KOY&&x>3600&&x<4560&&Z0+j*ST<-7545-(x-4030)*.2))D[j*NX+i]=m}
   for(let j=0;j<NZ-1;j++)for(let i=0;i<NX-1;){const m=D[j*NX+i];if(!m){i++;continue}let e=i;while(e<NX-1&&D[j*NX+e]==m&&e-i<48)e++;const L=W.L[m-1],x=X0+i*ST,x2=X0+e*ST,z=Z0+j*ST,s=p.length/3;p.push(x,L,z,x2,L,z,x,L,z+ST,x2,L,z+ST);ix.push(s,s+2,s+1,s+1,s+2,s+3);i=e}
-  for(const r of W.wat){const a=pts(r,1);for(let i=1;i<a.length;i++){const L=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);for(let k=0;k<=L;k+=2)for(let e=-r[0]/2;e<=r[0]/2;e+=2)wGrid.set(Math.floor((lerp(a[i-1][0],a[i][0],k/L)+e)/2)*10000+Math.floor((lerp(a[i-1][1],a[i][1],k/L)+e*.6)/2),1)}}
   const s=p.length/3;p.push(...fw[0]);for(const k of fw[1])ix.push(k+s);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.length/3*2),2));g.setIndex(ix);const m=new THREE.Mesh(g,mat);m.frustumCulled=false;scene.add(m);
-  ribbons(W.wat.map(r=>({c:9,w:r[0],p:pts(r,1)})),7,()=>.05,waterMat(true),2000,2.2,0,9000);
+  if(W.wat&&W.wat.length)ribbons(W.wat.map(r=>{const a=pts(r,1);if(a.length>1&&H(a[0][0],a[0][1])<H(a[a.length-1][0],a[a.length-1][1]))a.reverse();return{c:9,w:r[0],p:a}}),7,()=>.05,dereSuMat(false),2000,2.2,0,9000);
 }
 
 /* ---------- gökyüzü ---------- */
