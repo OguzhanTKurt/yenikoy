@@ -553,65 +553,52 @@ const snd={
     }
   },
 
-  // Ahşap kapı: net metal mandal -> duyulur ahşap menteşe gıcırtısı -> ahşap kasa kapanma + kilit tıkı
+  // Ahşap kapı: mandal şıkırtısı -> tok ahşap çarpma + oda yankısı -> kilit dili
   door(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
     if(!_sesIzni(now+1.0,1))return;
-    const p=.93+Math.random()*.14;
-    // Faz 1: Keskin metal kulp ve kilit dili tıklaması (0 ms ve 42 ms)
-    _darbe(SES.bufW,now,.001,.018,.38,2200*p,1850*p,4.5);
-    _darbe(SES.bufW,now,.001,.014,.30,4600*p,3900*p,5.5);
-    _ton(2350*p,2100*p,now,.001,.016,.12,'triangle');
-    _darbe(SES.bufW,now+.042,.001,.016,.28,2500*p,2100*p,5.0);
-    _ton(4500*p,4100*p,now+.042,.001,.012,.08,'sine');
-    // Faz 2: Duyulur doğal ahşap menteşe gıcırtısı (stick-slip, kurbağa değil)
-    const cg=AC.createGain(),cm=AC.createGain(),co=AC.createOscillator(),cf1=AC.createBiquadFilter(),cf2=AC.createBiquadFilter(),cl=AC.createOscillator(),clg=AC.createGain();
-    co.type='sawtooth';cm.gain.value=1;
-    const ct=now+.09,cd=.32+Math.random()*.12;
-    co.frequency.setValueAtTime(52*p,ct);
-    co.frequency.linearRampToValueAtTime(86*p,ct+cd*.48);
-    co.frequency.linearRampToValueAtTime(42*p,ct+cd);
-    cf1.type='bandpass';cf1.frequency.setValueAtTime(760*p,ct);cf1.frequency.linearRampToValueAtTime(1040*p,ct+cd*.5);cf1.frequency.linearRampToValueAtTime(680*p,ct+cd);cf1.Q.value=9;
-    cf2.type='bandpass';cf2.frequency.value=1480*p;cf2.Q.value=11;
-    _zarf(cg.gain,ct,.035,cd*.42,cd*.52,.24);
-    cl.frequency.value=26;clg.gain.value=.32;cl.connect(clg).connect(cm.gain);
-    co.connect(cf1).connect(cm);co.connect(cf2).connect(cm);cm.connect(cg).connect(mg);
-    co.start(ct);cl.start(ct);co.stop(ct+cd+.03);cl.stop(ct+cd+.03);_temiz(co,cg);
-    // Faz 3: İçi boş ahşap kasa kapanma darbesi + kilit oturması
-    const kt=now+.47+Math.random()*.07;
-    _ton(135*p,48*p,kt,.002,.058,.44,'triangle');
-    _darbe(SES.bufP,kt,.003,.085,.52,340*p,210*p,1.8);
-    _darbe(SES.bufP,kt,.002,.042,.38,680*p,460*p,2.4);
-    _darbe(SES.bufW,kt+.022,.001,.016,.32,3100*p,2500*p,4.5);
-    _ton(2900*p,2700*p,kt+.022,.001,.014,.10,'sine');
+    const p=.93+Math.random()*.14,he=AC.createGain();he.gain.value=.62;he.connect(mg);
+    if(SES.oda){const og=AC.createGain();og.gain.value=.34;he.connect(og).connect(SES.oda)}
+    const tik=(s,v)=>{_darbe(SES.bufW,s,.001,.013,v,2800*p,2600*p,5,'bandpass',he);_darbe(SES.bufW,s,.001,.010,v*.75,5200*p,4900*p,6,'bandpass',he)};
+    tik(now,.42);tik(now+.055,.30);
+    // Tonlu gıcırtı kurbağa, hava sesi savurma gibi duyuluyor: ikisi de yok
+    // Çarpma: perdesi kaymayan gürültü gövdesi, tahta panel tınısı
+    const k=now+.24+Math.random()*.05;
+    _darbe(SES.bufB,k,.002,.15,1.0,300*p,190*p,.8,'lowpass',he);
+    _darbe(SES.bufP,k,.001,.085,.95,410*p,390*p,2.6,'bandpass',he);
+    _darbe(SES.bufP,k,.001,.050,.80,980*p,940*p,2.4,'bandpass',he);
+    _darbe(SES.bufW,k,.001,.018,.62,2300*p,1700*p,.8,'bandpass',he);
+    _ton(88*p,80*p,k,.002,.10,.34,'sine',he);
+    // Kasada ufak sekme ve kilit dili
+    _darbe(SES.bufP,k+.062,.001,.040,.26,520*p,480*p,1.5,'bandpass',he);
+    tik(k+.030,.34);
+    const sSon=_darbe(SES.bufW,k+.085,.001,.012,.16,3600*p,3300*p,5,'bandpass',he);_temiz(sSon,he);
   },
 
-  // Odun yarma: balta darbesi + keskin kuru lifli yarılma çatlaması + kütük rezonansı + düşen parçalar
+  // Odun yarma: balta güm + liflerin yarılma çatırtısı + iki parçanın yere düşüp takırdaması
   odun(t=0){
     if(!AC||!SES.bufW)return;const now=_at(t);
-    if(!_sesIzni(now+.68,1))return;
-    const p=.90+Math.random()*.20;
-    // 1: Balta kütüğe saplanma (tok ama çatlamayı örtmeyen)
-    _ton(170*p,55*p,now,.002,.044,.31,'triangle');
-    _darbe(SES.bufP,now,.002,.058,.43,260*p,130*p,1.2,'lowpass');
-    _darbe(SES.bufW,now,.001,.016,.33,2500*p,1700*p,1.4);
-    // 2: Keskin kuru odun lifi yarılma çatlaması ("ÇAAAT!")
-    const nc=4+(Math.random()*2|0);
+    if(!_sesIzni(now+.85,1))return;
+    const p=.90+Math.random()*.20,he=AC.createGain();he.gain.value=.66;he.connect(mg);
+    // 1: Baltanın kütüğe inişi (tok, geniş bantlı)
+    _darbe(SES.bufB,now,.001,.13,.95,340*p,170*p,.8,'lowpass',he);
+    _ton(118*p,74*p,now,.001,.085,.34,'sine',he);
+    _darbe(SES.bufP,now,.001,.060,.80,700*p,680*p,1.8,'bandpass',he);
+    _darbe(SES.bufW,now,.001,.024,.75,2500*p,1700*p,.7,'bandpass',he);
+    // 2: Yarılma: kesintisiz yırtılma gövdesi üstünde seyrelen çatırtılar
+    _darbe(SES.bufW,now+.014,.004,.17,.34,2600*p,2000*p,.6,'bandpass',he);
+    let c=.016;const nc=8+(Math.random()*4|0);
     for(let i=0;i<nc;i++){
-      const dt=.012+i*.014+Math.random()*.010;
-      const f=(1650+Math.random()*2600)*p;
-      _darbe(SES.bufW,now+dt,.001,.008+Math.random()*.012,.48*(1-i*.11),f,f*.65,1.8,'bandpass',mg,1);
+      const f=(1500+Math.random()*3600)*p;
+      _darbe(SES.bufW,now+c,.001,.007+Math.random()*.014,(.70+Math.random()*.60)*(1-i/nc*.6),f,f,1.6,'bandpass',he);
+      c+=.008+Math.random()*.022*(1+i*.18);
     }
-    // 3: Kütük gövde modal tınlaması (420, 780, 1250 Hz)
-    for(const[f,v]of[[420,.38],[780,.32],[1250,.24]])_darbe(SES.bufP,now+.018,.002,.055,v,f*p,f*.92*p,8);
-    // 4: Yarılan iki parçanın sağa sola düşüp takırdaması
-    const pan1=_pan(-.32),pan2=_pan(.35);pan1.connect(mg);pan2.connect(mg);
-    const d1=now+.16+Math.random()*.05,d2=now+.27+Math.random()*.07;
-    const s1=_darbe(SES.bufP,d1,.002,.045,.42,460*p,370*p,7,'bandpass',pan1);
-    _darbe(SES.bufP,d1,.002,.034,.32,940*p,800*p,8,'bandpass',pan1);
-    const s2=_darbe(SES.bufP,d2,.002,.042,.34,420*p,340*p,7,'bandpass',pan2);
-    _darbe(SES.bufP,d2,.002,.030,.24,880*p,740*p,8,'bandpass',pan2);
-    _temiz(s1,pan1);_temiz(s2,pan2);
+    // 3: Yarmalar yere düşer, seker (kuru tahta takırtısı)
+    for(const[dt,v,f,y]of[[.30,.30,430,-.35],[.37,.24,560,.38],[.45,.13,470,-.3],[.53,.10,610,.36]]){
+      const pan=_pan(y),b=now+dt+Math.random()*.03,q=f*p;pan.connect(he);
+      _darbe(SES.bufW,b,.001,.010,v*.8,2400*p,1900*p,.9,'bandpass',pan);// tonsuz: ton su kabarcığı gibi duyuluyor
+      const s1=_darbe(SES.bufP,b,.001,.038,v*1.5,q*1.3,q*1.3,2.2,'bandpass',pan);_temiz(s1,pan);if(dt>.5)_temiz(s1,he);
+    }
   },
 
   // Soba ateşi: pompalama yapmayan yumuşak alev + Poisson dağılımlı keskin kuru reçine çıtırtıları
