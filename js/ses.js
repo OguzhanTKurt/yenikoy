@@ -1075,19 +1075,20 @@ const snd={
     if(!AC||!SES.bufW)return;
     const T=AC.currentTime;
     if(!SES.rad){
+      if(!on)return;
       const s=AC.createBufferSource(),c=AC.createBufferSource();
       const hp=AC.createBiquadFilter(),lp=AC.createBiquadFilter(),pk=AC.createBiquadFilter();
       const cF=AC.createBiquadFilter(),cWs=AC.createWaveShaper(),cG=AC.createGain();
-      const lfo=AC.createOscillator(),lg=AC.createGain(),g=AC.createGain();
+      const lfo=AC.createOscillator(),lg=AC.createGain(),tr=AC.createGain(),g=AC.createGain();
       s.buffer=SES.bufW;s.loop=true;c.buffer=SES.bufC;c.loop=true;
       hp.type='highpass';hp.frequency.value=380;hp.Q.value=.8;
       lp.type='lowpass';lp.frequency.value=3400;lp.Q.value=1.1;
       pk.type='peaking';pk.frequency.value=1400;pk.Q.value=1.8;pk.gain.value=4;
       cF.type='bandpass';cF.frequency.value=2400;cF.Q.value=1.0;cWs.curve=SES.ws3;cG.gain.value=.55;
       g.gain.value=0;
-      lfo.frequency.value=6.8;lg.gain.value=.03;lfo.connect(lg).connect(g.gain);
+      lfo.frequency.value=6.8;lg.gain.value=.22;lfo.connect(lg).connect(tr.gain);// titreme düzeyden önce: düzey 0 olunca tam susar
       s.connect(hp);c.connect(cF).connect(cWs).connect(cG).connect(hp);
-      hp.connect(lp).connect(pk).connect(g).connect(mg);
+      hp.connect(lp).connect(pk).connect(tr).connect(g).connect(mg);
       s.start();c.start();lfo.start();
       SES.rad={g,hp,on:false};
     }
