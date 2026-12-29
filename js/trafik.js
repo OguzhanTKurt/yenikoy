@@ -278,7 +278,21 @@ function trNokta(ch,u,out,ken=0){// şeritteki dünya konumu; ken: dar yolda ken
   const hw=trHwAt(ch.hw,ch.a,s),off=trSerit(hw,ch.cl),lat=-Math.cos(th)*off;
   out.x=p0[0]-tz*lat;out.z=p0[1]+tx*lat;out.hw=hw;out.off=off;return out;
 }
+// göbeğe giriş ve çıkışta şerit çizgisi köşede kendi üstüne katlanıyordu; araç orada ters döner, bekleyene takılıp göbeği kilitlerdi.
+// Köşenin iki yanı yumuşak bir eğriyle bağlanır.
+function trYumusat(ch){
+  const Y=[];for(const gb of ch.gobs||[])for(const c of[0,1]){const j=c?gb.s1:gb.s0,w=Math.min(10,(gb.s1-gb.s0)/2-.5),a=j-(c?w:5),b=j+(c?5:w);if(w<2)continue;// halkaya katılma payı 10 m'yi bulur
+    const A={},B={};trHam(ch,a,A,0);trHam(ch,b,B,0);const k=Math.hypot(B.x-A.x,B.z-A.z)*.40;
+    Y.push({a,b,X:[A.x,A.x-Math.sin(A.h)*k,B.x+Math.sin(B.h)*k,B.x],Z:[A.z,A.z-Math.cos(A.h)*k,B.z+Math.cos(B.h)*k,B.z]})}
+  return ch.yum=Y}
 function trYer(ch,u,out,ken=0){
+  trHam(ch,u,out,ken);const Y=ch.yum||trYumusat(ch);
+  for(let i=0;i<Y.length;i++){const y=Y[i];if(u<=y.a||u>=y.b)continue;
+    const t=(u-y.a)/(y.b-y.a),v=1-t,p=q=>v*v*v*q[0]+3*v*v*t*q[1]+3*v*t*t*q[2]+t*t*t*q[3],e=q=>v*v*(q[1]-q[0])+2*v*t*(q[2]-q[1])+t*t*(q[3]-q[2]),kn=Math.min(ken,Math.max(0,out.hw-out.off-.22));
+    out.h=Math.atan2(-e(y.X),-e(y.Z));out.x=p(y.X)+Math.cos(out.h)*kn;out.z=p(y.Z)-Math.sin(out.h)*kn;break}
+  return out;
+}
+function trHam(ch,u,out,ken=0){
   trNokta(ch,u,out,ken);
   const L=trPer(ch);
   const ua=ch.tek?Math.max(0,u-.8):u-.8,ub=ch.tek?Math.min(L,u+.8):u+.8;
@@ -646,6 +660,8 @@ function traffic(d){
       if(!gor)continue;
       // halkanın içindekinin önceliği var
       if(o.gi>=0&&c.gi<0){const durD=c.hl+o.hl+2.4;vm=fwd<durD?0:Math.min(vm,baseV*clamp((fwd-durD)/(bak-durD),0,1));continue}
+      // girişte durup bekleyene halkadaki yol vermez, yoksa ikisi birbirini bekler; değecekse aşağıdaki gövde denetimi durdurur
+      if(c.gi>=0&&o.gGir&&o.gGir.gi==c.gi&&o.v<.8)continue;
       const ofwd=-dx*o.fx-dz*o.fz,olat=-dx*o.rx-dz*o.rz;
       const karsi=(ofwd>.5&&ofwd<17&&Math.abs(olat)<2.3)||(Math.abs(dot)<=.55&&c.v>.8&&(-dx+fx*Math.min(c.v*.65,7.5))*o.fx+(-dz+fz*Math.min(c.v*.65,7.5))*o.fz>.5&&Math.abs((-dx+fx*Math.min(c.v*.65,7.5))*o.rx+(-dz+fz*Math.min(c.v*.65,7.5))*o.rz)<2.3);
       const kucuk=c.c<o.c||(c.c==o.c&&c.k<o.k);
@@ -667,16 +683,17 @@ function traffic(d){
     /* --- 3) Son güvenlik: ilerleyince gövde kutusu (0,25 m pay) başka araçla kesişecekse ilerleme --- */
     trYer(ch,ns,TR.qn,yeniKen);
     const nx=TR.qn.x+c.ox,nz=TR.qn.z+c.oz,nh=TR.qn.h+c.or;
-    let carpar=false;
+    let carpar=false;const py=c.sikB>T0?.04:.25;// 3 sn sıkışan, gövdeler değmeden sıyrılıp geçer
     for(let j=0;j<traf.length;j++){
       const o=traf[j];if(o==c)continue;
       const R=c.hl+o.hl+1.4,dx=nx-o.x,dz=nz-o.z;if(dx*dx+dz*dz>R*R)continue;
-      const d1=trKutuKes(nx,nz,nh,c.hw+.25,c.hl+.25,o.x,o.z,o.h+o.or,o.hw,o.hl);
+      const d1=trKutuKes(nx,nz,nh,c.hw+py,c.hl+py,o.x,o.z,o.h+o.or,o.hw,o.hl);
       if(d1>0){
-        const d0=trKutuKes(c.x,c.z,c.h+c.or,c.hw+.25,c.hl+.25,o.x,o.z,o.h+o.or,o.hw,o.hl);
+        const d0=trKutuKes(c.x,c.z,c.h+c.or,c.hw+py,c.hl+py,o.x,o.z,o.h+o.or,o.hw,o.hl);
         if(d0<=0||d1>=d0-.002){carpar=true;break}
       }
     }
+    c.sik=carpar?(c.sik||0)+d:0;if(c.sik>3){c.sik=0;c.sikB=T0+5}
     if(carpar){
       nv=0;ns=c.s;
       trYer(ch,ns,TR.qn,yeniKen);
@@ -684,7 +701,7 @@ function traffic(d){
       if(kenOk)for(let j=0;j<traf.length;j++){
         const o=traf[j];if(o==c)continue;
         const R=c.hl+o.hl+1.4,dx=TR.qn.x+c.ox-o.x,dz=TR.qn.z+c.oz-o.z;if(dx*dx+dz*dz>R*R)continue;
-        if(trKutuKes(TR.qn.x+c.ox,TR.qn.z+c.oz,TR.qn.h+c.or,c.hw+.25,c.hl+.25,o.x,o.z,o.h+o.or,o.hw,o.hl)>0){kenOk=false;break}
+        if(trKutuKes(TR.qn.x+c.ox,TR.qn.z+c.oz,TR.qn.h+c.or,c.hw+py,c.hl+py,o.x,o.z,o.h+o.or,o.hw,o.hl)>0){kenOk=false;break}
       }
       if(kenOk)c.ken=yeniKen;else trYer(ch,ns,TR.qn,c.ken);
     }else c.ken=yeniKen;
