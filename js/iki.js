@@ -14,6 +14,13 @@ function kabuk(l,S,c,n=20,m=20){// kesitlerden örülen gövde; kesit: [z, orta 
   const s=S[0][0]<S[S.length-1][0]?1:-1;if(s<0){for(let i=0;i<I.length;i+=3)[I[i],I[i+1]]=[I[i+1],I[i]];g.setIndex(I);g.computeVertexNormals()}put(l,g,0,0,0,c)}
 function levha(l,p,x,k,c,ry=0,rz=0){// yandan çizilen panel: [z, y] noktaları, x yerinde k kalınlıkta
   const s=new THREE.Shape();p.forEach(([z,y],i)=>i?s.lineTo(-z,y):s.moveTo(-z,y));const g=new THREE.ExtrudeGeometry(s,{depth:k,bevelEnabled:true,bevelThickness:.004,bevelSize:.004,bevelSegments:2,steps:1});g.translate(0,0,-k/2);g.rotateY(Math.PI/2);const z=p.reduce((a,q)=>a+q[0],0)/p.length,y=p.reduce((a,q)=>a+q[1],0)/p.length;g.translate(0,-y,-z);put(l,g,x,y,z,c,0,ry,rz)}
+function aero(l,S,c,n=24,m=16){// yassı kesitli karbon boru; nokta: [x, y, z, yarım en, yarım derinlik], c: renk ya da boy oranından renk
+  const P=[],I=[],q=S.length-1,K=t=>{t*=q;const k=Math.min(q-1,Math.floor(t)),f=t-k,p=j=>S[clamp(j,0,q)];return S[0].map((_,a)=>{const p0=p(k-1)[a],p1=p(k)[a],p2=p(k+1)[a],p3=p(k+2)[a];return .5*(2*p1+(p2-p0)*f+(2*p0-5*p1+4*p2-p3)*f*f+(3*p1-p0-3*p2+p3)*f*f*f)})};
+  for(let i=-2;i<=n+2;i++){const t=clamp(i/n,0,1),u=i<-1||i>n+1?0:i<0||i>n?.72:1,k=K(t),A=K(Math.max(0,t-.01)),B=K(Math.min(1,t+.01)),T=new V3(B[0]-A[0],B[1]-A[1],B[2]-A[2]).normalize(),N=new V3().crossVectors(T,AX).normalize(),e=i<0?-k[4]*(i<-1?.5:.35):i>n?k[4]*(i>n+1?.5:.35):0;
+    for(let j=0;j<m;j++){const a=j/m*TAU,w=Math.cos(a)*k[3]*u,h=Math.sin(a)*k[4]*u;P.push(k[0]+w+T.x*e+N.x*h,k[1]+T.y*e+N.y*h,k[2]+T.z*e+N.z*h)}}
+  for(let i=0;i<n+4;i++)for(let j=0;j<m;j++){const a=i*m+j,b=i*m+(j+1)%m;I.push(a,b,a+m,b,b+m,a+m)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.setIndex(I);g.computeVertexNormals();
+  const o=put(l,g,0,0,0,typeof c=='function'?0:c);if(typeof c=='function'){const a=o.attributes.color;for(let i=0;i<a.count;i++){const q=C(c(clamp((Math.floor(i/6/m)-1.5)/n,0,1)));a.setXYZ(i,q.r,q.g,q.b)}}return o}
 const torna=(l,p,x,y,z,c,n=40)=>put(l,new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(a[0],a[1])),n),x,y,z,c,0,0,-Math.PI/2);// tekerlek kesiti: [yarıçap, x]
 const PARLAK=new THREE.MeshPhongMaterial({vertexColors:true,specular:0x5a5f66,shininess:60,side:THREE.DoubleSide}),pMesh=(l,m=PARLAK)=>{const o=new THREE.Mesh(merge(l),m);o.castShadow=o.receiveShadow=true;return o};
 /* ---------- gidon: eğik mille döner ---------- */
@@ -23,32 +30,40 @@ const elYer=(s0,s,st)=>new V3(s*s0.tut[0],s0.tut[1],s0.tut[2]).sub(s0.mil.p).app
 function tekTak(g,ust,l,R,z,on){const m=pMesh(l),h=new THREE.Group();h.add(m);h.w=m;h.R=R;h.onde=on;h.position.set(0,R,z);g.wh.push(h);ust.add(h);return h}
 /* ---------- modern yol bisikleti ---------- */
 function yolBisikleti(g){
-  const F=0xe8e9e6,F2=0xb5151d,K=0x141518,G=0x26282c,AL=0xb4babf,R=.339,ZA=.415,ZO=-.605,BB=[0,.28,-.02],l=[],on=[];g.wh=[];g.kind='bisiklet';
-  // kadro: kalın alt boru, ince arka maşalar, kadroya gömülü sele borusu
-  borucuk(l,[0,.275,-.035],[0,.775,-.425],.027,F,.025,1.45);borucuk(l,[0,.80,.115],[0,.868,-.378],.018,F,.021,1.25);borucuk(l,[0,.28,-.015],[0,.815,.135],.018,F,.016,1.7);borucuk(l,[0,.735,-.430],[0,.890,-.383],.027,F,.025,1.15);
-  sp(l,.036,.040,.046,...BB,F);put(l,gCyl24,0,.28,-.02,K,0,0,Math.PI/2,.024,.094,.024);
-  for(const s of[-1,1]){boru(l,[[s*.022,.272,.02],[s*.046,.290,.14],[s*.062,R+.004,ZA]],.0095,F);boru(l,[[s*.010,.665,.10],[s*.040,.56,.21],[s*.062,R+.012,ZA-.004]],.0075,F);cy(l,.013,.012,s*.066,R,ZA,K,0,0,Math.PI/2)}
-  borucuk(l,[0,.70,-.367],[0,.42,-.148],.0278,F2,.0278,1.46);borucuk(l,[0,.853,-.27],[0,.835,-.14],.0212,F2,.0205,1.26);// renk şeridi
-  borucuk(l,[0,.80,.131],[0,.952,.176],.0125,K,.0125,1.7);
-  // sele: kısa burun, ortası oluklu
-  for(const s of[-1,1])boru(l,[[s*.018,.968,.085],[s*.022,.958,.15],[s*.026,.966,.255]],.0035,AL,12,6);kabuk(l,[[.045,.980,.015,.010],[.10,.984,.021,.013],[.18,.988,.040,.014,.8],[.245,.994,.066,.015,.8],[.292,.998,.060,.012,.9]],K,18,16);bx(l,.010,.004,.14,0,1.001,.175,0x050506);
-  put(l,gCyl24,0,.935,.215,0x7d1016,-.3,0,0,.012,.034,.012);
+  const F=0xa8121b,F2=0xeceded,K=0x141518,G=0x26282c,AL=0xb4babf,R=.339,ZA=.415,ZO=-.605,l=[],on=[];g.wh=[];g.kind='bisiklet';
+  // kadro: rüzgâr kesen yassı borular, alçaktan bağlanan arka maşa, sele borusu tekerleğe yakın
+  aero(l,[[0,.742,-.429,.024,.030],[0,.80,-.411,.021,.032],[0,.888,-.384,.022,.028]],F,12,20);
+  aero(l,[[0,.785,-.412,.018,.034],[0,.705,-.362,.025,.042],[0,.47,-.180,.028,.044],[0,.288,-.030,.031,.040]],t=>t>.30&&t<.55||t>.575&&t<.60?F2:F,40,20);
+  aero(l,[[0,.850,-.392,.018,.032],[0,.846,-.25,.019,.024],[0,.822,-.03,.016,.019],[0,.803,.128,.013,.020]],F,24);
+  aero(l,[[0,.268,-.020,.026,.030],[0,.42,.028,.017,.030],[0,.62,.083,.014,.032],[0,.826,.138,.015,.025]],t=>t>.80&&t<.84?F2:F,30);
+  put(l,gCyl24,0,.28,-.02,K,0,0,Math.PI/2,.027,.082,.027);aero(l,[[0,.265,-.055,.030,.026],[0,.262,-.01,.032,.028],[0,.272,.045,.030,.018]],F,10);
+  for(const s of[-1,1]){aero(l,[[s*.022,.272,.012,.010,.018],[s*.040,.288,.13,.008,.016],[s*.060,.322,.33,.007,.011],[s*.062,R,ZA,.007,.012]],F,20,12);aero(l,[[s*.006,.655,.092,.007,.014],[s*.034,.590,.165,.006,.010],[s*.056,.44,.315,.005,.009],[s*.062,R,ZA-.002,.006,.011]],F,20,12);cy(l,.012,.010,s*.069,R,ZA,K,0,0,Math.PI/2)}
+  aero(l,[[0,.805,.132,.0115,.021],[0,.955,.176,.0105,.019]],K,8);put(l,gCyl24,0,.829,.139,K,.285,0,0,.017,.010,.027);
+  // sele: kısa burun, geniş arka, ortası oluklu
+  for(const s of[-1,1])boru(l,[[s*.016,.974,.075],[s*.022,.960,.15],[s*.030,.972,.265]],.0035,AL,12,6);bx(l,.052,.014,.040,0,.958,.177,K,.05);
+  kabuk(l,[[.030,.984,.015,.011],[.085,.989,.020,.017],[.155,.991,.035,.019,.9],[.225,.995,.069,.019,.85],[.288,1.002,.066,.013,.9]],0x1b1c1f,24,20);kabuk(l,[[.075,1.004,.004,.0035],[.15,1.0075,.009,.0042],[.265,1.0115,.007,.0030]],0x050506,10,10);
+  put(l,gCyl24,0,.915,.192,0x7d1016,-.3,0,0,.011,.032,.011);
   // matara ve kafesi
-  borucuk(l,[0,.405,-.080],[0,.560,-.202],.036,0xd9dcdc,.036);borucuk(l,[0,.560,-.202],[0,.592,-.227],.036,F2,.020);borucuk(l,[0,.592,-.227],[0,.606,-.238],.013,K);for(const t of[.25,.75])put(l,new THREE.TorusGeometry(.0385,.003,6,20),0,lerp(.405,.560,t),lerp(-.080,-.202,t),K,-.905+Math.PI/2);
-  // aktarma: aynakol, zincir, dişliler, arka vites
-  for(const y of[.093,-.093])boru(l,[[.046,.28+y,-.02],[.050,lerp(.28+y,R+(y>0?.036:-.036),.5),.20],[.052,R+(y>0?.036:-.036),ZA]],.0036,0x5c6166,4,5);for(let i=0;i<8;i++)put(l,gCyl24,.040+i*.0042,R,ZA,i%2?0x8d9398:0xa9afb3,0,0,Math.PI/2,.052-i*.0038,.002,.052-i*.0038);
-  borucuk(l,[.058,R-.02,ZA+.01],[.060,R-.075,ZA+.02],.011,K);borucuk(l,[.056,R-.075,ZA+.02],[.056,R-.145,ZA-.012],.007,G,.007,2);for(const[y,z]of[[-.085,.02],[-.145,-.012]])put(l,gCyl24,.052,R+y,ZA+z,G,0,0,Math.PI/2,.019,.006,.019);
+  {const u=t=>[0,lerp(.392,.625,t),lerp(-.068,-.251,t)],w=(t,r)=>[...u(t),r,r];aero(l,[w(0,.033),w(.05,.0365),w(.62,.0365),w(.72,.031),w(.80,.034),w(.86,.030)],t=>t<.70?0xe4e6e6:F,24,20);borucuk(l,u(.86),u(.95),.013,K,.010);
+    for(const t of[.12,.60])put(l,new THREE.TorusGeometry(.0385,.0032,6,24),...u(t),K,-.905+Math.PI/2);boru(l,[[0,.374,-.088],[0,.44,-.150],[0,.535,-.224]],.006,K,10,6)}
+  // aktarma: zincir dişlilerin çevresinden dolanır, arka vites iki makaralı
+  const yay=(c,r,a,b,x,n)=>[...Array(n+1)].map((_,i)=>{const t=lerp(a,b,i/n);return[x,c[0]+Math.cos(t)*r,c[1]+Math.sin(t)*r,.0032,.0042]}),J1=[R-.070,ZA+.020],J2=[R-.130,ZA-.010];
+  aero(l,[...yay([.28,-.02],.096,Math.PI,TAU,.047,14),...yay([R,ZA],.040,.05,2.3,.055,8),...yay(J1,.017,-.9,-2.3,.055,4),...yay(J2,.017,1.0,2.9,.055,5),[.050,.216,.18,.0032,.0042],[.047,.184,-.018,.0032,.0042]],t=>0x6a7075,150,8);
+  for(let i=0;i<11;i++){const r=.056-i*.0034;torna(l,[[r-.010,.036+i*.0030],[r,.0364+i*.0030],[r,.0376+i*.0030],[r-.010,.038+i*.0030]],0,R,ZA,i%2?0x8d9398:0xb1b6ba,28)}
+  borucuk(l,[.064,R-.004,ZA+.004],[.067,R-.030,ZA+.022],.010,K,.012,1.2);aero(l,[[.069,R-.028,ZA+.020,.010,.014],[.070,R-.050,ZA+.030,.012,.015],[.062,J1[0],J1[1],.009,.013]],0x202226,12,12);
+  for(const x of[.047,.063])aero(l,[[x,J1[0]+.004,J1[1]+.002,.0016,.013],[x,(J1[0]+J2[0])/2,(J1[1]+J2[1])/2-.002,.0016,.007],[x,J2[0]-.004,J2[1]-.002,.0016,.013]],x>.05?0x33363b:K,12,10);for(const J of[J1,J2])torna(l,[[.004,.050],[.0145,.052],[.0145,.058],[.004,.060]],0,...J,G,18);
+  aero(l,[[.030,.415,.030,.006,.012],[.052,.396,.012,.004,.020],[.054,.384,.020,.003,.014]],K,10,10);
   g.add(pMesh(l));
-  {const q=[];put(q,new THREE.TorusGeometry(.094,.0035,6,48),.046,0,0,0x2b2d31,0,Math.PI/2);put(q,new THREE.TorusGeometry(.070,.0030,6,40),.040,0,0,0x34373b,0,Math.PI/2);for(let i=0;i<4;i++){const a=i*Math.PI/2+.5;bx(q,.007,.098,.020,.043,Math.cos(a)*.045,Math.sin(a)*.045,K,a)}put(q,gCyl24,.052,0,0,K,0,0,Math.PI/2,.022,.018,.022);
-    for(const s of[-1,1]){const y=s*-.165;borucuk(q,[s*.062,0,0],[s*.072,y,0],.013,K,.010,1.5);cy(q,.007,.04,s*.090,y,0,AL,0,0,Math.PI/2)}g.crank=pivot(q,0,.28,-.02);g.add(g.crank);
+  {const q=[];for(const[r,x,c,n]of[[.092,.046,0x2e3136,46],[.068,.039,0x3a3d42,34]]){torna(q,[[r-.017,x-.0018],[r,x-.0012],[r,x+.0012],[r-.017,x+.0018],[r-.017,x-.0018]],0,0,0,c,56);for(let i=0;i<n;i++){const a=i*TAU/n;bx(q,.0022,.0065,.0055,x,Math.cos(a)*(r+.002),Math.sin(a)*(r+.002),c,a)}}
+    for(const a of[.35,1.25,3.49,4.39])aero(q,[[.050,0,0,.006,.016],[.049,Math.cos(a)*.045,Math.sin(a)*.045,.005,.011],[.047,Math.cos(a)*.082,Math.sin(a)*.082,.004,.009]],K,8,10);put(q,gCyl24,.054,0,0,K,0,0,Math.PI/2,.024,.016,.024);put(q,gCyl24,.071,0,0,AL,0,0,Math.PI/2,.010,.003,.010);
+    for(const s of[-1,1]){const y=s*-.170;aero(q,[[s*.060,0,0,.009,.018],[s*.064,y*.5,0,.008,.013],[s*.070,y,0,.008,.013]],K,14,14);cy(q,.006,.04,s*.090,y,0,AL,0,0,Math.PI/2)}g.crank=pivot(q,0,.28,-.02);g.add(g.crank);
     g.ped=[-1,1].map(()=>{const p=[];bx(p,.062,.014,.052,0,0,0,G);bx(p,.050,.010,.024,0,0,-.036,K);const m=mesh(p);g.add(m);return m})}
-  // ön takım: maşa, boğaz, kavisli gidon, fren kolları, yol bilgisayarı
-  const ic=dumenKur(g,[0,.89,-.383],.297);boru(on,[[0,.745,-.430],[0,.715,-.442],[0,.69,-.455]],.026,F,8,12);
-  for(const s of[-1,1]){boru(on,[[s*.012,.715,-.445],[s*.042,.655,-.468],[s*.050,.50,-.525],[s*.052,R,ZO]],.0125,F,20,10);boru(on,[[s*.045,.60,-.489],[s*.051,.46,-.541],[s*.0525,.40,-.572]],.0132,F2,10,10);cy(on,.012,.012,s*.056,R,ZO,K,0,0,Math.PI/2)}
-  borucuk(on,[0,.890,-.383],[0,.930,-.371],.021,K,.019);borucuk(on,[0,.918,-.374],[0,.935,-.470],.018,K,.016,1.1);
+  // ön takım: maşa, tek parça boğaz ve gidon, fren kolları, yol bilgisayarı; kablolar kadronun içinde
+  const ic=dumenKur(g,[0,.89,-.383],.297);aero(on,[[0,.752,-.426,.023,.030],[0,.728,-.440,.032,.034],[0,.706,-.452,.026,.026]],F,10,18);
+  for(const s of[-1,1]){aero(on,[[s*.018,.730,-.440,.016,.028],[s*.041,.672,-.466,.012,.025],[s*.050,.54,-.513,.0085,.023],[s*.053,.40,-.572,.0075,.017],[s*.053,R,ZO,.0075,.013]],t=>t>.62?K:t>.585?F2:F,30,14);cy(on,.012,.010,s*.060,R,ZO,K,0,0,Math.PI/2)}
+  aero(on,[[0,.888,-.384,.021,.028],[0,.918,-.375,.019,.025]],K,6,18);aero(on,[[0,.922,-.368,.018,.016],[0,.930,-.42,.018,.015],[0,.938,-.476,.026,.012]],K,12,16);
   for(const s of[-1,1]){boru(on,[[0,.938,-.474],[s*.10,.940,-.476],[s*.172,.940,-.484],[s*.203,.938,-.520],[s*.209,.930,-.568],[s*.212,.885,-.606],[s*.215,.838,-.592],[s*.217,.812,-.548],[s*.218,.808,-.478]],.0145,K,48,10);
-    boru(on,[[s*.206,.944,-.535],[s*.207,.957,-.585],[s*.206,.985,-.628]],.0178,0x1e2024,12,10);sp(on,.0165,.020,.017,s*.206,.990,-.632,0x1e2024);boru(on,[[s*.208,.955,-.622],[s*.212,.905,-.648],[s*.218,.845,-.640]],.0065,G,12,8);
-    boru(on,[[s*.19,.930,-.51],[s*.08,.905,-.50],[s*.03,.86,-.43]],.0025,0x08090a,14,5)}
+    aero(on,[[s*.206,.944,-.530,.015,.014],[s*.207,.955,-.585,.0165,.019],[s*.206,.975,-.622,.0165,.021],[s*.206,.992,-.636,.013,.017]],0x1e2024,14,14);aero(on,[[s*.208,.955,-.628,.006,.009],[s*.211,.905,-.650,.005,.008],[s*.217,.848,-.640,.007,.006]],0x3a3d42,12,10)}
   bx(on,.012,.010,.07,0,.945,-.515,K);bx(on,.052,.014,.082,0,.955,-.572,0x0d0e10,.16);ic.add(pMesh(on));
   g.gos=gosMesh(.046,.066,0,.9632,-.5733,-Math.PI/2+.16,1);ic.add(g.gos);
   // karbon jantlı ince tekerlekler
