@@ -224,7 +224,7 @@ function trZincirAyarla(){
     for(let s=0;s<=ch.len;s+=40){trAt(ch.p,ch.a,s,pt);top++;if(trMerkezde(pt[0],pt[1],false))merN++}
     ch.mer=merN>0;ch.merTam=top>0&&merN/top>.6;
     const L=trPer(ch);
-    let ara=ch.cl==0?170:ch.mer?80:ch.cl==1?210:420;
+    let ara=ch.cl==0?340:ch.mer?160:ch.cl==1?420:840;// araçlar arası ortalama yol (m)
     ch.ara=ara;ch.n=Math.max(ch.tek?1:2,Math.round(L/ara));
     ch.vc=ch.cl==0?(70+25*karma(c,7))/3.6:ch.cl==1&&!ch.merTam?(45+15*karma(c,7))/3.6:(28+12*karma(c,7))/3.6;
     // göbek çıkış noktalarını önceden hesapla
@@ -475,7 +475,7 @@ function traffic(d){
         if(TR.silT.has(c+':'+k))continue;
         const s=trS(ch,c,k,t);if(ch.tek&&s>ch.len-30)continue;
         trYer(ch,s,TR.q0);const x=TR.q0.x,z=TR.q0.z,D=Math.hypot(x-pl.x,z-pl.z);if(D>=R)continue;
-        if(ch.ara==80&&trIcMerkez(x,z)&&karma(c,k+419)>=80/130)continue;
+        if(ch.ara==160&&trIcMerkez(x,z)&&karma(c,k+419)>=80/130)continue;
         if(ch.mer&&!ch.merTam&&!trMerkezde(x,z,false)&&karma(c,k+313)>=(ch.cl==1?80/210:80/420))continue;
         // göbeğin içinde ya da tam ağzında doğmasın
         let gobIci=0;for(let gi=0;gi<GOB.length;gi++){const g=GOB[gi],gr=g.R+g.w/2+10;if((x-g.x)**2+(z-g.z)**2<gr*gr){gobIci=1;break}}
@@ -534,9 +534,10 @@ function traffic(d){
     // TRDUR: araç başına en çok 0,2 sn'de bir
     if((c.tdt-=d)<=0){
       c.tdt=.2;let lv=Infinity;
-      if(TL&&TL.length)for(let j=0;j<TL.length;j++){const r=TL[j](px,pz,h,c.v);if(r<lv)lv=r}
+      if(TL&&TL.length)for(let j=0;j<TL.length;j++){const r=TL[j](px,pz,h,c.v,c);if(r<lv)lv=r}
       c.tdv=lv;
     }
+    c.durT2=c.v<.6&&c.tdv<1?(c.durT2||0)+d:0;// yol verirken bekleme süresi
     if(c.tdv<vm)vm=c.tdv;
     // oyuncu, arabalar, traktör, römork, tır ve hareketli otobüs
     const plD=Math.hypot(px-pl.x,pz-pl.z);

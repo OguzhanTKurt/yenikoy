@@ -701,6 +701,28 @@ function durCizgisi(cM,k,tek){
   dortEkle(o,pt(-.25,w0),pt(.25,w0),pt(.25,w1),pt(-.25,w1),0xf0f0ec,true);
   KAV.boya.push({tip:'dur',x:q[0]+rx*(w0+w1)*.5,z:q[1]+rz*(w0+w1)*.5});
 }
+// 0. sınıf yol tek yönlü mü: yanında ters yöne çizilmiş eşi varsa ya da bağlantı koluysa evet, gidiş yönü nokta sırasıdır
+const tekMap=new Map();
+function tekYon(r){
+  if(tekMap.has(r))return tekMap.get(r);
+  let top=0,bul=0;const adim=Math.max(8,Math.min(30,r._tot/4));
+  for(let s=Math.min(adim*.5,r._tot*.5);s<r._tot;s+=adim){
+    const q=yolNokta(r,s);let v=0;top++;
+    for(const o of YOL.L){
+      if(o==r||o.c!=0||!o._L)continue;
+      const b=o._kt||(o._kt=[Math.min(...o.p.map(p=>p[0])),Math.max(...o.p.map(p=>p[0])),Math.min(...o.p.map(p=>p[1])),Math.max(...o.p.map(p=>p[1]))]);
+      if(q[0]<b[0]-48||q[0]>b[1]+48||q[1]<b[2]-48||q[1]>b[3]+48)continue;
+      for(let i=0;i<o.p.length-1&&!v;i++){
+        const a=o.p[i],c=o.p[i+1],dx=c[0]-a[0],dz=c[1]-a[1],l2=dx*dx+dz*dz;if(l2<1e-4)continue;
+        const t=clamp(((q[0]-a[0])*dx+(q[1]-a[1])*dz)/l2,0,1),m=Math.hypot(q[0]-a[0]-dx*t,q[1]-a[1]-dz*t);
+        if(m>=8&&m<=48&&(dx*q[2]+dz*q[3])/Math.sqrt(l2)<-.65)v=1;
+      }
+      if(v)break;
+    }
+    bul+=v;
+  }
+  const tek=r.w<6.5||top>0&&bul/top>.4;tekMap.set(r,tek);return tek;
+}
 // duble yolun öbür şeridi: 4-34 m yanda, paralel. yan: (tx,tz) yönüne göre +1 sağda, -1 solda
 function esYol(r,px,pz,tx,tz,kendi){
   const l=rGrid.get(gKey(px,pz,40)),rx=-tz,rz=tx,hw=r.w*.5;let en=null;
@@ -978,7 +1000,7 @@ function bariyerKur(M,dikmeY){
 }
 
 /* ---------- 6. trafik durma ve yol verme (TRDUR) ---------- */
-function trDurSorgu(x,z,yaw,v){
+function trDurSorgu(x,z,yaw,v,ben){
   const l=KAV.uGrid.get(gKey(x,z,80));if(!l)return Infinity;
   const fx=-Math.sin(yaw),fz=-Math.cos(yaw),t=DT();
   let lim=Infinity;
@@ -995,10 +1017,18 @@ function trDurSorgu(x,z,yaw,v){
       if(st==1&&dist<10&&v>7)continue;// sarıda çok yakınsa geçsin
       lim=Math.min(lim,dist<4.5?0:Math.sqrt(2*3.2*(dist-3.0)));
     }else if(dist<22){
-      // tali yolda yol verme: ana yoldan hareketli araç geliyorsa bekle
-      let dolu=false;const km=o.km,R=km.R+28;
-      for(let j=0;j<traf.length&&!dolu;j++){const c=traf[j];if(!c.on||c.v<1.5)continue;const p=c.g.position;if(Math.hypot(p.x-km.x,p.z-km.z)<R&&(Math.abs(p.x-x)+Math.abs(p.z-z)>3))dolu=true}
-      for(let j=0;j<cars.length&&!dolu;j++){const c=cars[j];if(Math.abs(c.v)<1.5)continue;if(Math.hypot(c.x-km.x,c.z-km.z)<R&&(Math.abs(c.x-x)+Math.abs(c.z-z)>3))dolu=true}
+      // tali yolda yol verme: yalnız kavşağa yaklaşan ya da içinden geçen araç beklenir; geçip giden ve arkada sıraya giren beklenmez
+      const km=o.km,bk=ben&&ben.v<.6?ben.durT2||0:0,pay=bk>9?1.8:3.4;// çok bekleyen daha kısa boşluğa girer
+      const gelen=(cx,cz,ax,az,cv)=>{
+        const dx=km.x-cx,dz=km.z-cz,m=Math.hypot(dx,dz);if(m>km.R+60||Math.abs(cx-x)+Math.abs(cz-z)<3)return false;
+        if(ax*fx+az*fz>.7&&(cx-x)*fx+(cz-z)*fz<2)return false;// aynı kolda arkamda
+        if((cx-o.sx)*o.ax+(cz-o.sz)*o.az<-1&&ax*o.ax+az*o.az<-.7)return false;// aynı koldan çıkıp giden
+        const ic=dx*ax+dz*az;
+        return ic>-2&&(ic-km.R)/cv<pay;
+      };
+      let dolu=false;
+      for(let j=0;j<traf.length&&!dolu;j++){const c=traf[j];if(c.on&&c!=ben&&c.v>=1.5)dolu=gelen(c.x,c.z,c.fx,c.fz,c.v)}
+      for(let j=0;j<cars.length&&!dolu;j++){const c=cars[j],h=c.v<0?-1:1;if(Math.abs(c.v)>=1.5)dolu=gelen(c.x,c.z,-Math.sin(c.yaw)*h,-Math.cos(c.yaw)*h,Math.abs(c.v))}
       if(dolu&&dist<8)lim=0;
       else if(dist<12)lim=Math.min(lim,Math.max(4,Math.sqrt(2*2.2*(dist-1.5))));
     }
@@ -1057,8 +1087,8 @@ KAV._kur=function(){
       const nq=yolNokta(k.r,k.s0+k.dir*durS),ax=-nq[2]*k.dir,az=-nq[3]*k.dir,rx=-az,rz=ax;// ax,az: kavşağa giren yön; rx,rz: sürücünün sağı
       const ry=Math.atan2(-ax,-az);
 
-      // kavşağa giren kol mu: duble yolda öbür şerit solda kalıyorsa giriş
-      const es=k.c==0?esYol(k.r,nq[0],nq[1],ax,az):null,giris=!es||es.yan<0,asf=k.c<=2&&k.w>5.5;
+      // kavşağa giren kol mu: tek yönlü yolda sonu kavşağa varan kol giriştir
+      const es=k.c==0?esYol(k.r,nq[0],nq[1],ax,az):null,giris=k.c==0&&tekYon(k.r)?k.dir<0:!es||es.yan<0,asf=k.c<=2&&k.w>5.5;
       // dur çizgisi: tali kollarda ya da ışıklı küme kollarında
       if(asf&&giris&&(k.c>km.c||km.isikli))durCizgisi(cizMap,k,!!es);
 
@@ -1070,7 +1100,7 @@ KAV._kur=function(){
           const cr=ax*o.k.uz-az*o.k.ux;
           if(cr>.35)sag=true;else if(cr<-.35)sol=true;
         }
-        if(asf&&giris&&(k.next<0?k.avail:k.nextD)>40){
+        if(asf&&giris&&(tekYon(k.r)||k.r._tot>120)&&(k.next<0?k.avail:k.nextD)>40){
           const u=Math.min(14,k.avail-k.kes-3),aq=yolNokta(k.r,k.s0+k.dir*(k.kes+u)),tx=-aq[2]*k.dir,tz=-aq[3]*k.dir,v=k.hw*.5,ox=aq[0]-tz*v,oz=aq[1]+tx*v;
           if(u>5){okEkle(cizMap,ox,oz,tx,tz,sol,sag,0);KAV.boya.push({tip:'ok',x:ox,z:oz})}
         }

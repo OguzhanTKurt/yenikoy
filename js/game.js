@@ -394,7 +394,7 @@ function frame(d){
 }
 /* ---------- görüntü ayarı: bilgisayara göre kendini kurar ---------- */
 // pr: çözünürlük, mp: en çok milyon piksel, sh: gölge haritası, hz: kaç karede bir gölge, cut: yapraklı ağaç uzaklığı, gr: yakın çimen, cu: uzak çimen (m), uz/det: uzaklık çarpanları
-const KAL=[{n:'en hafif',pr:.75,mp:.6,sh:0,hz:1,cut:55,cu:0,near:20,gr:0,uz:.5,det:.45,tr:14},{n:'hafif',pr:1,mp:1.1,sh:1024,hz:2,cut:85,cu:75,near:32,gr:56,uz:.7,det:.7,tr:22},{n:'orta',pr:1,mp:2.1,sh:2048,hz:2,cut:115,cu:120,near:42,gr:84,uz:1,det:1,tr:34},{n:'yüksek',pr:1.5,mp:3.7,sh:2048,hz:1,cut:135,cu:160,near:52,gr:100,uz:1.3,det:1.4,tr:46}];
+const KAL=[{n:'en hafif',pr:.75,mp:.6,sh:0,hz:1,cut:55,cu:0,near:20,gr:0,uz:.5,det:.45,tr:8},{n:'hafif',pr:1,mp:1.1,sh:1024,hz:2,cut:85,cu:75,near:32,gr:56,uz:.7,det:.7,tr:11},{n:'orta',pr:1,mp:2.1,sh:2048,hz:2,cut:115,cu:120,near:42,gr:84,uz:1,det:1,tr:17},{n:'yüksek',pr:1.5,mp:3.7,sh:2048,hz:1,cut:135,cu:160,near:52,gr:100,uz:1.3,det:1.4,tr:23}];
 let kal=2,gO=2,auto=1;const gpu={ad:'',yaz:false,dahili:false};
 window.kalNo=()=>kal;
 function gpuBak(){try{const x=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),e=x.getExtension('WEBGL_debug_renderer_info'),s=String(x.getParameter(e?e.UNMASKED_RENDERER_WEBGL:x.RENDERER));x.getExtension('WEBGL_lose_context')?.loseContext();
