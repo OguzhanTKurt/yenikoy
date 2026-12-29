@@ -202,13 +202,13 @@ function isPanoMesh(x,z,y,ry){
   return g;
 }
 function isKuryeKur(){
-  // 1. Meydan panosu (MEYDAN merkezinin 30 m güneyi)
-  const p1=isBosYer(MEYDAN.x,MEYDAN.z+30,2.4),y1=groundT(p1[0],p1[1]);
+  // 1. Meydan panosu (güney girişi, çay bahçesinin önü)
+  const p1=isBosYer(MEYDAN.x+8,MEYDAN.z+27,1),y1=groundT(p1[0],p1[1]);
   const g1=isPanoMesh(p1[0],p1[1],y1,0);
   IS.panolar.push({ad:'Meydan iş panosu',x:p1[0],z:p1[1],y:y1,g:g1});
   it(new V3(p1[0],y1+1.3,p1[1]),'İş panosuna bak',()=>isPanoMenu(IS.panolar[0]),2.6);
   // Meydan panosunun yanına kendi pazar alıcımız
-  const a1=isBosYer(p1[0]+3.6,p1[1]+.8,1.6);
+  const a1=isBosYer(p1[0]+3.8,p1[1],1);
   {const al=[],ay=groundT(a1[0],a1[1]);bx(al,1.6,.82,.65,0,.41,-.48,0x8a5a34);bx(al,.48,.24,.36,-.42,.92,-.48,0x3f6b42);bx(al,.48,.24,.36,.38,.92,-.48,0x2f6a8a);const m=mesh(al);m.position.set(a1[0],ay,a1[1]);m.rotation.y=0;scene.add(m);
     const n=npc('Pazarcı Osman',a1[0],a1[1],0,{m:'veysel',dur:'tezgah'},()=>[['Balık mı getirdin, madımak mı? Ne varsa alırım gardaş.'],()=>isAliciMenu()]);IS.alici={x:a1[0],z:a1[1],n,m}}
   // 2. Otogar panosu
