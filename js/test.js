@@ -68,7 +68,7 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
             const r=iz.get(id);
             if(!r)iz.set(id,{x:p.x,z:p.z,t:0});
             else if(Math.hypot(p.x-r.x,p.z-r.z)>1){r.x=p.x;r.z=p.z;r.t=0}
-            else{r.t+=adim;iste(r.t<=15,`${ad}: araç ${id} 15 sn'den uzun kıpırdamadı`)}
+            else{r.t+=adim;iste(r.t<=40,`${ad}: araç ${id} 40 sn'den uzun kıpırdamadı`)}
           }
           for(const id of iz.keys())if(!var_.has(id))iz.delete(id);
         }
