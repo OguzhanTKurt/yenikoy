@@ -8,10 +8,14 @@
 --teker-y      tekerlek merkezinin modeldeki y değeri
 --dingil       gerçek dingil mesafesi, metre (ölçek buradan bulunur)
 --yaricap      tekerlek yarıçapı, metre
---at           atılacak parçalar: malzeme:y0-y1:z0-z1 (amblem gibi)
+--at           atılacak parçalar: malzeme:y0,y1:z0,z1 (amblem gibi)
+--yon          modelin ön tarafı başka yöne bakıyorsa: -x, x ya da -z. Öteki sayılar çevrilmiş modele göredir.
+--yan          modelin orta çizgisi sıfırda değilse çevrilmiş modeldeki x değeri
+--tur          bir parçanın türünü değiştirir: far=malzeme:y0,y1:z0,z1 (far camı cam sayılmasın diye)
 
-Malzeme adında geçen kelimeye göre: body boya, glass cam, head far, tail/stop arka lamba,
-silver/chrome gümüş, gerisi siyah. 10-30 bin üçgen idealdir.
+Malzeme adında geçen kelimeye göre: body boya (body_color_2 tavan boyası, body_color_3 arka boya),
+glass cam, head far, tail/stop arka lamba, silver/chrome gümüş, plastic mat plastik, doseme tavan döşemesi, gerisi siyah.
+10-30 bin üçgen idealdir.
 """
 import argparse, base64, json, os, struct
 import numpy as np
@@ -20,6 +24,7 @@ a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDes
 a.add_argument('glb'); a.add_argument('ad')
 a.add_argument('--on', type=float, required=True); a.add_argument('--arka', type=float, required=True); a.add_argument('--teker-y', type=float, required=True)
 a.add_argument('--dingil', type=float, default=2.6); a.add_argument('--yaricap', type=float, default=.31); a.add_argument('--at', action='append', default=[])
+a.add_argument('--yon', default='z'); a.add_argument('--yan', type=float, default=0); a.add_argument('--tur', action='append', default=[])
 s = a.parse_args()
 
 b = open(s.glb, 'rb').read()
@@ -45,12 +50,19 @@ def matris(d):
 
 def tur(ad):
     ad = ad.lower()
-    for k, t in (('body', 'boya'), ('paint', 'boya'), ('glass', 'cam'), ('window', 'cam'), ('head', 'far'), ('tail', 'stop'), ('stop', 'stop'), ('silver', 'gumus'), ('chrome', 'gumus')):
+    for k, t in (('body_color_2', 'boya2'), ('body_color_3', 'boya3'), ('body', 'boya'), ('paint', 'boya'), ('glass', 'cam'), ('window', 'cam'), ('head', 'far'), ('tail', 'stop'), ('stop', 'stop'), ('silver', 'gumus'), ('chrome', 'gumus'), ('plastic', 'plastik'), ('doseme', 'doseme')):
         if k in ad:
             return t
     return 'siyah'
 
 
+def icinde(k, ad, v, ix):  # malzeme:y0,y1:z0,z1 kutusunun içinde kalan üçgenler
+    m, y, z = k.split(':'); (y0, y1), (z0, z1) = [list(map(float, q.split(','))) for q in (y, z)]; c = v[ix]
+    return ((c[..., 1] > y0) & (c[..., 1] < y1) & (c[..., 2] > z0) & (c[..., 2] < z1)).all(1) & (m in ad)
+
+
+CEVIR = {'z': (1, 0, 0, 1), '-z': (-1, 0, 0, -1), 'x': (0, -1, 1, 0), '-x': (0, 1, -1, 0)}[s.yon]
+YON = np.eye(4); YON[0, 0], YON[0, 2], YON[2, 0], YON[2, 2] = CEVIR; YON[0, 3] = -s.yan
 grup, olcek, orta = {}, s.dingil / (s.on - s.arka), (s.on + s.arka) / 2
 
 
@@ -66,17 +78,20 @@ def gez(i, M):
             for k in range(3): np.add.at(nr, ix[:, k], f)
         nr /= np.linalg.norm(nr, axis=1, keepdims=True) + 1e-9
         ad = g['materials'][p['material']]['name'] if 'material' in p else ''
-        for k in s.at:
-            m, y, z = k.split(':'); (y0, y1), (z0, z1) = [list(map(float, q.split(','))) for q in (y, z)]
-            if m in ad:
-                c = v[ix]; ix = ix[~((c[..., 1] > y0) & (c[..., 1] < y1) & (c[..., 2] > z0) & (c[..., 2] < z1)).all(1)]
+        for k in s.at: ix = ix[~icinde(k, ad, v, ix)]
+        # üçgenin sarımı normaline uysun: oyun iç ve dış yüzü buradan ayırır
+        f = np.cross(v[ix[:, 1]] - v[ix[:, 0]], v[ix[:, 2]] - v[ix[:, 0]]); q = (f * nr[ix].sum(1)).sum(1) < 0; ix[q] = ix[q][:, ::-1]
+        pay = [(tur(ad), ix)]
+        for k in s.tur:
+            t, k = k.split('=', 1); q = icinde(k, ad, v, pay[0][1]); pay.append((t, pay[0][1][q])); pay[0] = (tur(ad), pay[0][1][~q])
         # oyunda ön taraf -z, zemin y=0
         v = np.c_[-v[:, 0], v[:, 1] - s.teker_y, -(v[:, 2] - orta)] * olcek + [0, s.yaricap, 0]
-        grup.setdefault(tur(ad), []).append((v, nr * [-1, 1, -1], ix))
+        for t, ix in pay:
+            if len(ix): grup.setdefault(t, []).append((v, nr * [-1, 1, -1], ix))
     for c in d.get('children', []): gez(c, M)
 
 
-for i in g['scenes'][g.get('scene', 0)]['nodes']: gez(i, np.eye(4))
+for i in g['scenes'][g.get('scene', 0)]['nodes']: gez(i, YON)
 cik, top = {}, 0
 hepsi = np.vstack([v for L in grup.values() for v, _, _ in L]); buyuk = float(np.abs(hepsi).max())
 for t, L in grup.items():
