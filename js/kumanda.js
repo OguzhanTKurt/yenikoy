@@ -32,6 +32,7 @@ function padTick(d){
   if(RAD.panel){bos();gez($('rp'));if(bas(1)||bas(5)||bas(9))radPanel(false);return}
   if(acik('har')){bos();const z=Math.exp((D(7)-D(6)-ry)*d*1.6);if(lx||ly||z!=1){mv.x+=lx*d*620/mv.s;mv.z+=ly*d*620/mv.s;mv.s=clamp(mv.s*z,.018,2);drawMap()}padArti();if(bas(0)){const c=$('har').firstChild;haritaSec(c.clientWidth/2,c.clientHeight/2)}if(bas(1)||bas(8)||bas(9))if(acik('har'))mapToggle();return}
   if(dlg){bos();if(bas(0)||bas(2))nextLine();return}
+  if(MEYDAN.pad&&MEYDAN.pad(d,s,e,bas,birak,lx,ly,yu,yd,yl,yr,gez,bos))return;
   if(busy){bos();return}
   // oyun
   const c=surdugum();if(c){joy.x=Math.sign(lx)*Math.pow(Math.abs(lx),1.5);joy.y=Math.pow(D(6),.6)-Math.pow(D(7),.6)}else{joy.x=lx;joy.y=ly}

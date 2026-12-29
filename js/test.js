@@ -87,6 +87,31 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       }finally{S.t=eskiT}
     });
     // deneme yeri: meydan
+    if(KOY)await dene('Meydan',()=>{
+      iste(Array.isArray(MEYDAN.asik)&&MEYDAN.asik.length>=12,'âşık havuzu eksik');
+      for(const q of MEYDAN.asik){iste(q.d.length==3&&q.s.length==3,'dörtlük biçimi bozuk');iste(q.s.filter(x=>x[1]).length==1,'âşık sorusunda tam bir doğru seçenek yok')}
+      if(pl.car)leave(true);const b0=free(MEYDAN.x,MEYDAN.z+6,1.2);tp(b0[0],b0[1],0);git(10);
+      iste(MEYDAN.kisiler&&MEYDAN.kisiler.length>=(touch?9:16),'meydan kalabalığı eksik');
+      for(const k of MEYDAN.kisiler){iste(isFinite(k.x+k.y+k.z),k.ad+' konumu sonlu değil');iste(!insideB(k.x,k.z,k.y+.5),k.ad+' yapı içinde')}
+      // yapılar: bGrid'deki iri kutular (meydanın kendi kutuları bunlardan küçük); hiçbir şey 0,4 m'den yakın olamaz
+      const yapi=new Set;for(const l of bGrid.values())for(const o of l)if(o.w>2.4&&o.d>2.4&&Math.hypot(o.x-MEYDAN.x,o.z-MEYDAN.z)<90)yapi.add(o);
+      const uzak=(x,z)=>Math.min(...[...yapi].map(o=>{const dx=x-o.x,dz=z-o.z,u=Math.abs(dx*o.c-dz*o.s)-o.w,v=Math.abs(dx*o.s+dz*o.c)-o.d;return u<0&&v<0?Math.max(u,v):Math.hypot(Math.max(u,0),Math.max(v,0))}));
+      iste(yapi.size,'meydan çevresinde yapı kutusu bulunamadı');
+      for(const q of[...MEYDAN.yerler,...MEYDAN.kisiler.map(k=>({ad:k.ad,x:k.x,z:k.z,r:0}))]){const u=uzak(q.x,q.z);iste(u>=.4+q.r-.01,`${q.ad} yapıya değiyor (merkeze göre ${(q.x-MEYDAN.x).toFixed(1)}, ${(q.z-MEYDAN.z).toFixed(1)})`)}
+      for(const[ad,n]of[['tezgâh',11],['masa',5],['bank',8],['ağaç',5],['fener',8],['tabure',28]])iste(MEYDAN.yerler.filter(q=>q.ad==ad).length>=n,ad+' eksik, yeri yapıya denk gelmiş olabilir');
+      for(const r of MEYDAN.rotalar)r.forEach(([x,z],i)=>{const[a,b]=r[(i+1)%r.length];for(let t=0;t<1;t+=.05)iste(uzak(lerp(x,a,t),lerp(z,b,t))>=.4,'yürüyüş yolu yapıdan geçiyor')});
+      for(const ad of['asik','penalti','kilim','kangal']){
+        MEYDAN.ac(ad);iste(mode==ad,ad+' etkinliği başlamadı');
+        if(ad=='asik'||ad=='kangal'){key('Digit1');git(.2)}
+        else if(ad=='penalti'){K.KeyD=1;git(.25);K.KeyD=0;K.Space=1;git(.45);K.Space=0;git(.6)}
+        else{git(3.1);key('Digit1');key('ArrowRight');key('Digit2');git(.1)}
+        key('Escape');iste(!mode,ad+' sonrası mode boşalmadı');
+      }
+      iste(!mode&&!busy,'etkinlik sonrası oyun kilitli');
+      const p0=free(MEYDAN.x,MEYDAN.z+6,1.5);tp(p0[0],p0[1],0);const x0=pl.x,z0=pl.z;K.KeyW=1;git(1.5);K.KeyW=0;
+      const u=Math.hypot(pl.x-x0,pl.z-z0);iste(u>.5&&isFinite(pl.x+pl.y+pl.z),'meydan sonrası oyuncu hareket etmiyor');
+      return `${MEYDAN.kisiler.length} kişi, ${MEYDAN.asik.length} dörtlük, 4 etkinlik`;
+    });
     // deneme yeri: isler
     if(KOY)await dene('Açık dünya işleri',async()=>{
       if(pl.car)leave(true);
