@@ -13,9 +13,7 @@ const RAD={L:KANAL.flatMap(g=>g[1]),panel:false,durum:'',no:0,au:null,h:null,to:
 }
 const radArac=()=>play&&pl.car&&pl.car.eng?pl.car:null,radI=()=>RAD.L.findIndex(k=>k[0]==opt.rk);
 function radSes(){if(RAD.au)RAD.au.volume=clamp(opt.rv*clamp(opt.ses/.7,0,1),0,1)}
-function cizirti(on){// kanal aranırken gelen cızırtı
-  if(!AC||!snd.noise)return;if(!RAD.cz){const s=AC.createBufferSource(),b=AC.createBiquadFilter(),g=AC.createGain();s.buffer=snd.noise;s.loop=true;s.playbackRate.value=2.2;b.type='bandpass';b.frequency.value=2300;b.Q.value=.6;g.gain.value=0;s.connect(b).connect(g).connect(mg);s.start();RAD.cz=g}
-  RAD.cz.gain.setTargetAtTime(on?.55*opt.rv:0,AC.currentTime,.06)}
+function cizirti(on){snd.radyoCiz(on,opt.rv)}
 function radSus(){RAD.no++;clearTimeout(RAD.to);if(RAD.h){RAD.h.destroy();RAD.h=null}if(RAD.au){RAD.au.onplaying=RAD.au.onerror=RAD.au.onended=null;RAD.au.pause();RAD.au.removeAttribute('src');RAD.au.load();RAD.au=null}cizirti(false);RAD.durum=''}
 const hlsYukle=()=>window.Hls?Promise.resolve():RAD.hp||(RAD.hp=new Promise((r,j)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/hls.js@1.5.20/dist/hls.light.min.js';s.onload=r;s.onerror=()=>{RAD.hp=null;j()};document.head.append(s)}));
 async function radCal(url,yedek){

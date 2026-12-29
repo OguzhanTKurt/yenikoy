@@ -110,5 +110,5 @@ function tirArac(PL='58 SF 958'){
 const TIRYER=()=>{const X=-13.2,Z=5.1,r=-Math.PI/2+.033;return[X-Math.sin(r)*TO,Z-Math.cos(r)*TO,r]};
 /* ---------- her kare: ayaklar, direksiyon, hava freni, geri vites ---------- */
 function tirTick(d){const c=cars[3];if(!c||c.kind!='tir')return;const b=pl.car==c&&!pl.yolcu||!!c.uz,V=Math.abs(c.v),ses=kornaUz(c.x,c.z);c.cam_.visible=!(pl.first&&pl.car==c);c.ayak.position.y=damp(c.ayak.position.y,b||V>.3?.44:0,2.2,d);c.dir.rotation.z=damp(c.dir.rotation.z,c.st/.55*1.9,10,d);
-  if(V>2)c.hiz=1;else if(V<.12&&c.hiz){c.hiz=0;if(ses>.02){snd.nz(.55,.16*ses,3600,.7);snd.nz(.16,.10*ses,1500,.8,.42)}}
-  if(c.sb&&!b&&ses>.02)snd.nz(.8,.20*ses,3100,.6);c.sb=b;if(b&&c.v<-.25&&ses>.03){c.bt=(c.bt||0)-d;if(c.bt<0){c.bt=.95;snd.tone(1240,.36,.035*ses,'square')}}else c.bt=0}
+  if(V>2)c.hiz=1;else if(V<.12&&c.hiz){c.hiz=0;if(ses>.02)snd.havaFreni(ses)}
+  if(c.sb&&!b&&ses>.02)snd.havaFreni(ses*1.05);c.sb=b;if(b&&c.v<-.25&&ses>.03){c.bt=(c.bt||0)-d;if(c.bt<0){c.bt=.82;snd.geriVites(ses)}}else c.bt=0}

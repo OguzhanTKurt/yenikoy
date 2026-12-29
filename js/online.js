@@ -146,8 +146,8 @@ function onTick(d){
   // evde bir şey değişti mi
   if((ON.eb=(ON.eb||0)-d)<0){ON.eb=.25;const y=evDurum(),f=[];y.forEach((v,i)=>{if(v!==ON.ev[i])f.push([i,v])});if(f.length){ON.ev=y;olay({e:'ev',d:f})}
     const o=[];DUR.forEach((q,i)=>{if(q.od!==undefined&&Math.abs(q.od-q.of)>.4){q.od=q.of;o.push([i,yuv(q.of)])}});if(o.length)olay({e:'oto',o})}
-  // yakındaki arkadaş arabasının sesi
-  if(AC){let e=null,ed=140;for(const u of ON.p.values())if(u.arac&&!u.no&&u.arac.eng&&u.arac!=pl.car){const D=Math.hypot(u.x-cam.position.x,u.z-cam.position.z);if(D<ed){ed=D;e=u.arac}}if(e||onSes){if(!onSes){const o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';f.type='lowpass';g.gain.value=0;o.connect(f).connect(g).connect(mg);o.start();onSes={o,f,g}}const T=AC.currentTime;onSes.g.gain.setTargetAtTime(e?.085/(1+(ed/11)**2):0,T,.12);if(e){const r=motorHz(e);onSes.o.frequency.setTargetAtTime(r,T,.08);onSes.f.frequency.setTargetAtTime(220+r*3.5,T,.1)}}}
+  // yakındaki arkadaş arabasının sesi (ortak motor üreticisi + Doppler)
+  if(AC){let e=null,ed=140;for(const u of ON.p.values())if(u.arac&&!u.no&&u.arac.eng&&u.arac!=pl.car){const D=Math.hypot(u.x-cam.position.x,u.z-cam.position.z);if(D<ed){ed=D;e=u.arac}}sesMotorUzak('on',!!e,e?e.x:0,e?e.z:0,e?e.v:0,false,d,e)}
 }
 /* ---------- arayüz ---------- */
 let onLs='';function onListe(){const g=$('gorev'),l=[...ON.p.values()].map(u=>{const D=Math.hypot(u.x-pl.x,u.z-pl.z);return[u.ad,ORENK[u.slot%10],u.y<-900?'geliyor':u.arac&&u.arac==pl.car?'yanında':u.buf.length&&u.buf[u.buf.length-1].m=='yok'?'otobüste':D<1000?Math.round(D/5)*5+' m':(D/1000).toFixed(1).replace('.',',')+' km']}),k=JSON.stringify(l);if(k==onLs)return;onLs=k;if(!HK.on)g.children[0].textContent='Oda '+ODA;const p=g.children[HK.on?2:1];p.textContent=l.length?'':'Yalnızsın. Menüden linki gönder.';for(const[a,r,m]of l){const s=document.createElement('span'),i=document.createElement('i');s.className='ark';i.style.background=r;s.append(i,a+' ',Object.assign(document.createElement('small'),{textContent:m}));p.append(s)}}

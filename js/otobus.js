@@ -155,7 +155,7 @@ function busTick(d){
     if(B.visible&&!SHN&&!pl.car){const c=Math.cos(B.rotation.y),s=Math.sin(B.rotation.y),dx=pl.x-B.position.x,dz=pl.z-B.position.z,u=dx*c-dz*s,w=dx*s+dz*c,a=1.45-Math.abs(u),b=4.2-Math.abs(w);if(a>0&&b>0&&pl.y<B.position.y+2.6){let U2=u,V2=w;if(a<b)U2=Math.sign(u||1)*1.45;else V2=Math.sign(w||1)*4.2;pl.x=B.position.x+U2*c+V2*s;pl.z=B.position.z-U2*s+V2*c}}
   }
   OTO.v=v;for(const i of[0,1])kapiT[i]=damp(kapiT[i],B.ki?1:0,4.5,d);B.kap[0].rotation.y=kapiT[0]*1.62;B.kap[1].rotation.y=-kapiT[1]*1.62;
-  if(AC){if(!otoSes){const o=AC.createOscillator(),p=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain();o.type='sawtooth';p.type='square';f.type='lowpass';f.frequency.value=170;g.gain.value=0;o.connect(f);p.connect(f);f.connect(g).connect(mg);o.start();p.start();otoSes={o,p,f,g}}const D=B.visible?cam.position.distanceTo(B.position):999,T=AC.currentTime,ic=SHN&&SHN.ic;otoSes.g.gain.setTargetAtTime(D<120&&play?(ic?.06:.13/(1+(D/9)**2)):0,T,.15);otoSes.o.frequency.setTargetAtTime(27+v*3.6,T,.2);otoSes.p.frequency.setTargetAtTime(13.5+v*1.8,T,.2);otoSes.f.frequency.setTargetAtTime(150+v*22,T,.2)}
+  if(AC)sesMotorUzak('oto',B.visible&&play,B.position.x,B.position.z,v,!!(SHN&&SHN.ic),d);
   // durak saati
   const e=$('oto');if(e){let a='',b='';if(SHN){a=SHN.a||'';b=SHN.y||''}else if(q&&play&&!pl.car){const D=Math.hypot(q.sx-px,q.sz-pz),L=q.tip=='otogar'?26:11;if(D<L){const k=otoKalan(q);a=q.tip=='otogar'?'Otogar':q.ad+' durağı';b=k?`Otobüs ${sure(k)} sonra`:'Otobüs geldi'}}const on=!!(a||b)&&play&&!(busy&&!SHN);e.classList.toggle('hid',!on);if(on){if(e.firstChild.textContent!=a)e.firstChild.textContent=a;if(e.lastChild.textContent!=b)e.lastChild.textContent=b}}
   if(SHN)sahneTick(d);

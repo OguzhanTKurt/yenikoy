@@ -29,24 +29,12 @@ function arabaCarp(c){
   if(c.T)treyCarp(c.T,c);
   for(const k of traf){if(!k.on)continue;const t=boyT[k.g.kind]||boyT.taksi,h=k.g.rotation.y;vur({x:k.g.position.x,z:k.g.position.z,yaw:h,w:t[0]/2,l:t[1]/2},AGIR[k.g.kind]||1150,[-Math.sin(h)*k.v,-Math.cos(h)*k.v],'trafik',{al:(ix,iz,q)=>{const v=[ix,iz,q.x-k.g.position.x,q.z-k.g.position.z];trafVur(k,...v);if(ODA)olay({e:'trf',a:[k.c,k.k,...v.map(q=>yuv(q))]})}})}
   const B=OTO.b;if(B&&B.visible)vur({x:B.position.x,z:B.position.z,yaw:B.rotation.y,w:1.17,l:3.95},AGIR.oto,[-Math.sin(B.rotation.y)*OTO.v,-Math.cos(B.rotation.y)*OTO.v],'oto',null)}
-function trafVur(k,ix,iz,rx,rz){k.kx=(k.kx||0)+ix;k.kz=(k.kz||0)+iz;k.kw=clamp((k.kw||0)+(rz*ix-rx*iz)*.3,-2,2);const g=Math.hypot(ix,iz);if(g>.4){k.v*=.25;if(!(k.kaza>0)&&g>1.2)setTimeout(()=>play&&snd.korna(k.g.kind,.5,kornaUz(k.g.position.x,k.g.position.z)),700);k.kaza=Math.min(7,2.5+g*.5)}}
+function trafVur(k,ix,iz,rx,rz){k.kx=(k.kx||0)+ix;k.kz=(k.kz||0)+iz;k.kw=clamp((k.kw||0)+(rz*ix-rx*iz)*.3,-2,2);const g=Math.hypot(ix,iz);if(g>.4){k.v*=.25;if(!(k.kaza>0)&&g>1.2&&play)snd.korna(k.g.kind,.5,kornaUz(k.g.position.x,k.g.position.z),.7);k.kaza=Math.min(7,2.5+g*.5)}}
 function kayma(c,d,yol){// yana savrulma ve dönme sönümü
   if(!c.kx&&!c.kz&&!c.kw)return;c.x+=(c.kx||0)*d;c.z+=(c.kz||0)*d;c.yaw+=(c.kw||0)*d;const s=Math.exp(-d*(yol?3.4:4.6)),h=Math.hypot(c.kx||0,c.kz||0),y=h>0?Math.max(0,h*s-1.6*d)/h:0;c.kx*=y;c.kz*=y;c.kw=(c.kw||0)*Math.exp(-d*3.6);if(h<.05)c.kx=c.kz=0;if(Math.abs(c.kw)<.02)c.kw=0}
 function trafKaza(c,d){// trafikteki araç: savrulur, bekler, şeridine döner
   if(c.kaza>0)c.kaza-=d;c.ox=(c.ox||0)+(c.kx||0)*d;c.oz=(c.oz||0)+(c.kz||0)*d;c.or=(c.or||0)+(c.kw||0)*d;const e=Math.exp(-d*3.2);c.kx=(c.kx||0)*e;c.kz=(c.kz||0)*e;c.kw=(c.kw||0)*e;if(!(c.kaza>0)&&(c.ox||c.oz||c.or)){const q=Math.exp(-d*.8*Math.min(1,.2+c.v*.2));c.ox*=q;c.oz*=q;c.or*=q;if(Math.hypot(c.ox,c.oz)<.05){c.ox=c.oz=0;if(Math.abs(c.or)<.02)c.or=0}}}
-snd.carp=function(g){const s=clamp(g/14,.08,1);this.nz(.16+.2*s,.10+.34*s,150,.7,0,'lowpass');this.nz(.10+.16*s,.05+.16*s,900+Math.random()*500,1.1,.008);this.tone(95,.16+.14*s,.10+.22*s,'sine',42);if(s>.22){this.tone(410+Math.random()*160,.12,.05*s,'square',190,.02);this.nz(.35,.05+.09*s,2900,1.6,.03)}if(s>.5)for(let i=0;i<7;i++)this.tone(2600+Math.random()*3200,.09,.018,'triangle',0,.08+Math.random()*.5)};
-/* ---------- korna: her aracın kendi sesi, basılı tutulduğu sürece çalar ---------- */
-const KORNA={0:{f:[408,512],g:.10,s:2100},1:{f:[494,622],g:.09,s:2700},2:{f:[370,466],g:.10,s:1900},3:{f:[440,554,659],g:.075,s:2500},4:{f:[330,415],g:.11,s:1600},taksi:{f:[392,494],g:.10,s:2100},sari:{f:[392,494],g:.10,s:2100},kamyonet:{f:[370,466],g:.10,s:1850},traktor:{f:[262,268],g:.11,s:1100},minibus:{f:[349,440],g:.10,s:1700},kamyon:{f:[185,233,277],g:.11,s:1000,h:1},oto:{f:[208,262,330],g:.10,s:1200,h:1},tir:{f:[155,196,233],g:.14,s:900,h:1}};
-let krEgri=null;
-snd.kornaAc=function(tip,ses=1){// durdurma işlevi döner
-  if(!AC||ses<.01)return()=>{};if(tip=='bisiklet'){this.zil(ses);return()=>{}}
-  const k=KORNA[tip]||KORNA[0],T=AC.currentTime,g=AC.createGain(),w=AC.createWaveShaper(),b=AC.createBiquadFilter(),l=AC.createBiquadFilter(),o=[];if(!krEgri){krEgri=new Float32Array(257);for(let i=0;i<257;i++)krEgri[i]=Math.tanh((i/128-1)*3.2)}
-  w.curve=krEgri;b.type='peaking';b.frequency.value=k.s;b.Q.value=1.1;b.gain.value=11;l.type='lowpass';l.frequency.value=k.s*2.3;l.Q.value=.5;const at=k.h?.07:.018;g.gain.setValueAtTime(0,T);g.gain.linearRampToValueAtTime(k.g*ses,T+at);
-  k.f.forEach((f,i)=>{for(const[ty,a,dt]of[['sawtooth',.30,-3],['square',.16,4]]){const q=AC.createOscillator(),h=AC.createGain();q.type=ty;q.detune.value=dt+i*2;q.frequency.setValueAtTime(f*(k.h?.90:.965),T);q.frequency.exponentialRampToValueAtTime(f,T+at*1.6);h.gain.value=a/Math.sqrt(k.f.length);q.connect(h).connect(w);q.start(T);o.push(q)}});w.connect(b).connect(l).connect(g).connect(mg);
-  let bit=0;return()=>{if(bit)return;bit=1;const t=Math.max(AC.currentTime,T+.13),s=k.h?.16:.055;g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(k.g*ses,t);g.gain.linearRampToValueAtTime(0,t+s);for(const q of o){q.frequency.setValueAtTime(q.frequency.value,t);q.frequency.linearRampToValueAtTime(q.frequency.value*.95,t+s);q.stop(t+s+.03)}}};
-snd.korna=function(tip,sn=.4,ses=1){const d=this.kornaAc(tip,ses);setTimeout(d,sn*1000)};
-snd.horn=function(){this.korna('taksi',.45,.8)};
-snd.zil=function(ses=1){for(const t of[0,.16])for(const[f,v,d]of[[2093,.09,.9],[2794,.05,.7],[4186,.03,.4],[5588,.015,.25]])this.tone(f,d,v*ses,'sine',0,t)};
+/* ---------- korna denetimi (ses üretimi js/ses.js içinde) ---------- */
 const kornaUz=(x,z)=>1/(1+(Math.hypot(x-cam.position.x,z-cam.position.z)/28)**2),kornaTip=c=>c.kind=='araba'?c.tip:c.kind;
 const KRN={dur:null,t:0};
 function kornaTick(d){// H basılı mı
