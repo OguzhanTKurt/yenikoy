@@ -26,7 +26,7 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
     if(KOY)await dene('Açık dünya işleri',async()=>{
       if(pl.car)leave(true);
       const para0=S.money,saat0=S.t,px0=pl.x,pz0=pl.z;
-      const yerBak=(ad,x,z,yol)=>{iste(isFinite(x)&&isFinite(z)&&isFinite(groundT(x,z)),ad+': konum bozuk');iste(!lakeAt(x,z)&&!dereAt(x,z),ad+': su içinde');iste(!insideB(x,z,1e4),ad+': yapı içinde');if(!yol)iste(!roadAt(x,z),ad+': yol içinde')};
+      const yerBak=(ad,x,z,yol)=>{iste(isFinite(x)&&isFinite(z)&&isFinite(groundT(x,z)),ad+': konum bozuk');iste(!lakeAt(x,z)&&!dereAt(x,z),ad+': su içinde');iste(!insideB(x,z),ad+': yapı içinde');if(!yol)iste(!roadAt(x,z),ad+': yol içinde')};
       iste(IS.panolar.length==2,'2 iş panosu yok');for(const p of IS.panolar)yerBak(p.ad,p.x,p.z);
       iste(IS.alici,'pazar alıcısı yok');yerBak('Pazarcı',IS.alici.x,IS.alici.z);
       iste(IS.balikN.length==9,'9 balık noktası yok');IS.balikN.forEach((b,i)=>{yerBak('Balık '+(i+1),b.x,b.z);iste(isFinite(b.wx+b.wz+b.wy),'balık su noktası bozuk')});

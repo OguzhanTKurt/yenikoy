@@ -19,7 +19,7 @@ const isSn=s=>{s=Math.max(0,s);const m=Math.floor(s/60),k=(s%60).toFixed(1).repl
 const isTemiz=(x,z,r=1.2,yolIzin=false)=>{
   if(!isFinite(x)||!isFinite(z)||x<X0+150||x>X1-150||z<Z0+150||z>Z1-150)return false;
   if(lakeAt(x,z)||dereAt(x,z)||wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2)))return false;
-  if(insideB(x,z,1e4)||evBahce(x,z))return false;
+  if(insideB(x,z)||evBahce(x,z))return false;
   if(!yolIzin&&roadAt(x,z))return false;
   if(r>0&&treePush({x,z},r))return false;
   return true;
@@ -216,7 +216,7 @@ function isKuryeKur(){
   if(APR){
     const W2=(a,b)=>[APR.x+APR.u[0]*a+APR.n[0]*b,APR.z+APR.u[1]*a+APR.n[1]*b];
     const q=W2(13.8,2.4);ox=q[0];oz=q[1];oy=APR.y0+.19;ory=Math.atan2(-APR.n[0],-APR.n[1]);
-    if(insideB(ox,oz,1e4)||roadAt(ox,oz)||lakeAt(ox,oz)||dereAt(ox,oz)){const b=isBosYer(ox,oz,1.6);ox=b[0];oz=b[1];oy=groundT(ox,oz)}
+    if(insideB(ox,oz)||roadAt(ox,oz)||lakeAt(ox,oz)||dereAt(ox,oz)){const b=isBosYer(ox,oz,1.6);ox=b[0];oz=b[1];oy=groundT(ox,oz)}
   }else{const q=isBosYer(-4804,-55,2);ox=q[0];oz=q[1];oy=groundT(ox,oz)}
   const g2=isPanoMesh(ox,oz,oy,ory);
   IS.panolar.push({ad:'Otogar iş panosu',x:ox,z:oz,y:oy,g:g2});
@@ -910,7 +910,7 @@ function isParkurKur(){
     const grp2=new THREE.Group(),l=[],fl=[];
     for(const s of[-1,1]){
       let off=k.hw+1.0,fx=k.x+k.rx*s*off,fz=k.z+k.rz*s*off;
-      if(insideB(fx,fz,1e4)||lakeAt(fx,fz)){off=k.hw+.35;fx=k.x+k.rx*s*off;fz=k.z+k.rz*s*off}
+      if(insideB(fx,fz)||lakeAt(fx,fz)){off=k.hw+.35;fx=k.x+k.rx*s*off;fz=k.z+k.rz*s*off}
       const fy=groundT(fx,fz);
       cy(l,.04,3.8,fx,fy+1.9,fz,0xe8eaec);cy(l,.08,.12,fx,fy+3.82,fz,0xff7a3c);
       const b=new THREE.Mesh(bayrakG,k.i==11?mSon:k.i==0?mAktif:mBek);
