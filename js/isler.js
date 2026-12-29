@@ -5,7 +5,7 @@ const IS={
   panolar:[],alici:null,kuryeTek:[],kurye:null,
   balikN:[],balik:null,
   madN:[],madM:null,
-  yolda:null,yoldaBek:420,
+  yolda:null,yoldaBek:420,yoldaSon:new Set(),
   suru:null,suruBek:210,
   kap:null,
   parkur:null,
@@ -567,7 +567,7 @@ function isYoldaKur(){
   const ucg=mesh(ul);ucg.position.set(0,0,4.2);g.add(ucg);
   g.visible=false;scene.add(g);
   const sur=person({m:'erkek2'});sur.visible=false;sur.an.reach=new V3(.34,1.72,-.22);scene.add(sur);
-  const yi={p:new V3(0,-999,0),l:'Yolda kalana yardım et',f:()=>isYoldaKonus(),r:3.4,c:()=>IS.yolda&&IS.yolda.on&&IS.yolda.faz!='gotur'&&IS.yolda.faz!='bitti'};
+  const yi={p:new V3(0,-999,0),l:'Yolda kalana yardım et',f:()=>isYoldaKonus(),r:3.4,c:()=>IS.yolda&&IS.yolda.on&&!IS.yolda.yar&&IS.yolda.faz!='gotur'&&IS.yolda.faz!='bitti'};
   IT.push(yi);
   IS.yolda={on:0,g,kaput,dort,sur,it:yi,x:0,z:0,ry:0,tip:'aku',faz:'bekle',hedef:null,ad:'Sürücü',bijon:0,pos:.5,yon:1};
   IS.yoldaBek=360+Math.random()*240;
@@ -603,15 +603,47 @@ function isYoldaCikar(zorTip){
     en=[b[0],b[1],b[5]||0,b[3]||b[0],b[4]||b[1]];
   }
   if(!en)return false;
-  const[x,z,ry]=en,y=groundT(x,z);
+  isYoldaKoy(Math.floor(Math.random()*1e9),en[0],en[1],en[2],zorTip||YK_TIP[Math.floor(Math.random()*3)],YK_AD[Math.floor(Math.random()*5)]);
+  return true;
+}
+const YK_TIP=['aku','lastik','yolcu'],YK_AD=['Mehmet','Ali','Ömer','Yusuf','Murat'];
+function isYoldaKoy(no,x,z,ry,tip,ad){// aracı ve sürücüsünü yol kenarına koy
+  const Y=IS.yolda,y=groundT(x,z);
   Y.on=1;Y.x=x;Y.z=z;Y.y=y;Y.ry=ry;Y.faz='bekle';Y.hedef=null;
-  Y.tip=zorTip||['aku','lastik','yolcu'][Math.floor(Math.random()*3)];
-  Y.ad=['Mehmet','Ali','Ömer','Yusuf','Murat'][Math.floor(Math.random()*5)];
+  Y.no=no;Y.tip=tip;Y.ad=ad;Y.yar=null;
   Y.g.position.set(x,y,z);Y.g.rotation.set(0,ry,0);Y.g.visible=true;Y.kaput.visible=true;
   const sx=x+Math.cos(ry)*1.7,sz=z-Math.sin(ry)*1.7,sy=groundT(sx,sz);
   Y.sur.position.set(sx,sy,sz);Y.sur.rotation.y=Math.atan2(-(pl.x-sx),-(pl.z-sz));Y.sur.visible=true;
   Y.it.p.set(sx,sy+1.3,sz);
-  return true;
+}
+/* odadaki herkes aynı yolda kalanı görür: gören herkes bildirir, yaklaşan listeye katılır */
+function isYoldaYaz(s){// kendi bildirimime: [no, x, z, yön, dert, ad, bitti mi, ben ne yapıyorum]
+  const Y=IS.yolda;if(!Y||!Y.on)return;
+  s.yk=[Y.no,+Y.x.toFixed(2),+Y.z.toFixed(2),+Y.ry.toFixed(3),YK_TIP.indexOf(Y.tip),YK_AD.indexOf(Y.ad),Y.faz=='bitti'?1:0,Y.faz=='gotur'||Y.faz=='teslim'?2:Y.faz=='calis'||Y.faz=='lastik'?1:0];
+}
+const isYoldaGec=k=>Array.isArray(k)&&k.length==8&&k.every(Number.isFinite)&&!!YK_TIP[k[4]]&&!!YK_AD[k[5]];
+function isYoldaSil(no){IS.yoldaSon.add(no);if(IS.yolda&&IS.yolda.on&&IS.yolda.no==no)isYoldaKaldir()}// yolcu köyüne bırakıldı, herkeste kalkar
+function isYoldaAg(){
+  const Y=IS.yolda,n=performance.now(),L=[];
+  for(const u of ON.p.values())if(n-u.son<4000&&isYoldaGec(u.yk)&&!IS.yoldaSon.has(u.yk[0]))L.push([u,u.yk]);
+  const yakin=k=>{let D=Math.hypot(pl.x-k[1],pl.z-k[2]);for(const u of ON.p.values())if(u.y>-900)D=Math.min(D,Math.hypot(u.x-k[1],u.z-k[2]));return D};
+  // önce yardım edilen, sonra numarası küçük olan: iki ayrı kişi aynı anda çıktıysa herkes aynısını seçer
+  const yard=no=>L.some(([,k])=>k[0]==no&&k[7])||Y.on&&Y.no==no&&/calis|lastik|gotur|teslim/.test(Y.faz)?0:1;
+  if(IS.etkin!='yolda'){
+    let e=Y.on&&Math.hypot(pl.x-Y.x,pl.z-Y.z)<680?[yard(Y.no),Y.no]:null,s=null;
+    for(const[,k]of L){if(Math.hypot(pl.x-k[1],pl.z-k[2])>680||k[6]&&yakin(k)>110)continue;const q=[yard(k[0]),k[0]];if(!e||q[0]<e[0]||q[0]==e[0]&&q[1]<e[1]){e=q;s=k}}
+    if(s&&!(Y.on&&s[0]==Y.no)){if(Y.on)isYoldaKaldir();isYoldaKoy(s[0],s[1],s[2],s[3],YK_TIP[s[4]],YK_AD[s[5]])}
+  }
+  if(!Y.on)return;
+  let yar=null;for(const[u,k]of L)if(k[0]==Y.no){if(k[7]&&(!yar||u.j<yar.j))yar=u;if(k[6]&&Y.faz!='bitti'){isYoldaBirak();Y.faz='bitti';Y.kaput.visible=false}}
+  const ben=/calis|lastik|gotur|teslim/.test(Y.faz);
+  if(yar&&ben&&ON.j<yar.j)yar=null;// ikisi aynı anda başladıysa odada önce olan sürdürür
+  if(yar&&IS.etkin=='yolda'){isYoldaBirak();Y.faz='bekle';toast(yar.ad+' yardım ediyor.','n',2600)}
+  Y.yar=yar;Y.sur.visible=!(yar&&yar.yk[7]==2)&&Y.faz!='gotur'&&Y.faz!='teslim';
+}
+function isYoldaBirak(){// başkası üstlendi ya da bitirdi: bendeki iş kapanır
+  if(IS.etkin!='yolda')return;if(mode=='lastik'){mode=null;menK=performance.now();lock()}
+  if(dlg&&dlg.name==IS.yolda.ad){dlg=null;busy=false;show('kon',0)}IS.etkin=null;IS.hedef=null;show('isSay',0);show('isOyun',0);
 }
 function isYoldaOdul(){
   const Y=IS.yolda,v=isVeri();v.yolda=(v.yolda||0)+1;
@@ -1119,16 +1151,18 @@ function isTick(t){
   // 4. Yolda kalanlar
   const Y=IS.yolda;
   if(Y){
+    if(ODA&&ON.on&&(IS.yoldaW=(IS.yoldaW||0)-d)<=0){IS.yoldaW=.3;isYoldaAg()}
     if(!Y.on){
       if(pl.car&&!pl.yolcu&&Math.abs(pl.car.v)>4&&!IS.etkin&&!busy){
         IS.yoldaBek-=d;
         if(IS.yoldaBek<=0){if(!isYoldaCikar(false))IS.yoldaBek=35}
       }
     }else{
-      const dy=Math.hypot(pl.x-Y.x,pl.z-Y.z);
+      const dy=Math.hypot(pl.x-Y.x,pl.z-Y.z);let bx_=pl.x,bz_=pl.z,by_=dy;// sürücü en yakın oyuncuya bakar
+      if(ODA)for(const u of ON.p.values())if(u.y>-900){const D=Math.hypot(u.x-Y.x,u.z-Y.z);if(D<by_){by_=D;bx_=u.x;bz_=u.z}}
       Y.dort.visible=Math.floor(t*2.4)%2==0&&Y.faz!='bitti';
       if(Y.sur.visible&&dy<90){
-        Y.sur.rotation.y=Math.atan2(-(pl.x-Y.sur.position.x),-(pl.z-Y.sur.position.z));
+        Y.sur.rotation.y=Math.atan2(-(bx_-Y.sur.position.x),-(bz_-Y.sur.position.z));
         Y.sur.an.talk=Y.faz=='bekle'&&Math.sin(t*3)>0;
         if(Y.faz=='bekle'){Y.sur.an.reach.set(.32+Math.sin(t*7)*.18,1.72+Math.cos(t*7)*.08,-.22);Y.sur.an.rt=.31}
         Y.sur.an.update(d);
@@ -1141,9 +1175,9 @@ function isTick(t){
         const dh=Math.hypot(pl.x-Y.hedef.x,pl.z-Y.hedef.z);
         if(dh<18||(dh<36&&(!pl.car||Math.abs(pl.car.v)<2.5))){
           Y.faz='teslim';
-          talk(Y.ad,[`${Y.hedef.ad}'e getirdin, büyük iyilik ettin gardaş. Sağ olasın.`],()=>{isYoldaOdul();isYoldaKaldir()});
+          talk(Y.ad,[`${Y.hedef.ad}'e getirdin, büyük iyilik ettin gardaş. Sağ olasın.`],()=>{const no=Y.no;isYoldaOdul();isYoldaKaldir();if(ODA){isYoldaSil(no);olay({e:'yks',no})}});
         }
-      }else if(((Y.faz=='bekle'||Y.faz=='aku')&&dy>720)||(Y.faz=='bitti'&&dy>120))isYoldaKaldir();
+      }else if(((Y.faz=='bekle'||Y.faz=='aku')&&dy>720)||(Y.faz=='bitti'&&by_>120))isYoldaKaldir();
     }
   }
   // 5. Sürü geçişi

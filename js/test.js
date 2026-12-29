@@ -161,6 +161,9 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       for(let i=0;i<4;i++){IS.yolda.pos=.5;isTus('KeyE')}while(dlg)nextLine();iste(!mode&&!IS.etkin,'lastik bitmedi');isYoldaKaldir();
       iste(isYoldaCikar('yolcu'),'yolcu olayı çıkmadı');isYoldaKonus();while(dlg)nextLine();iste(IS.etkin=='yolda'&&IS.yolda.faz=='gotur','yolcu başlamadı');
       isVazgec(true);isYoldaKaldir();iste(!IS.etkin,'yolcu vazgeçmedi');
+      // odada aynı yolda kalan: bildirimden kurulan, bildirenle aynı olmalı
+      iste(isYoldaCikar('lastik'),'ikinci lastik olayı çıkmadı');{const Y=IS.yolda,b={},o=[Y.no,Y.x,Y.z,Y.tip,Y.ad];isYoldaYaz(b);const k=JSON.parse(JSON.stringify(b.yk));iste(isYoldaGec(k),'yolda kalan bildirimi bozuk');isYoldaKaldir();const c={};isYoldaYaz(c);iste(!c.yk,'kalkan olay bildiriliyor');
+        isYoldaKoy(k[0],k[1],k[2],k[3],YK_TIP[k[4]],YK_AD[k[5]]);iste(Y.no==o[0]&&Math.hypot(Y.x-o[1],Y.z-o[2])<.02&&Y.tip==o[3]&&Y.ad==o[4],'yolda kalan karşıda farklı');isYoldaSil(k[0]);iste(!Y.on,'bırakılan yolcunun aracı kalkmadı');IS.yoldaSon.clear()}
       // 5. Sürü geçişi: TRDUR, sabır ve korna
       iste(isSuruCikar(true),'sürü çıkmadı');const S2=IS.suru;S2.u=0;const sh=Math.atan2(-S2.tx,-S2.tz);
       const lim=Math.min(...(window.TRDUR||[]).map(f=>f(S2.cx-S2.tx*10,S2.cz-S2.tz*10,sh,10)));iste(lim===0,'TRDUR trafiği durdurmadı');
