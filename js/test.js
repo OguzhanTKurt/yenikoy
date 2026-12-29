@@ -79,6 +79,65 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
     });
     // deneme yeri: meydan
     // deneme yeri: isler
+    if(KOY)await dene('Açık dünya işleri',async()=>{
+      if(pl.car)leave(true);
+      const para0=S.money,saat0=S.t,px0=pl.x,pz0=pl.z;
+      const yerBak=(ad,x,z,yol)=>{iste(isFinite(x)&&isFinite(z)&&isFinite(groundT(x,z)),ad+': konum bozuk');iste(!lakeAt(x,z)&&!dereAt(x,z),ad+': su içinde');iste(!insideB(x,z),ad+': yapı içinde');if(!yol)iste(!roadAt(x,z),ad+': yol içinde')};
+      iste(IS.panolar.length==2,'2 iş panosu yok');for(const p of IS.panolar)yerBak(p.ad,p.x,p.z);
+      iste(IS.alici,'pazar alıcısı yok');yerBak('Pazarcı',IS.alici.x,IS.alici.z);
+      iste(IS.balikN.length==9,'9 balık noktası yok');IS.balikN.forEach((b,i)=>{yerBak('Balık '+(i+1),b.x,b.z);iste(isFinite(b.wx+b.wz+b.wy),'balık su noktası bozuk')});
+      iste(IS.madN.length==60,'60 madımak yok');IS.madN.forEach((m,i)=>yerBak('Madımak '+(i+1),m.x,m.z));
+      iste(IS.kap,'kaplıca yok');yerBak('Kaplıca',IS.kap.x,IS.kap.z);
+      iste(IS.parkur&&IS.parkur.kapilar.length==12,'12 kapılı parkur yok');yerBak('Parkur başı',IS.parkur.bx,IS.parkur.bz);
+      IS.parkur.kapilar.forEach((k,i)=>iste(isFinite(k.x+k.z+k.y),'kapı '+(i+1)+' bozuk'));
+      iste(IS.parkur.bronz>IS.parkur.gumus&&IS.parkur.gumus>IS.parkur.altin,'parkur süre sırası bozuk');
+      // 1. Kurye: başlat, ilerlet, teslim et, vazgeç
+      iste(IS.kuryeTek.length==3,'3 kurye işi yok');
+      isKuryeBasla(IS.kuryeTek[0]);iste(IS.etkin=='kurye'&&IS.hedef,'kurye başlamadı');
+      yerBak('Kurye alıcısı',IS.kurye.rx,IS.kurye.rz);
+      const s0=IS.kurye.kalan;git(.3);iste(IS.kurye.kalan<s0,'kurye sayacı işlemiyor');
+      isParkurBasla();iste(IS.etkin=='kurye','aynı anda iki iş başladı');
+      const p1=S.money;isKuryeTeslim();while(dlg)nextLine();iste(S.money>p1&&!IS.etkin,'kurye teslimi çalışmadı');
+      isKuryeBasla(IS.kuryeTek[0]);isVazgec(true);iste(!IS.etkin,'kurye vazgeçmedi');
+      // 2. Balık: başlat, vur, çek, yakala ve PAZAR'da sat
+      tp(IS.balikN[0].x,IS.balikN[0].z,0);isBalikBasla(IS.balikN[0]);iste(IS.etkin=='balik'&&mode=='balik','balık başlamadı');
+      IS.balik.t=.01;git(.1);iste(IS.balik.faz=='vurdu','balık vurmadı');
+      isTus('KeyE');iste(IS.balik.faz=='cek','balık çekmeye geçmedi');
+      IS.balik.ger=.5;IS.balik.iler=.99;git(.2);iste(!IS.etkin&&!mode&&(S.f.is.balik||[]).length>0,'balık yakalanmadı');
+      iste(Array.isArray(window.PAZAR)&&window.PAZAR.length>=2,'PAZAR kaydı yok');
+      const p2=S.money;isBalikSat();iste(S.money>p2&&!S.f.is.balik.length,'balık satılmadı');
+      // 3. Madımak: topla, 1 oyun günü sonra yeniden çık, sat
+      isMadTopla(0);iste(!isMadVar(0)&&(S.f.is.mad||0)>=1,'madımak toplanmadı');
+      IS.gun+=1.05;isMadYenile();iste(isMadVar(0),'madımak yeniden çıkmadı');
+      const p3=S.money;isMadSat();iste(S.money>p3&&!S.f.is.mad,'madımak satılmadı');
+      // 4. Yolda kalanlar: akü, lastik, yolcu
+      iste(isYoldaCikar('aku'),'akü olayı çıkmadı');yerBak('Yolda kalan',IS.yolda.x,IS.yolda.z);
+      cars[0].x=IS.yolda.x+2;cars[0].z=IS.yolda.z;place(cars[0],0);isYoldaKonus();while(dlg)nextLine();iste(IS.yolda.faz=='bitti'&&!IS.etkin,'akü yardımı bitmedi');isYoldaKaldir();
+      iste(isYoldaCikar('lastik'),'lastik olayı çıkmadı');isYoldaKonus();while(dlg)nextLine();iste(mode=='lastik','lastik oyunu açılmadı');
+      for(let i=0;i<4;i++){IS.yolda.pos=.5;isTus('KeyE')}while(dlg)nextLine();iste(!mode&&!IS.etkin,'lastik bitmedi');isYoldaKaldir();
+      iste(isYoldaCikar('yolcu'),'yolcu olayı çıkmadı');isYoldaKonus();while(dlg)nextLine();iste(IS.etkin=='yolda'&&IS.yolda.faz=='gotur','yolcu başlamadı');
+      isVazgec(true);isYoldaKaldir();iste(!IS.etkin,'yolcu vazgeçmedi');
+      // 5. Sürü geçişi: TRDUR, sabır ve korna
+      iste(isSuruCikar(true),'sürü çıkmadı');const S2=IS.suru;S2.u=0;const sh=Math.atan2(-S2.tx,-S2.tz);
+      const lim=Math.min(...(window.TRDUR||[]).map(f=>f(S2.cx-S2.tx*10,S2.cz-S2.tz*10,sh,10)));iste(lim===0,'TRDUR trafiği durdurmadı');
+      tp(S2.cx-S2.tx*10,S2.cz-S2.tz*10,sh);S2.sabir=9.9;git(.2);iste(S2.selam,'çoban selam vermedi');
+      cars[0].x=pl.x;cars[0].z=pl.z;place(cars[0],0);enter(cars[0]);K.KeyH=1;git(.1);K.KeyH=0;git(.05);leave(true);iste(S2.hizK>2,'korna sürüyü hızlandırmadı');
+      isSuruBit();iste(!IS.suru.on,'sürü kapanmadı');
+      // 6. Akçaağıl kaplıcası
+      S.money=Math.max(S.money,100);const st0=S.t;isKaplicaGir();for(let i=0;i<50&&(busy||IS.hizB<=0);i++)await bek(50);
+      iste(IS.hizB>500&&pl.hizK>1.1,'kaplıca hız etkisi yok');
+      if(!ODA)iste(Math.abs(((S.t-st0+24)%24)-2)<.25,'kaplıca saati 2 saat ilerletmedi');
+      IS.hizB=0;pl.hizK=1;
+      // 7. Barajın yolu süre denemesi
+      isParkurBasla();iste(IS.etkin=='parkur','parkur başlamadı');
+      for(const k of IS.parkur.kapilar){pl.x=IS.parkur.px=k.x;pl.z=IS.parkur.pz=k.z;pl.y=k.y;git(.05)}
+      iste(!IS.etkin&&isFinite(S.f.is.parkur),'parkur bitmedi');
+      isParkurBasla();isVazgec(true);
+      while(dlg)nextLine();if(!$('men').classList.contains('hid'))closeMenu();busy=false;mode=null;
+      iste(!IS.etkin&&!IS.hedef&&!IS.suru.on&&!IS.yolda.on,'sonunda etkin iş kaldı');
+      S.money=para0;S.t=saat0;tp(px0,pz0,0);
+      return`${IS.panolar.length} pano, ${IS.balikN.length} balık, ${IS.madN.length} madımak, ${IS.parkur.kapilar.length} kapı (${isVir(IS.parkur.km)} km)`;
+    });
     // deneme yeri: kavsak
     await dene('Menü ve harita',()=>{pause();iste($('men').querySelectorAll('button').length>4,'menü boş');closeMenu();mapToggle();mapToggle();busy=false});
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});

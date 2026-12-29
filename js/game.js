@@ -242,7 +242,7 @@ function walk(d){
   const an=me.an;if(pl.sit){if(K.KeyW||K.KeyS||K.KeyA||K.KeyD||K.Space||joy.x||joy.y)kalk();else{an.mode='otur';an.o.yuk=.42;me.position.set(pl.x,pl.y,pl.z);me.rotation.y=pl.sit.ry;an.lookY=clamp(wrap(pl.yaw-me.rotation.y),-1.1,1.1);an.lookX=clamp(-pl.pitch,-.5,.5);return}}
   if(touch&&!PAD.on){pl.don=joy.x?Math.min(1,(pl.don||0)+d*3.2):0;if(joy.x){pl.yaw=wrap(pl.yaw-joy.x*d*lerp(1.1,2.5,pl.don));if(!joy.y&&pl.sp<.4)me.rotation.y+=wrap(pl.yaw-me.rotation.y)*(1-Math.exp(-d*7))}}
   let fx=(K.KeyD||K.ArrowRight?1:0)-(K.KeyA||K.ArrowLeft?1:0)+(touch&&!PAD.on?0:joy.x||0),fz=(K.KeyS||K.ArrowDown?1:0)-(K.KeyW||K.ArrowUp?1:0)+(joy.y||0);const L=Math.hypot(fx,fz);if(L>1){fx/=L;fz/=L}
-  const run=K.ShiftLeft||K.ShiftRight,ins=inHouse(),sp=L>.05?(PAD.on?Math.min(1,.3+L*.75):1)*(pl.yuz?(run?3.1:1.45):(run?(ins?3.2:6.6):(ins?1.7:2.1))*(1-.62*clamp((pl.der||0)/1.2,0,1))):0;
+  const run=K.ShiftLeft||K.ShiftRight,ins=inHouse(),sp=L>.05?(PAD.on?Math.min(1,.3+L*.75):1)*(pl.yuz?(run?3.1:1.45):(run?(ins?3.2:6.6)*(pl.hizK||1):(ins?1.7:2.1))*(1-.62*clamp((pl.der||0)/1.2,0,1))):0;
   // hız vektörü ivmelenir ve yavaşlar; gövde hareket yönüne yumuşak döner
   const s=Math.sin(pl.yaw),c=Math.cos(pl.yaw),ux=(fx*c+fz*s),uz=(-fx*s+fz*c),acc=pl.yuz?(L>.05?2.6:1.5):pl.gr?(L>.05?9:12):2.5;pl.vx=pl.vx||0;pl.vz=pl.vz||0;let ax=ux*sp-pl.vx,az=uz*sp-pl.vz;const al=Math.hypot(ax,az),am=Math.min(al,acc*(1+pl.sp*.35)*d);if(al>1e-5){pl.vx+=ax/al*am;pl.vz+=az/al*am}
   const v0=Math.hypot(pl.vx,pl.vz),ox=pl.x,oz=pl.z;if(v0>.02){const sl=pl.yuz?1:clamp(1-(H(pl.x+pl.vx/v0,pl.z+pl.vz/v0)-H(pl.x,pl.z))*.9,.3,1.1);pl.x+=pl.vx*d*sl;pl.z+=pl.vz*d*sl;if(L>.05){const q=wrap(Math.atan2(-pl.vx,-pl.vz)-me.rotation.y),st=q*(1-Math.exp(-d*(pl.yuz?4:10)));me.rotation.y+=st;pl.turn=damp(pl.turn||0,st/Math.max(d,.001),8,d)}}else pl.turn=0;
@@ -309,6 +309,7 @@ function key(k){
   if(mode=='otobus'){if(k=='KeyT'){sohAc();return}if(k=='KeyE'||k=='Space'||k=='Enter')sahneAtla();return}
   if(mode=='halay'){if(k=='KeyE'||k=='Space')beat();if(k=='Escape'){mode=null;me.an.mode='gez'}return}
   if(mode=='ant'){if(k=='KeyE'||k=='Escape'||k=='KeyF')mode=null;return}
+  if(mode&&window.isTus&&isTus(k))return;
   if(k=='KeyE')interact();if(k=='KeyF'){if(pl.car)leave();else{const b=binilecek();if(b)b.f()}}
   if(k=='KeyV')pl.first=!pl.first;if(k=='KeyB'){scope=!scope&&!pl.car;show('dur',scope)}if(k=='KeyR')radPanel();if(k=='KeyG')arabaCagir();if(k=='KeyT'||k=='Enter'&&ODA)sohAc();if(k=='Escape'||k=='KeyP')pause();
 }
@@ -317,7 +318,7 @@ addEventListener('pointermove',e=>{if(!play||busy)return;if(e.pointerType=='touc
 addEventListener('pointerup',e=>{drag=false;if(tl&&tl.id==e.pointerId)tl=null});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&sohAcik()){lockWas=false;sohKapa();return}if(document.pointerLockElement&&busy&&!$('men').classList.contains('hid'))document.exitPointerLock();if(!document.pointerLockElement&&play&&!busy&&!dlg&&$('har').classList.contains('hid')&&lockWas&&!RAD.panel&&performance.now()-menK>350)pause();lockWas=!!document.pointerLockElement});let lockWas=false;
 let cur=null;const fw=new V3,tv=new V3;
-function pick(){cur=null;let best=1e9;if(busy||mode)return;if(pl.car){if(cur=cikisTeklif())return;if(pl.car.kind=='traktor'){const b=near(bales.filter(b=>!b.up));if(S.q==17&&b&&Math.hypot(b.x-pl.car.x,b.z-pl.car.z)<5.5)cur={l:'Balyayı römorka yükle',f:()=>{balyaYukle(b,S.bales++);snd.nz(.25,.2,500);snd.coin()}};else if(S.q==18&&Math.hypot(tr.x-DROP[0],tr.z-DROP[1])<11)cur={l:'Balyaları indir',f:()=>{bales.forEach((b,i)=>stack(i));S.f.hasat=1;odul('yev',400,'Samanlık doldu, 400 ₺ yevmiye.');snd.nz(.4,.25,400);save()}}}return}
+function pick(){cur=null;let best=1e9;if(busy||mode)return;if(pl.car){if(cur=cikisTeklif())return;if(cur=window.isAracSec?.())return;if(pl.car.kind=='traktor'){const b=near(bales.filter(b=>!b.up));if(S.q==17&&b&&Math.hypot(b.x-pl.car.x,b.z-pl.car.z)<5.5)cur={l:'Balyayı römorka yükle',f:()=>{balyaYukle(b,S.bales++);snd.nz(.25,.2,500);snd.coin()}};else if(S.q==18&&Math.hypot(tr.x-DROP[0],tr.z-DROP[1])<11)cur={l:'Balyaları indir',f:()=>{bales.forEach((b,i)=>stack(i));S.f.hasat=1;odul('yev',400,'Samanlık doldu, 400 ₺ yevmiye.');snd.nz(.4,.25,400);save()}}}return}
   if(pl.sit)return;cam.getWorldDirection(fw);const ey=pl.y+1.5;for(const o of IT){if(o.c&&!o.c())continue;const dx=o.p.x-pl.x,dz=o.p.z-pl.z,h=Math.hypot(dx,dz);if(h>o.r+.2||Math.abs(o.p.y-ey)>1.6)continue;tv.set(dx,(o.p.y-ey)*.6,dz).normalize();const a=tv.dot(fw);if(h>.7&&a<.25&&!o.her)continue;const s=h*.6-a*1.6;if(s<best){best=s;cur=o}}}
 function interact(){if(pl.sit){kalk();return}if(cur){if(cur.p&&!pl.car&&!cur.l?.includes?.('otur')){me.worldToLocal(me.an.reach=cur.p.clone());me.an.reach.clampLength(0,2);me.an.rt=.62}cur.f();K.KeyE=0}}
 
