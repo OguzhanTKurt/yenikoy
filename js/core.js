@@ -198,13 +198,13 @@ function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;if(i)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
       const key=Math.floor(p[i][0]/chunk)+','+Math.floor(p[i][1]/chunk);let o=B.get(key);if(!o)B.set(key,o={p:[],u:[],c:[],i:[],k:[]});
-      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ort=m>3&&[-1,1].map(k=>yolda(p[i][0]-dz*(hw+.15)*k,p[i][1]+dx*(hw+.15)*k,r)),cl=ort&&r.c==0&&(ort[0]||ort[1])?.75:r.c,emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e;o.p.push(x,H(x,z)+(dis?-.10:off(r)),z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:0)});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
+      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ks=yama&&KAV.hazir?KAV.seritKes(p[i][0],p[i][1],r):0,ort=m>3&&[-1,1].map(k=>{const x=p[i][0]-dz*(hw+.15)*k,z=p[i][1]+dx*(hw+.15)*k;return yolda(x,z,r)||(ks==1&&!!KAV.yol(x,z))}),cl=ks==1?(r.c==0?.75:r.c<3?1.48:3.2):ort&&r.c==0&&(ort[0]||ort[1])?.75:ks==2&&r.c==0?.25:r.c,emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e,yk=dis?-.10:(yama&&KAV.hazir&&r.c>0&&r.c<4?KAV.kot(x,z,r):off(r));o.p.push(x,H(x,z)+yk,z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:0)});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
       if(cur&&cur!==o){const s=emit(cur);bag(cur,prev,s);prev=emit(o)}
       else{const s=emit(o);if(cur)bag(o,prev,s);prev=s}
       cur=o;
     }
   }
-  for(const y of yama||[]){const o=B.get(Math.floor(y.x/chunk)+','+Math.floor(y.z/chunk));if(!o)continue;const s=o.p.length/3,c=y.c<3?1.5:3.2,h=RO[y.c]+.04;for(const f of[0,.55,1])for(let k=0;k<16;k++){const a=k/16*TAU,x=y.x+Math.cos(a)*y.R*f,z=y.z+Math.sin(a)*y.R*f;o.p.push(x,H(x,z)+h,z);o.u.push(y.R*f,0);o.c.push(c,y.R,0)}
+  if(yama&&KAV.hazir)KAV.asfaltEkle(B,chunk);else for(const y of yama||[]){const o=B.get(Math.floor(y.x/chunk)+','+Math.floor(y.z/chunk));if(!o)continue;const s=o.p.length/3,c=y.c<3?1.5:3.2,h=RO[y.c]+.04;for(const f of[0,.55,1])for(let k=0;k<16;k++){const a=k/16*TAU,x=y.x+Math.cos(a)*y.R*f,z=y.z+Math.sin(a)*y.R*f;o.p.push(x,H(x,z)+h,z);o.u.push(y.R*f,0);o.c.push(c,y.R,0)}
     for(let f=0;f<2;f++)for(let k=0;k<16;k++){const a=s+f*16+k,b=s+f*16+(k+1)%16;o.i.push(a,b,a+16,b,b+16,a+16)}}
   for(const[key,o]of B){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(o.p.map((_,i)=>i%3==1?1:0),3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.setAttribute('cls',new THREE.Float32BufferAttribute(o.c,3));g.setIndex(o.k.concat(o.i));const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);if(min||far<1e9){const q=key.split(',');cells.push({yol:1,I:m,x:(+q[0]+.5)*chunk,z:(+q[1]+.5)*chunk,min,far})}}
 }
@@ -215,7 +215,7 @@ function makeRoads(){
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vC,vU;varying float vO;varying vec3 vP;uniform float uSnow;'+NOISE).replace('#include <color_fragment>',`{
       float d=length(vP-cameraPosition),a=abs(vU.x),e=vC.y-a,n=vn(vP.xz*1.7)*.5+vn(vP.xz*.35)*.5,g=mix(vn(vP.xz*9.),.5,smoothstep(20.,90.,d));vec3 c;float al=1.;vec3 tp=mix(S(.55,.50,.36),S(.66,.60,.45),n)*(.86+g*.28);
       if(vC.x<2.5){c=mix(S(.40,.40,.41),S(.52,.51,.49),n)*(.88+g*.24);
-        if(vC.x<.5){float l=smoothstep(.10,.06,abs(e-.45));l=max(l,smoothstep(.10,.06,a)*step(.5,fract(vU.y/12.)));c=mix(c,vec3(.75),l*.85);}
+        if(vC.x<.5){float l=smoothstep(.10,.06,abs(e-.45));l=max(l,smoothstep(.10,.06,a)*step(.5,fract(vU.y/(vC.x>.15?4.:12.))));c=mix(c,vec3(.75),l*.85);}
         else if(vC.x>.9&&abs(vC.x-1.5)>.1){c=mix(c,S(.36,.35,.34),smoothstep(.62,.7,vn(vP.xz*.22+4.))*.6);}
         al=smoothstep(0.,vC.x<.5?.15:.7,e+(n-.5)*.7);}
       else if(vC.x<3.5){c=mix(S(.55,.53,.49),S(.66,.61,.52),n)*(.86+g*.28);al=smoothstep(0.,.8,e+(n-.5)*.8);}
@@ -242,11 +242,11 @@ function gobek(g){// orta ada: bordür, hafif bombeli çim, çalılar ve ortada 
   for(let i=0;i<R*5;i++){const[x,z]=yer(R*(.78+.1*hash(i,3)),i*2.4);sp(l,.07,.07,.07,x,y(x,z)+.36,z,[0xd8433a,0xf0c93a,0xf2efe6][i%3])}
   const h=y(g.x,g.z)+.4;cy(l,.11,1.5,g.x,h+.7,g.z,0x6a5138);for(const[r,q,s]of[[1.35,1.5,1.5],[1.05,2.5,1.4],[.7,3.4,1.3],[.34,4.2,1.1]])cn(l,r,s,g.x,h+q,g.z,0x3d5d3a);boxCollider(g.x,g.z,.6,.6,0,h,2);
   const m=new THREE.Mesh(G,snowTop(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.6)),b=new THREE.Mesh(merge(l),vMat);m.receiveShadow=b.castShadow=b.receiveShadow=true;m.matrixAutoUpdate=b.matrixAutoUpdate=false;scene.add(m,b)}
-function roadAt(x,z){const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||s[5]<best[5]))best=s}return best}
+function roadAt(x,z){if(KAV.hazir&&KAV.adaIc(x,z))return null;const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||s[5]<best[5]))best=s}const kv=KAV.yol(x,z);return kv&&(!best||kv[5]<best[5])?kv:best}
 function groundT(x,z,feet){// yol, kenarındaki eğimli banket, köprü ve göbekler
   for(const g of GOB){const d=Math.hypot(x-g.x,z-g.z);if(d<g.ic+.05)return H(x,z)+RO[1]+lerp(.42,.2,d/g.ic)}
   const ky=kopruAt(x,z);if(ky!==null){if(feet===undefined||feet>=ky-.38)return ky;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
-  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=0;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}if(y)return H(x,z)+y;const a=aprH(x,z);if(a)return H(x,z)+a;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
+  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=KAV.zemin(x,z);if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=s[5]>0&&s[5]<4&&KAV.hazir?KAV.kot(x,z,s.r):RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}if(y)return H(x,z)+y;const a=aprH(x,z);if(a)return H(x,z)+a;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
 
 function waterMat(river){
   return new THREE.ShaderMaterial({uniforms:{t:U.t,sunD:U.sunD,sunC:U.sunC,skyC:U.skyC,horC:U.horC,fogD:U.fogD,snow:U.snow,uNoi:U.noi,uFb:U.fb},transparent:true,polygonOffset:river,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.DoubleSide,
@@ -314,7 +314,7 @@ function boxCollider(x,z,w,d,r,y,h){if(koyYok)return{};const o={x,z,w:w/2,d:d/2,
   for(let i=Math.floor((x-R)/40);i<=Math.floor((x+R)/40);i++)for(let j=Math.floor((z-R)/40);j<=Math.floor((z+R)/40);j++){const k=i*1000+j;(bGrid.get(k)||bGrid.set(k,[]).get(k)).push(o)}return o}
 function pushOut(p,r,feet){// p: {x,z}
   let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4||o.kop&&feet<o.y-.42)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
-    if(a>0&&b>0){hit=1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
+    if(a>0&&b>0){hit|=o.bar?2:1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
   return hit}
 function insideB(x,z,y){const l=bGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const o of l){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w+.2&&Math.abs(dx*o.s+dz*o.c)<o.d+.2&&!(y>=o.y+o.h))return o}return null}
 // Ovaya yayılmış eşler karelere bölünür: görünmeyen kare çizilmez, uzaktaki sadeleşir ya da kapanır.
@@ -327,7 +327,7 @@ function inst(g,m,list,o={}){
     I.computeBoundingSphere();I.castShadow=I.receiveShadow=true;I.matrixAutoUpdate=false;scene.add(I);cell(I,o.lod?[[0,G],[o.lod[0],o.lod[1]]]:null,o.far||1e9)}
 }
 function cell(I,lod,far=1e9,half=1e9){const b=I.boundingSphere;cells.push({I,x:b.center.x,z:b.center.z,r:b.radius,lod,far,half,n:I.count})}
-function updCells(x,z,f){if(!f&&Math.hypot(x-celX,z-celZ)<25)return;celX=x;celZ=z;const k=U.uzak||1;updYak(x,z);
+function updCells(x,z,f){if(!f&&Math.hypot(x-celX,z-celZ)<25)return;celX=x;celZ=z;const k=U.uzak||1;updYak(x,z);if(KAV.uzak)KAV.uzak(x,z);if(KAV.tick&&!anim.includes(KAV.tick))anim.push(KAV.tick);
   for(const c of cells){const D=Math.hypot(c.x-x,c.z-z);if(c.yol){c.I.visible=D>=c.min&&D<c.far*(c.far>2e3?k:1);continue}const d=Math.max(0,D-c.r);c.I.visible=d<c.far*k;if(!c.I.visible)continue;if(c.lod){let g=c.lod[0][1];for(const l of c.lod)if(d>=l[0]*k)g=l[1];c.I.geometry=g}c.I.count=d>c.half*k?Math.ceil(c.n*.5):c.n}}
 const gCyl8=new THREE.CylinderGeometry(1,1,1,8);
 function solar(l,x,y,z,az){const cy=(l,r,h,x,y,z,c,rx,ry,rz)=>put(l,az?gCyl8:gCyl,x,y,z,c,rx,ry,rz,r,h,r);bx(l,2.0,.06,1.1,x-.0,y+.75,z+.35,0x1d2b3a,.75);bx(l,.04,.07,1.12,x,y+.755,z+.35,0xb9c0c4,.75);for(const s of[-1,1]){bx(l,.05,1.3,.05,x+s*.8,y+.65,z-.15,0x8d959a);bx(l,.05,.06,1.12,x+s*1,y+.76,z+.35,0xc4cacd,.75)}cy(l,.27,2.1,x,y+1.45,z-.2,0xd8dcde,0,0,Math.PI/2);cy(l,.16,.9,x+.4,y+1.95,z-.2,0xc9ced1,0,0,Math.PI/2)}
@@ -406,7 +406,7 @@ function makeGrass(){
 function setGrass(n,R=0){// n: yakındaki kare sayısı, R: uzak çimenin bittiği yer (m)
   gN=n;const r0=n*gC/2-1,cf=q=>2*Math.min(q.M/2,Math.ceil((R+1)/q.C));R=n&&R>r0*1.15?R:0;const n1=R?cf(CIM[1]):0,r1=n1*CIM[1].C/2-1,n2=R>r1*1.1?cf(CIM[2]):0;
   [[n,r0,0],[n1,Math.min(r1,R),r0],[n2,n2*CIM[2].C/2-2,r1]].forEach(([N,d,ic],i)=>{const L=CIM[i];L.ic.value=Math.max(0,ic);if(N==L.N)return;L.N=N;L.dis.value=Math.max(1,d);L.o.visible=N>0;L.o.count=N*N;L.h.fill(1e8);L.gx=1e9})}
-const gM=new THREE.Matrix4,cimYok=(x,z)=>wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||insideB(x,z)||lakeAt(x,z)||aprH(x,z)||noGrass.some(q=>x>q[0]&&x<q[1]&&z>q[2]&&z<q[3]);
+const gM=new THREE.Matrix4,cimYok=(x,z)=>wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||KAV.adaIc(x,z)||insideB(x,z)||lakeAt(x,z)||aprH(x,z)||noGrass.some(q=>x>q[0]&&x<q[1]&&z>q[2]&&z<q[3]);
 function updGrass(x,z){CIM.forEach((L,no)=>{const N=L.N,C=L.C,G=L.o,h=L.h;if(!N)return;const ci=Math.floor(x/C),cj=Math.floor(z/C);if(ci==L.gx&&cj==L.gz)return;L.gx=ci;L.gz=cj;let ch=0;
   for(let a=-N/2;a<N/2;a++)for(let b=-N/2;b<N/2;b++){const i=ci+a,j=cj+b,k=((i%N)+N)%N*N+((j%N)+N)%N;if(h[k*2]==i&&h[k*2+1]==j)continue;h[k*2]=i;h[k*2+1]=j;ch=1;
     const r1=hash(i,j),r2=hash(j,i+7),px=(i+r1)*C,pz=(j+r2)*C;let s=.20+r2*.34,w=s*1.9;if(no)w=C*(1.05+r1*.4);const den=hash(Math.floor(px/9),Math.floor(pz/9))*.5+hash(Math.floor(px/3.3),Math.floor(pz/3.3))*.5,y=H(px,pz),e=no?w*.5:.4;

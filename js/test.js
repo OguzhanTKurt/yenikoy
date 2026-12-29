@@ -173,6 +173,69 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       return`${IS.panolar.length} pano, ${IS.balikN.length} balık, ${IS.madN.length} madımak, ${IS.parkur.kapilar.length} kapı (${isVir(IS.parkur.km)} km)`;
     });
     // deneme yeri: kavsak
+    await dene('Kavşaklar',()=>{
+      iste(KAV.hazir&&KAV.dugum.length,'kavşak kurulmadı');
+      for(const d of KAV.dugum){
+        iste(d.poly.length>=3&&d.poly.every(q=>isFinite(q[0]+q[1])),'kavşak çokgeninde bozuk nokta');
+        iste(!KAV.kendiKeser(d.poly),'kendini kesen kavşak çokgeni var');
+        iste(roadAt(d.x,d.z),'kavşak merkezinde roadAt boş');
+        iste(isFinite(groundT(d.x,d.z)),'kavşak merkezinde zemin kotu bozuk');
+      }
+      for(const b of KAV.barKutu){
+        const n=Math.max(2,Math.ceil(b.w*2/1.5));
+        for(let i=0;i<=n;i++){const u=lerp(-b.w,b.w,i/n);for(const v of[-b.d,0,b.d]){const x=b.x+u*b.c+v*b.s,z=b.z-u*b.s+v*b.c,o=insideB(x,z);iste(!roadAt(x,z),'bariyer kutusu yol asfaltının içinde');iste(!o||o.bar,'bariyer binanın içinde')}}
+      }
+      for(const p of KAV.dikili){const o=insideB(p.x,p.z);iste(!roadAt(p.x,p.z),'levha ya da ışık direği yolun içinde: '+(p.x|0)+','+(p.z|0));iste(!o||o.bar,'levha ya da ışık direği binanın içinde: '+(p.x|0)+','+(p.z|0))}
+      for(const b of KAV.boya){const r=roadAt(b.x,b.z);iste(r&&r[5]<3,b.tip+' boyası asfalt dışında: '+(b.x|0)+','+(b.z|0))}
+      if(KOY){
+        const ada=KAV.ada.filter(a=>Math.hypot(a.cx+565,a.cz-1115)<60).length,isikli=KAV.kume.filter(k=>k.isikli).length;
+        iste(ada>=4,'büyük kavşakta yalnız '+ada+' ada');iste(isikli>=4&&isikli<=14,'ışıklı kavşak sayısı '+isikli);
+      }
+      if(KOY){
+        if(pl.car)leave(true);
+        const obs=free(-565,1115,3);tp(obs[0],obs[1],0);
+        const dur=new Map();let enUzun=0;
+        for(let i=0;i<3600;i++){
+          frame(1/60);
+          for(const o of traf){
+            if(!o.on)continue;const p=o.g.position;
+            if(Math.hypot(p.x+565,p.z-1115)>140)continue;
+            const k=o.c+','+o.k;
+            if(o.v<.5){const s=(dur.get(k)||0)+1/60;dur.set(k,s);if(s>enUzun)enUzun=s}else dur.set(k,0);
+          }
+        }
+        iste(enUzun<=40,'kavşakta bir araç '+enUzun.toFixed(1)+' sn durdu');
+        // Yeniköy yolundan duble yola 40 km/sa ile çıkış: hiçbir şeye çarpmamalı
+        const yak=KAV.dugum.filter(d=>Math.hypot(d.x+565,d.z-1115)<75);
+        let sec=null,enS=-1e9;
+        for(const d of yak)for(const k of d.kol){
+          if(k.uz>-.25||k.avail<15)continue;
+          const s=(k.c>0?1000:0)-k.uz*200+Math.min(k.avail,80);
+          if(s>enS){enS=s;sec={d,k}}
+        }
+        iste(sec,'Yeniköy-Solak kolu bulunamadı');
+        const{d,k}=sec,r=k.r,sBas=clamp(k.s0+k.dir*Math.min(k.avail-2,k.kes+22),0,r._tot);
+        const pt=s=>{s=clamp(s,0,r._tot);const L=r._L,p=r.p;let a=0,b=L.length-1;while(b-a>1){const m=a+b>>1;L[m]<=s?a=m:b=m}const t=(s-L[a])/((L[b]-L[a])||1);return[lerp(p[a][0],p[b][0],t),lerp(p[a][1],p[b][1],t)]};
+        const p0=pt(sBas),p1=pt(sBas-k.dir*6),c=cars[0];
+        const cik=d.kol.filter(q=>q!=k).sort((a,b)=>(b.ux*(-k.ux)+b.uz*(-k.uz))-(a.ux*(-k.ux)+a.uz*(-k.uz)))[0];
+        for(let i=traf.length-1;i>=0;i--){const o=traf[i];if(Math.hypot(o.g.position.x+565,o.g.position.z-1115)<70){o.on=false;o.g.visible=false;TRH[o.y].push(o.g);traf.splice(i,1)}}
+        c.x=p0[0];c.z=p0[1];c.yaw=Math.atan2(-(p1[0]-p0[0]),-(p1[1]-p0[1]));c.v=40/3.6;c.st=c.kx=c.kz=c.kw=0;place(c,0);enter(c);
+        try{
+          let carp=0,sI=sBas;
+          for(let i=0;i<180;i++){
+            sI=clamp(sI-k.dir*c.v/60,0,r._tot);
+            const hd=Math.hypot(c.x-d.x,c.z-d.z)>6?pt(sI-k.dir*7):(cik?[d.x+cik.ux*18,d.z+cik.uz*18]:[d.x-k.ux*14,d.z-k.uz*14]);
+            const df=wrap(Math.atan2(-(hd[0]-c.x),-(hd[1]-c.z))-c.yaw);
+            K.KeyA=df>.06?1:0;K.KeyD=df<-.06?1:0;K.KeyW=c.v<40/3.6?1:0;
+            frame(1/60);
+            for(const o of[-1,1]){const q={x:c.x-Math.sin(c.yaw)*c.L*.33*o,z:c.z-Math.cos(c.yaw)*c.L*.33*o};if(pushOut(q,c.Wd*.55,c.y))carp=1}
+          }
+          iste(!carp,'Yeniköy yolundan duble yola çıkarken engele çarptı');
+          iste(Math.hypot(c.x-p0[0],c.z-p0[1])>22,'araba kavşağa çıkamadı');
+        }finally{K.KeyW=K.KeyA=K.KeyD=0;leave(true)}
+      }
+      return `${KAV.dugum.length} kavşak, ${KAV.kume.length} küme, ${KAV.ada.length} ada, ${KAV.isik.length} ışık, ${KAV.barKutu.length} bariyer`;
+    });
     await dene('Menü ve harita',()=>{pause();iste($('men').querySelectorAll('button').length>4,'menü boş');closeMenu();mapToggle();mapToggle();busy=false});
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});
     await dene('Akıcılık',async()=>{const n=[];let l=performance.now();for(let i=0;i<60;i++)await new Promise(r=>{let b=0;const g=()=>{if(b++)return;const t=performance.now();n.push(t-l);l=t;r()};requestAnimationFrame(g);setTimeout(g,1000)});n.sort((a,b)=>a-b);const m=n[30];return m>40?['uyari',`saniyede ${Math.round(1000/m)} kare, düşük`]:`saniyede ${Math.round(1000/m)} kare`});
