@@ -1,5 +1,6 @@
 // Büyük haritadaki işaretler: göl adları, yerler, duraklar, araçlar, görev
 'use strict';
+const HEK=[],MEK=[];// ek işaretler: büyük harita f(g,X,Y,s,w,h), mini harita f(g,s,yaw)
 const kes=(D,x,y,w,h)=>{for(const r of D)if(Math.abs(r[0]-x)<(r[2]+w)/2&&Math.abs(r[1]-y)<(r[3]+h)/2)return true;D.push([x,y,w,h]);return false};
 const ARRENK=k=>k=='araba'?'#2f7d4f':k=='traktor'?'#a8322a':k=='tir'?'#7d1f2e':'#1f6f8b';
 function aracSimge(g,x,y,renk,tip,b=1){// yuvarlak içinde küçük araç
@@ -26,6 +27,7 @@ function haritaIsaret(g,X,Y,s,w,h){
   if(dur)for(const d of DUR){const x=X(d.x),y=Y(d.z);if(x<-9||y<-9||x>w+9||y>h+9)continue;g.fillStyle='#1c4f8f';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.roundRect(x-8,y-8,16,16,3);g.fill();g.stroke();g.fillStyle='#fff';g.font='800 13px "Barlow Condensed"';g.fillText('D',x,y+4.5)}
   if(mapSel)return;if(CIKIS&&hedefler().length){const x=X(CIKIS.x),y=Y(CIKIS.z);g.fillStyle='#1f7a3d';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,TAU);g.fill();g.stroke();yaziG(g,'Otoban çıkışı',x,y-15,'#fff',16)}
   if(KOY){const x=X(USTA.x),y=Y(USTA.z);g.fillStyle='#8f2b24';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,TAU);g.fill();g.stroke();yaziG(g,'Motor ustası',x,y-15,'#fff',16)}
+  for(const f of HEK)f(g,X,Y,s,w,h);
   // ekran dışında kalan hedef: kenarda ok ve uzaklık
   const kenar=(x,z,renk,ad)=>{const px=X(x),py=Y(z);if(px>18&&py>70&&px<w-18&&py<h-18)return false;const cx=w/2,cy=h/2,dx=px-cx,dy=py-cy,k=Math.min((w/2-46)/Math.abs(dx||.01),(h/2-(dy<0?92:48))/Math.abs(dy||.01)),ex=cx+dx*k,ey=cy+dy*k;g.save();g.translate(ex,ey);g.save();g.rotate(Math.atan2(dy,dx));g.fillStyle=renk;g.strokeStyle='#16202c';g.lineWidth=2.5;g.beginPath();g.moveTo(17,0);g.lineTo(-9,-12);g.lineTo(-4,0);g.lineTo(-9,12);g.closePath();g.fill();g.stroke();g.restore();yaziG(g,ad+' '+uzakYaz(Math.hypot(x-pl.x,z-pl.z)),clamp(0,96-ex,w-96-ex),dy>0?-22:32,renk,18);g.restore();return true};
   for(const[x,y,c,i]of A){const ad=c.kind=='araba'?(i==0?'Araban':c.sah?c.sah+' arabası':c.name):c.name;if(i==0&&!pl.car&&kenar(c.x,c.z,'#8fe0ac',ad))continue;const X2=X(c.x),Y2=Y(c.z);g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.moveTo(X2,Y2);g.lineTo(x,y);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(X2,Y2,3.5,0,TAU);g.fill();aracSimge(g,x,y,ARRENK(c.kind),c.kind,1.1);if(s>.03)yaziG(g,ad,x,y+29,'#fff',15)}
