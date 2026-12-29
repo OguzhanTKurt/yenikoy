@@ -122,6 +122,11 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       // stop lambası: gece yanar, frende parlar
       const c=cars[0],t0=S.t;S.t=22;enter(c);git(.5);const g=c.sm.emissiveIntensity;c.v=8;K.Space=1;git(.4);const f=c.sm.emissiveIntensity;K.Space=0;S.t=t0;leave(true);
       iste(g>.15&&f>g*2,`stop lambası yanmıyor: gece ${g.toFixed(2)}, fren ${f.toFixed(2)}`);return `${traf.length} araç, fark ${en.toFixed(1)} m`});
+    await dene('Yamaç yolları',async()=>{// enine eğik yamaçta yol düz durmalı, araç yan yatmamalı
+      let top=0,egik=0;for(const q of TS.R)for(let i=0;i<q.p.length;i+=3){if(q.K[i]<.9)continue;const[x,z]=q.p[i],e=q.hb*.9,a=H(x+q.N[i][0]*e,z+q.N[i][1]*e),b=H(x-q.N[i][0]*e,z-q.N[i][1]*e);iste(isFinite(a+b)&&a>=H0(x+q.N[i][0]*e,z+q.N[i][1]*e)-1e-3,'yol araziye gömülü');top++;if(Math.abs(a-b)/e/2>.12)egik++}
+      if(!top)return'yamaç yolu yok';iste(egik/top<.02,`${egik}/${top} noktada yol yan yatıyor`);
+      let en=0;const q=TS.R.filter(q=>q.r.c<3&&q.p.length>60).sort((a,b)=>Math.max(...b.G)-Math.max(...a.G))[0];if(q){for(let i=10;i<q.p.length-10;i+=4){if(q.K[i]<.9)continue;const[x,z]=q.p[i],[a,b]=q.N[i];en=Math.max(en,Math.abs(Math.atan2(yumT(x+a*.75,z+b*.75)-yumT(x-a*.75,z-b*.75),1.5)))}iste(en<.2,`araç ${Math.round(en*57.3)}° yatıyor`)}
+      return`${top} nokta, eğik ${egik}, araç en çok ${Math.round(en*57.3)}°`});
     // deneme yeri: isler
     if(KOY)await dene('Açık dünya işleri',async()=>{
       if(pl.car)leave(true);

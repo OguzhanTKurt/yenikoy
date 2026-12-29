@@ -15,11 +15,13 @@ async function inflate(b64){
 function undelta(u,nx,nz,q){const d=new Int16Array(u.buffer),o=new Float32Array(nx*nz);for(let j=0;j<nz;j++){let p=0;for(let i=0;i<nx;i++){p+=d[j*nx+i];o[j*nx+i]=p/q}}return o}
 
 // Arazi yüksekliği: çizilen üçgenlerle birebir aynı ara değer
-function H(x,z){
+function H0(x,z){
   let u=(x-X0)/ST,v=(z-Z0)/ST;const i=clamp(u|0,0,NX-2),j=clamp(v|0,0,NZ-2);u-=i;v-=j;
   const k=j*NX+i,a=HH[k],b=HH[k+1],c=HH[k+NX],d=HH[k+NX+1];
   return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
 }
+function H(x,z){// yamaç yollarının sekisiyle birlikte (tesviye.js)
+  if(TS.b){const k=tesviyeK(x,z);if(k>=0&&TS.b[k])return tesviyeY(x,z,k)}return H0(x,z)}
 function slope(x,z){return Math.hypot(H(x+20,z)-H(x-20,z),H(x,z+20)-H(x,z-20))/40}
 function lakeAt(x,z){const i=Math.floor((x-X0)/ST),j=Math.floor((z-Z0)/ST);if(i<0||j<0||i>=NX-1||j>=NZ-1)return 0;const k=j*NX+i,m=lakeM[k]||lakeM[k+1]||lakeM[k+NX]||lakeM[k+NX+1];if(!m||KOY&&x>3600&&x<4560&&z<-7545-(x-4030)*.2)return 0;return H(x,z)<W.L[m-1]?W.L[m-1]:0}
 
@@ -111,9 +113,9 @@ function terrainMat(far){
   return m;
 }
 // 1x1 km'lik parçalar; uzaktakiler seyrek örneklenir, kenar etekleri aradaki çatlağı kapatır
-const arazi=[],buyA=[],tabela=[];let araX=1e9,araZ=1e9;
+let araziMat=null;const arazi=[],buyA=[],tabela=[];let araX=1e9,araZ=1e9;
 function makeTerrain(){
-  const mat=terrainMat(false),C=32,w=C+1,ix=[];
+  const mat=araziMat=terrainMat(false),C=32,w=C+1,ix=[];
   for(const s of[1,2,4,8]){const I=[],kn=(a,b)=>{const A=a,B=b,A2=w*w+kenar(a),B2=w*w+kenar(b);I.push(A,B,A2,B,B2,A2,A,A2,B,B,A2,B2)},kenar=k=>{const i=k%w,j=k/w|0;return j==0?i:j==C?w+i:i==0?2*w+j:3*w+j};
     for(let j=0;j<C;j+=s)for(let i=0;i<C;i+=s){const a=j*w+i,b=a+s,c=a+s*w,d=c+s;I.push(a,c,b,b,c,d)}
     const e=(f)=>{for(let k=0;k<C;k+=s)kn(f(k),f(k+s))};if(s>0){e(k=>k);e(k=>C*w+k)}
@@ -198,7 +200,7 @@ function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;if(i)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
       const key=Math.floor(p[i][0]/chunk)+','+Math.floor(p[i][1]/chunk);let o=B.get(key);if(!o)B.set(key,o={p:[],u:[],c:[],i:[],k:[]});
-      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ks=yama&&KAV.hazir?KAV.seritKes(p[i][0],p[i][1],r):0,ort=m>3&&[-1,1].map(k=>{const x=p[i][0]-dz*(hw+.15)*k,z=p[i][1]+dx*(hw+.15)*k;return yolda(x,z,r)||(ks==1&&!!KAV.yol(x,z))}),cl=ks==1?(r.c==0?.75:r.c<3?1.48:3.2):ort&&r.c==0&&(ort[0]||ort[1])?.75:ks==2&&r.c==0?.25:r.c,emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e,yk=dis?-.10:(yama&&KAV.hazir&&r.c>0&&r.c<4?KAV.kot(x,z,r):off(r));o.p.push(x,H(x,z)+yk,z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:0)});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
+      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ks=yama&&KAV.hazir?KAV.seritKes(p[i][0],p[i][1],r):0,ort=m>3&&[-1,1].map(k=>{const x=p[i][0]-dz*(hw+.15)*k,z=p[i][1]+dx*(hw+.15)*k;return yolda(x,z,r)||(ks==1&&!!KAV.yol(x,z))}),cl=ks==1?(r.c==0?.75:r.c<3?1.48:3.2):ort&&r.c==0&&(ort[0]||ort[1])?.75:ks==2&&r.c==0?.25:r.c,emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e,yk=dis?-.10:(yama&&KAV.hazir&&r.c>0&&r.c<4?KAV.kot(x,z,r):off(r));o.p.push(x,(min?H0:H)(x,z)+yk,z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:0)});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
       if(cur&&cur!==o){const s=emit(cur);bag(cur,prev,s);prev=emit(o)}
       else{const s=emit(o);if(cur)bag(o,prev,s);prev=s}
       cur=o;

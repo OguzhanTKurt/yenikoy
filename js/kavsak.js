@@ -398,6 +398,9 @@ KAV.yol=function(x,z){
   }
   return best;
 };
+KAV.kapla=function(x,z){// kavşak sahası (adalar içinde): yamaç sekisi bütün sahada aynı kotta durur
+  const l=KAV.aGrid.get(gKey(x,z,80));if(l)for(const d of l)if(x>=d.x0&&x<=d.x1&&z>=d.z0&&z<=d.z1&&icinde(x,z,d.poly))return true;return false;
+};
 KAV.adaIc=function(x,z){
   const dl=KAV.dGrid.get(gKey(x,z,80));if(!dl)return false;
   for(let i=0;i<dl.length;i++){const a=dl[i];if(x>=a.x0&&x<=a.x1&&z>=a.z0&&z<=a.z1&&icinde(x,z,a.poly))return true}
