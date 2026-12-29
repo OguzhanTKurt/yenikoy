@@ -20,6 +20,10 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       return n>80000?['uyari',Math.round(n/1000)+' bin üçgen, en çok 80 bin olsun']:`4 sn'de ${v.toFixed(0)} km/sa, ${(n/1000).toFixed(1)} bin üçgen`});
     if(KOY)await dene('Görevler',()=>{for(let i=0;i<Q.length;i++){const q=Q[i];if(typeof q[1]=='function')q[1]();const p=q[2]();iste(!p||isFinite(p.x+p.z),(i+1)+'. görevin yeri bozuk')}return Q.length+' görev'});
     if(KOY)await dene('Motor ustası',()=>{opt.ar=0;opt.mod=undefined;const c=arabaKur(),g=c.mot.t;[c.x,c.z]=[USTA.x-3,USTA.z+9];place(c,0);iste(ustaAraba().c==c,'dükkânın önündeki araba tanınmıyor');for(let i=0;i<ARB.length;i++){opt.ar=i;const k=arabaKur();modKoy(k,true);iste(k.mot.t>ARB[i].mot.t*2.9&&k.modG,ARB[i].ad+' modifiye olmuyor');iste(!i||MODH[i]&&MODH[i][0]<MODH[0][0],ARB[i].ad+' steyşından hızlı ya da js/usta.js içindeki MODH listesinde yok');modKoy(k,false);iste(k.mot==ARB[i].mot,ARB[i].ad+' eski hâline dönmüyor')}});
+    // deneme yeri: trafik
+    // deneme yeri: meydan
+    // deneme yeri: isler
+    // deneme yeri: kavsak
     await dene('Menü ve harita',()=>{pause();iste($('men').querySelectorAll('button').length>4,'menü boş');closeMenu();mapToggle();mapToggle();busy=false});
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});
     await dene('Akıcılık',async()=>{const n=[];let l=performance.now();for(let i=0;i<60;i++)await new Promise(r=>{let b=0;const g=()=>{if(b++)return;const t=performance.now();n.push(t-l);l=t;r()};requestAnimationFrame(g);setTimeout(g,1000)});n.sort((a,b)=>a-b);const m=n[30];return m>40?['uyari',`saniyede ${Math.round(1000/m)} kare, düşük`]:`saniyede ${Math.round(1000/m)} kare`});
