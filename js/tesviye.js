@@ -6,10 +6,10 @@ function tesviyeKur(){
   const NB=TS.B,w=TS.w=Math.ceil(GX/NB),h=TS.h=Math.ceil(GZ/NB),b=new Uint8Array(w*h),R=[];
   // dere geçişleri olduğu gibi kalır (köprü ve yatak kendi kotunu kullanır)
   const su=new Set(),sk=(x,z)=>Math.floor(x/20)*5000+Math.floor(z/20);for(const q of W.wat||[]){const p=pts(q,1);for(let i=1;i<p.length;i++){const a=p[i-1],c=p[i],n=Math.max(1,Math.ceil(Math.hypot(c[0]-a[0],c[1]-a[1])/15));for(let k=0;k<=n;k++)for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)su.add(sk(lerp(a[0],c[0],k/n)+u*20,lerp(a[1],c[1],k/n)+v*20))}}
-  const serbest=(x,z)=>{if(su.has(sk(x,z)))return 0;let f=KOY?sm(130,210,Math.hypot(x,z)):1;for(const g of GOB)f*=sm(g.R+14,g.R+45,Math.hypot(x-g.x,z-g.z));return f};
+  const serbest=(x,z)=>{if(su.has(sk(x,z)))return 0;let f=KOY?sm(130,210,Math.hypot(x,z)):1;for(const g of GOB)f*=sm(g.R+14,g.R+45,Math.hypot(x-g.x,z-g.z));if(window.OTOYOL&&OTOYOL.rampaPay)f*=OTOYOL.rampaPay(x,z);return f};
   const yay=(a,r,tek)=>{const n=a.length,al=i=>i<0?(tek?2*a[0]-a[Math.min(n-1,-i)]:a[Math.min(n-1,-i)]):i>=n?(tek?2*a[n-1]-a[Math.max(0,2*n-2-i)]:a[Math.max(0,2*n-2-i)]):a[i];return a.map((_,i)=>{let s=0,t=0;for(let k=-r;k<=r;k++){const q=r+1-Math.abs(k);s+=al(i+k)*q;t+=q}return s/t})};
   YOL.L.forEach((r,no)=>{
-    if(r.c>4||r.halka||r.p.length<2)return;const hb=r.w/2+(r.c<4?SEV:.3),p=[];
+    if(r.c>4||r.halka||r._kopru||r.br<0||r.p.length<2)return;const hb=r.w/2+(r.c<4?SEV:.3),p=[];
     r.p.forEach((q,i)=>{if(!i){p.push(q);return}const a=r.p[i-1],n=Math.max(1,Math.ceil(Math.hypot(q[0]-a[0],q[1]-a[1])/4));for(let k=1;k<=n;k++)p.push([lerp(a[0],q[0],k/n),lerp(a[1],q[1],k/n)])});
     const n=p.length,N=[],M=[],K0=[],G=[];let var_=0;
     for(let i=0;i<n;i++){const a=p[Math.max(0,i-1)],c=p[Math.min(n-1,i+1)],l=Math.hypot(c[0]-a[0],c[1]-a[1])||1,nx=-(c[1]-a[1])/l,nz=(c[0]-a[0])/l,y=[-1,-.5,0,.5,1].map(e=>H0(p[i][0]+nx*hb*e,p[i][1]+nz*hb*e)),cs=Math.abs(y[4]-y[0])/(2*hb),k=sm(.07,.16,cs)*serbest(p[i][0],p[i][1]);N.push([nx,nz]);M.push(Math.max(...y));K0.push(k);G.push(clamp(1+2*cs,1.2,3));if(k>.02)var_=1}
@@ -45,7 +45,7 @@ const tesviyeK=(x,z)=>{const u=Math.floor((x-X0)/TS.B),v=Math.floor((z-Z0)/TS.B)
 function baskaYol(x,z,no){const k=tesviyeK(x,z);if(k<0||!TS.b[k])return false;const n=tesviyeBul(x,z,k);for(let j=0;j<n;j++)if(TS_N[j]!=no&&TS_D[j]<=TS_S[j][4])return true;return false}
 function tesviyeCiz(mat){// yolun altı ve setleri: arazinin kendi malzemesi (normali yumuşak: kaya değil toprak görünsün), 1 km'lik parçalar
   const B=new Map(),al=(x,z)=>{const k=Math.floor(x/1000)+','+Math.floor(z/1000);return B.get(k)||B.set(k,{p:[],i:[]}).get(k)},dort=(a,b,c,d)=>{const o=al(a[0],a[2]),s=o.p.length/3;o.p.push(...a,...b,...c,...d);o.i.push(s,s+2,s+1,s+1,s+2,s+3)};
-  for(const q of TS.R){let o=null;
+  for(const q of TS.R){if(q.r._kopru||q.r.br<0)continue;let o=null;
     for(let i=0;i<q.p.length;i++){if(!(Math.max(q.K[i],q.K[i-1]||0,q.K[i+1]||0)>.01)){o=null;continue}
       const[x,z]=q.p[i],[nx,nz]=q.N[i],kes=[];for(const s of[-1,1]){const e=q.hb*.995*s,ex=x+nx*e,ez=z+nz*e,y=H(ex,ez);let u=0;const bas=baskaYol(ex+nx*s*.1,ez+nz*s*.1,q.no);if(!bas)for(u=.35;u<TS.E;u+=.35){const X=ex+nx*s*u,Z=ez+nz*s*u;if(y-u*q.G[i]<=H0(X,Z)||baskaYol(X,Z,q.no))break}
         const X=ex+nx*s*u,Z=ez+nz*s*u,h=H0(X,Z);kes.push({s,ust:[ex,y-.13,ez],alt:[X,Math.max(y-u*q.G[i]-.13,h-.3),Z],dip:[X,h-.6,Z],duv:y-u*q.G[i]>h+.12,bos:bas||y-H0(ex,ez)<.05})}

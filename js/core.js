@@ -5,8 +5,9 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{v=clamp(
 const hash=(a,b)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)};
 const C=h=>new THREE.Color(h);
 const X0=-7000,X1=25000,Z0=-11000,Z1=7000,ST=31.25,NX=1025,NZ=577,GX=X1-X0,GZ=Z1-Z0;
-let W,HH,lakeM,scene,cam,ren,sun,hemi,sky;
-const U={kes:135,t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null}};
+let W,HH,lakeM,zoneM=null,zoneW=0,zoneH=0,scene,cam,ren,sun,hemi,sky;
+const _zBos=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);_zBos.needsUpdate=true;
+const U={kes:135,t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},zone:{value:_zBos},hasZone:{value:0},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null}};
 
 async function inflate(b64){
   const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
@@ -24,6 +25,8 @@ function H(x,z){// yamaç yollarının sekisiyle birlikte (tesviye.js)
   if(TS.b){const k=tesviyeK(x,z);if(k>=0&&TS.b[k])return tesviyeY(x,z,k)}return H0(x,z)}
 function slope(x,z){return Math.hypot(H(x+20,z)-H(x-20,z),H(x,z+20)-H(x,z-20))/40}
 function lakeAt(x,z){const i=Math.floor((x-X0)/ST),j=Math.floor((z-Z0)/ST);if(i<0||j<0||i>=NX-1||j>=NZ-1)return 0;const k=j*NX+i,m=lakeM[k]||lakeM[k+1]||lakeM[k+NX]||lakeM[k+NX+1];if(!m||KOY&&x>3600&&x<4560&&z<-7545-(x-4030)*.2)return 0;return H(x,z)<W.L[m-1]?W.L[m-1]:0}
+// Uydu+OSM bölge sınıfı: 0 doğa, 1 köy, 2 banliyö, 3 şehir merkezi, 4 sanayi/ticari, 5 şehir parkı
+function zoneAt(x,z){if(!zoneM)return 0;const i=clamp(((x-X0)/GX*zoneW)|0,0,zoneW-1),j=clamp(((z-Z0)/GZ*zoneH)|0,0,zoneH-1);return zoneM[j*zoneW+i]}
 
 /* ---------- parça birleştirici ---------- */
 const P=[];// {g,c}
@@ -78,8 +81,9 @@ function araziRenk(far){return`
       c=mix(c,mix(S(.56,.49,.40),S(.66,.55,.43),vn(p*.05)),smoothstep(.10,.30,sl+mid*.08-.03));
       c=mix(c,S(.55,.53,.50),smoothstep(.34,.5,sl+(fine-.5)*.1));
       float f=${far?'smoothstep(.0045,.0012,sl)*step(vP.y,1000.)':'smoothstep(.009,.003,sl)*smoothstep(1010.,960.,vP.y)'};
-      vec4 k=vec4(0);
-      ${far?'':`k=texture2D(uMask,vec2((p.x-(${X0}.))/${GX}.,(p.y-(${Z0}.))/${GZ}.));`}
+      vec4 k=vec4(0),zn=vec4(0);
+      ${far?'':`vec2 muv=vec2((p.x-(${X0}.))/${GX}.,(p.y-(${Z0}.))/${GZ}.);k=texture2D(uMask,muv);if(uHasZone>.5)zn=texture2D(uZone,muv);`}
+      float cityM=clamp(zn.r+zn.g+zn.b,0.,1.);
       if(f>.01){
         vec2 q=mat2(.985,.174,-.174,.985)*p/vec2(150.,82.)+vec2(vn(p*.004),vn(p*.004+9.))*.55,ip=floor(q),fp=fract(q);float d1=9.,d2=9.;vec2 id=vec2(0);
         for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){vec2 o=vec2(i,j),r=o+.2+.6*h2(ip+o)-fp;float d=max(abs(r.x),abs(r.y))*.75+dot(r,r)*.35;if(d<d1){d2=d1;d1=d;id=ip+o;}else if(d<d2)d2=d;}
@@ -87,20 +91,25 @@ function araziRenk(far){return`
         vec3 fc=h<.40?S(.80,.68,.43):h<.60?S(.38,.47,.22):h<.76?S(.50,.39,.27):h<.88?S(.38,.50,.33):S(.60,.56,.34);
         float row=sin(dot(p,dir)*(h<.4?1.4:3.2));fc*=1.+row*.10*smoothstep(260.,20.,dist)+(vn(p*.06)-.5)*.22;
         float e=smoothstep(.05,.012,d2-d1);fc=mix(fc,S(.30,.38,.17),e*.85);
-        c=mix(c,fc,f*(1.-k.r*.9));
+        c=mix(c,fc,f*(1.-k.r*.9)*(1.-cityM*.96)*${far?'1.':'(uHasZone>.5?smoothstep(3.,18.,vP.y):1.)'});
       }
       c=mix(c,mix(S(.30,.41,.16),S(.38,.47,.20),fine),k.g*.8);
-      if(k.r>.01)c=mix(c,mix(S(.60,.53,.41),S(.44,.47,.27),smoothstep(.4,.6,fb(p*.05))),k.r*.85);
+      if(uHasZone>.5){
+        if(zn.a>.01)c=mix(c,mix(S(.58,.52,.40),S(.43,.47,.27),smoothstep(.4,.6,fb(p*.05))),zn.a*.68);
+        if(zn.r>.01){vec3 urb=mix(S(.47,.48,.49),S(.59,.59,.57),fb(p*.08))*(.90+.18*vn(p*2.4));c=mix(c,urb,clamp(zn.r*1.12,0.,.92));}
+        if(zn.b>.01){vec3 ind=mix(S(.37,.38,.40),S(.48,.49,.48),fb(p*.05))*(.88+.20*vn(p*1.9));c=mix(c,ind,clamp(zn.b*1.12,0.,.94));}
+        if(zn.g>.01){vec3 prk=mix(S(.24,.45,.18),S(.34,.53,.22),fb(p*.06))*(.92+.16*vn(p*3.1));c=mix(c,prk,clamp(zn.g*1.15,0.,.92));}
+      }else if(k.r>.01)c=mix(c,mix(S(.60,.53,.41),S(.44,.47,.27),smoothstep(.4,.6,fb(p*.05))),k.r*.85);
       c=mix(c,S(.36,.44,.22),k.b*.8);
-      if(p.y<-7000.){float dz=-7495.-(p.x-4030.)*.2-p.y,w=mix(205.,70.,clamp(dz/290.,0.,1.));float dm=step(-20.,dz)*step(dz,290.)*smoothstep(w+8.,w-8.,abs(p.x-4030.+dz*.05)+(fine-.5)*14.);c=mix(c,mix(S(.50,.47,.43),S(.66,.62,.56),h1(floor(p*.5))*.6+fine*.4)*(.9+.14*step(.93,fract(dz/60.))),dm);}
+      ${!KOY?'':'if(p.y<-7000.){float dz=-7495.-(p.x-4030.)*.2-p.y,w=mix(205.,70.,clamp(dz/290.,0.,1.));float dm=step(-20.,dz)*step(dz,290.)*smoothstep(w+8.,w-8.,abs(p.x-4030.+dz*.05)+(fine-.5)*14.);c=mix(c,mix(S(.50,.47,.43),S(.66,.62,.56),h1(floor(p*.5))*.6+fine*.4)*(.9+.14*step(.93,fract(dz/60.))),dm);}'}
       ${far||!KOY?'':`vec2 vu=vec2((p.x+480.)/960.,(p.y+320.)/640.);if(vu.x>0.&&vu.x<1.&&vu.y>0.&&vu.y<1.){vec4 v=texture2D(uVil,vu);vec3 vc=pow(v.rgb,vec3(2.2));float ed=smoothstep(0.,.05,vu.x)*smoothstep(1.,.95,vu.x)*smoothstep(0.,.05,vu.y)*smoothstep(1.,.95,vu.y);c=mix(c,vc,v.a*ed);}`}
       c*=.80+fine*.40;`}
 function terrainMat(far){
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO})});
+    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uZone:U.zone,uHasZone:U.hasZone,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO})});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNn=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil;uniform float uSnow;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+NOISE)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil,uZone;uniform float uSnow,uHasZone;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+NOISE)
     .replace('#include <color_fragment>',`
     {
       vec2 p=vP.xz;${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
@@ -166,6 +175,11 @@ function masks(){
   for(const[w,c]of[[7,'#9c8d72'],[4,'#b0a083']]){dirt([[-28,-13],[-10,-13.5],[12,-14.5],[24,-19],[30,-21],[32,-10]],w,c);dirt([[28,-19],[18,-33],[13,-48],[6,-60],[-2,-70]],w-1,c);dirt([[34,1],[30,-4],[27,12],[28,30],[20,50],[-10,52],[-22,50]],w,c);dirt([[28,52],[46,58],[48,78],[40,95]],w,c);dirt([[29,-22],[33,-60],[28,-86]],w,c)}
   q.fillStyle='rgba(120,128,70,.9)';q.fillRect(-20,-28,34,7);q.fillStyle='rgba(165,150,120,.95)';q.fillRect(-3,-28,18,9);
   const vt=new THREE.CanvasTexture(v);vt.flipY=false;vt.anisotropy=8;U.vil.value=vt;
+  if(zoneM&&zoneW&&zoneH){
+    const d=new Uint8Array(zoneW*zoneH*4);
+    for(let i=0;i<zoneW*zoneH;i++){const z=zoneM[i];d[i*4]=z==3?255:z==2?140:0;d[i*4+1]=z==5?255:0;d[i*4+2]=z==4?255:0;d[i*4+3]=z==1?255:0}
+    const zt=new THREE.DataTexture(d,zoneW,zoneH,THREE.RGBAFormat);zt.flipY=false;zt.minFilter=zt.magFilter=THREE.LinearFilter;zt.generateMipmaps=false;zt.needsUpdate=true;U.zone.value=zt;U.hasZone.value=1;
+  }
 }
 function line(g,a,o){g.beginPath();let x=0,y=0;for(let i=o;i<a.length;i+=2){x+=a[i];y+=a[i+1];i==o?g.moveTo(x/10,-y/10):g.lineTo(x/10,-y/10)}g.stroke()}
 function poly(g,p){g.beginPath();p.forEach((a,i)=>i?g.lineTo(a[0],-a[1]):g.moveTo(a[0],-a[1]));g.closePath()}
@@ -180,7 +194,7 @@ function yumusat(p,w){// keskin köşeyi kısa bir yaya çevir; uçlar yerinde k
     for(let k=0;k<=n;k++){const q=k/n,e=1-q;r.push([e*e*A[0]+2*q*e*b[0]+q*q*C2[0],e*e*A[1]+2*q*e*b[1]+q*q*C2[1]])}}
   r.push(p[p.length-1]);return r}
 function yolHazirla(){// harita çizgilerinden yollar: göbekler tam daire, köşeler yay, kavşaklar tek parça
-  let L=W.roads.map(r=>({c:r[0],w:r[1],p:pts(r,3)}));const halka=[];
+  let L=W.roads.map(r=>({c:r[0],w:r[1],br:r[2]||0,p:pts(r,3)}));if(!KOY&&window.GLB&&GLB.liste.length&&GLB.yolKes)L=GLB.yolKes(L);const halka=[];
   L=L.filter(r=>{const p=r.p,n=p.length,l=uzun(p);if(r.c>2||n<8||l<30||l>260||Math.hypot(p[0][0]-p[n-1][0],p[0][1]-p[n-1][1])>1.5)return true;let A=0,x=0,z=0;for(let i=1;i<n;i++){const k=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])/l;A+=p[i-1][0]*p[i][1]-p[i][0]*p[i-1][1];x+=(p[i][0]+p[i-1][0])/2*k;z+=(p[i][1]+p[i-1][1])/2*k}if(2*Math.PI*Math.abs(A)/l/l<.85)return true;
     const w=Math.max(r.w,6.5),R=l/TAU;halka.push({c:1,w,p:[...Array(49)].map((_,i)=>[x+Math.cos(i/48*TAU)*R,z+Math.sin(i/48*TAU)*R]),halka:1});GOB.push({x,z,R,w,ic:R-w/2,k:r.c});return false});
   // göbeğe gelen yollar halkanın dışında biter
@@ -191,7 +205,7 @@ function yolHazirla(){// harita çizgilerinden yollar: göbekler tam daire, kö�
   const D=new Map(),ek=(q,r,n)=>{const k=Math.round(q[0]*2)+','+Math.round(q[1]*2),d=D.get(k)||D.set(k,{x:q[0],z:q[1],n:0,w:0,c:9}).get(k);d.n+=n;d.w=Math.max(d.w,r.w);d.c=Math.min(d.c,r.c)};for(const r of L)if(r.c<4)r.p.forEach((q,i)=>ek(q,r,i&&i<r.p.length-1?2:1));
   const yama=[...D.values()].filter(d=>d.n>2).map(d=>({x:d.x,z:d.z,R:d.w/2*1.12+.7,c:d.c}));
   for(const r of L)if(r.c<5)r.p=yumusat(r.p,r.w);return YOL={L:[...L,...halka].sort((a,b)=>b.c-a.c),yama}}
-const yolda=(x,z,r)=>{const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const s of l){if(s.r==r||s[5]>3)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4])return true}return false};// nokta başka bir yolun içinde mi
+const yolda=(x,z,r)=>{const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const s of l){if(s.r==r||s.r._kopru||s[5]>3)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4])return true}return false};// nokta başka bir yolun içinde mi
 function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
   const B=new Map();
   for(const r of list){
@@ -200,7 +214,7 @@ function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
     for(let i=0;i<p.length;i++){
       const a=p[Math.max(0,i-1)],b=p[Math.min(p.length-1,i+1)];let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;if(i)len+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
       const key=Math.floor(p[i][0]/chunk)+','+Math.floor(p[i][1]/chunk);let o=B.get(key);if(!o)B.set(key,o={p:[],u:[],c:[],i:[],k:[]});
-      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ks=yama&&KAV.hazir?KAV.seritKes(p[i][0],p[i][1],r):0,ort=m>3&&[-1,1].map(k=>{const x=p[i][0]-dz*(hw+.15)*k,z=p[i][1]+dx*(hw+.15)*k;return yolda(x,z,r)||(ks==1&&!!KAV.yol(x,z))}),cl=ks==1?(r.c==0?.75:r.c<3?1.48:3.2):ort&&r.c==0&&(ort[0]||ort[1])?.75:ks==2&&r.c==0?.25:r.c,emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e,yk=dis?-.10:(yama&&KAV.hazir&&r.c>0&&r.c<4?KAV.kot(x,z,r):off(r));o.p.push(x,(min?H0:H)(x,z)+yk,z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:0)});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
+      const hw=r.w/2,E5=yama&&r.c<4?[-hw-SEV,-hw,0,hw,hw+SEV]:[-hw,0,hw],m=E5.length,ks=yama&&KAV.hazir?KAV.seritKes(p[i][0],p[i][1],r):0,ort=m>3&&[-1,1].map(k=>{const x=p[i][0]-dz*(hw+.15)*k,z=p[i][1]+dx*(hw+.15)*k;return yolda(x,z,r)||(ks==1&&!!KAV.yol(x,z))}),urb=zoneAt(p[i][0],p[i][1])>=2,cl=ks==1?(r.c==0?.75:r.c<3||urb?1.48:3.2):ort&&r.c==0&&(ort[0]||ort[1])?.75:ks==2&&r.c==0?.25:(r.c==3&&urb?2.15:r.c),emit=o=>{const s=o.p.length/3;E5.forEach((e,j)=>{const b=m>3&&(j==0||j==4);if(b&&ort[j?1:0])e=Math.sign(e)*hw;const dis=Math.abs(e)>hw,x=p[i][0]-dz*e,z=p[i][1]+dx*e,yk=dis?(urb?.06:-.10):(yama&&KAV.hazir&&r.c>0&&r.c<4?KAV.kot(x,z,r):off(r));o.p.push(x,(min?H0:H)(x,z)+yk,z);o.u.push(e,len);o.c.push(cl,hw,ort&&j!=2&&ort[j>2?1:0]?1:(urb&&r.c<4?2:0))});return s},bag=(o,a,b)=>{for(let k=0;k<m-1;k++)(m>3&&(k==0||k==m-2)?o.k:o.i).push(a+k,a+k+1,b+k,a+k+1,b+k+1,b+k)};
       if(cur&&cur!==o){const s=emit(cur);bag(cur,prev,s);prev=emit(o)}
       else{const s=emit(o);if(cur)bag(o,prev,s);prev=s}
       cur=o;
@@ -217,19 +231,23 @@ function makeRoads(){
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vC,vU;varying float vO;varying vec3 vP;uniform float uSnow;'+NOISE).replace('#include <color_fragment>',`{
       float d=length(vP-cameraPosition),a=abs(vU.x),e=vC.y-a,n=vn(vP.xz*1.7)*.5+vn(vP.xz*.35)*.5,g=mix(vn(vP.xz*9.),.5,smoothstep(20.,90.,d));vec3 c;float al=1.;vec3 tp=mix(S(.55,.50,.36),S(.66,.60,.45),n)*(.86+g*.28);
       if(vC.x<2.5){c=mix(S(.40,.40,.41),S(.52,.51,.49),n)*(.88+g*.24);
-        if(vC.x<.5){float l=smoothstep(.10,.06,abs(e-.45));l=max(l,smoothstep(.10,.06,a)*step(.5,fract(vU.y/(vC.x>.15?4.:12.))));c=mix(c,vec3(.75),l*.85);}
+        if(vC.x<.5){
+          if(vC.y>=5.5){c=mix(S(.32,.33,.35),S(.44,.44,.45),n)*(.88+g*.22);float l=smoothstep(.11,.06,abs(e-.38));float dsh=step(.42,fract(vU.y/15.));l=max(l,smoothstep(.10,.05,abs(vU.x-vC.y+2.2)));l=max(l,smoothstep(.09,.05,abs(vU.x+1.9))*dsh);l=max(l,smoothstep(.09,.05,abs(vU.x-1.6))*dsh);c=mix(c,vec3(.86),l*.90);}
+          else{float l=smoothstep(.10,.06,abs(e-.45));l=max(l,smoothstep(.10,.06,a)*step(.5,fract(vU.y/(vC.x>.15?4.:12.))));c=mix(c,vec3(.75),l*.85);}
+        }
         else if(vC.x>.9&&abs(vC.x-1.5)>.1){c=mix(c,S(.36,.35,.34),smoothstep(.62,.7,vn(vP.xz*.22+4.))*.6);}
         al=smoothstep(0.,vC.x<.5?.15:.7,e+(n-.5)*.7);}
       else if(vC.x<3.5){c=mix(S(.55,.53,.49),S(.66,.61,.52),n)*(.86+g*.28);al=smoothstep(0.,.8,e+(n-.5)*.8);}
       else{float tr=smoothstep(.55,.25,abs(a-.75));c=mix(S(.63,.55,.41),S(.72,.64,.49),n)*(.86+g*.28);al=(vC.x<4.5?max(tr,.35):.85)*smoothstep(0.,.5,e);}
-      if(vC.x<3.5&&abs(vC.x-1.5)>.1&&abs(vC.x-3.2)>.1){float O=smoothstep(.3,.6,vO);c=mix(tp,c,max(al,O));al=mix(smoothstep(-1.15,-.45,e+(n-.5)*.4),al,O);}// kenarı toprak bankete iner; başka yolun içinde kalan kenar eriyip gider
+      if(vC.x<3.5&&abs(vC.x-1.5)>.1&&abs(vC.x-3.2)>.1){float U2=step(1.5,vO),O=smoothstep(.3,.6,vO)*(1.-U2);vec3 kal=mix(S(.64,.64,.62),S(.56,.56,.55),smoothstep(.0,.18,-e))*(.92+.16*g);vec3 kn=mix(tp,kal,U2);c=mix(kn,c,max(al,O));al=mix(smoothstep(-1.15,-.45,e+(n-.5)*(U2>.5?.08:.4)),al,O);}// kenarı köyde toprak bankete, şehirde beton kaldırıma iner
       c=mix(c,vec3(.72,.77,.85),uSnow*(vC.x<1.5?.35+.4*smoothstep(1.2,.2,e):.8));
       diffuseColor=vec4(c,al);}`)};
   const{L,yama}=YOL;
   for(const r of L)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],s=Object.assign([a[0],a[1],b[0],b[1],r.w/2,r.c],{r}),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6),seen=new Set();
     for(let k=0;k<=n;k++)for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){const key=Math.floor((lerp(a[0],b[0],k/n)+ox*6)/40)*1000+Math.floor((lerp(a[1],b[1],k/n)+oz*6)/40);if(!seen.has(key)){seen.add(key);(rGrid.get(key)||rGrid.set(key,[]).get(key)).push(s)}}}
-  // yakında sık, uzakta seyrek örnekli yol; en uzaktaki tarla izleri çizilmez
-  ribbons(L,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(L.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(L.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,6000);ribbons(L.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,3200);
+  // yakında sık, uzakta seyrek örnekli yol; yükseltilmiş köprüler OTOYOL tarafından 3B tabliye olarak çizilir
+  const Lz=L.filter(r=>!r._kopru);
+  ribbons(Lz,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(Lz.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(Lz.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,6000);ribbons(Lz.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,3200);
   // trafik için ana yol zincirleri
   const M=L.filter(r=>r.c==0&&r.p.length>1);const st=new Map();M.forEach(r=>{const k=r.p[0].map(Math.round).join();(st.get(k)||st.set(k,[]).get(k)).push(r)});
   // her yol parçası tek zincirde: iki araç aynı şeritte üst üste binmesin. Önce başı boşta olanlardan başla
@@ -244,11 +262,13 @@ function gobek(g){// orta ada: bordür, hafif bombeli çim, çalılar ve ortada 
   for(let i=0;i<R*5;i++){const[x,z]=yer(R*(.78+.1*hash(i,3)),i*2.4);sp(l,.07,.07,.07,x,y(x,z)+.36,z,[0xd8433a,0xf0c93a,0xf2efe6][i%3])}
   const h=y(g.x,g.z)+.4;cy(l,.11,1.5,g.x,h+.7,g.z,0x6a5138);for(const[r,q,s]of[[1.35,1.5,1.5],[1.05,2.5,1.4],[.7,3.4,1.3],[.34,4.2,1.1]])cn(l,r,s,g.x,h+q,g.z,0x3d5d3a);boxCollider(g.x,g.z,.6,.6,0,h,2);
   const m=new THREE.Mesh(G,snowTop(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.6)),b=new THREE.Mesh(merge(l),vMat);m.receiveShadow=b.castShadow=b.receiveShadow=true;m.matrixAutoUpdate=b.matrixAutoUpdate=false;scene.add(m,b)}
-function roadAt(x,z){if(KAV.hazir&&KAV.adaIc(x,z))return null;const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||s[5]<best[5]))best=s}const kv=KAV.yol(x,z);return kv&&(!best||kv[5]<best[5])?kv:best}
-function groundT(x,z,feet){// yol, kenarındaki eğimli banket, köprü ve göbekler
+function roadAt(x,z,feet){const oy=feet!==undefined&&window.OTOYOL&&OTOYOL.hazir?OTOYOL.zemin(x,z,feet):null,kopOn=oy!==null&&feet>=oy-1.5;if(!kopOn&&KAV.hazir&&KAV.adaIc(x,z))return null;const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let best=null;if(l)for(const s of l){const sk=!!(s.r&&s.r._kopru);if(sk&&!kopOn)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t);if(d<s[4]&&(!best||(kopOn&&sk!=!!(best.r&&best.r._kopru)?sk:s[5]<best[5])))best=s}if(kopOn)return best;const kv=KAV.yol(x,z);return kv&&(!best||kv[5]<best[5])?kv:best}
+function groundT(x,z,feet){// yol, kenarındaki eğimli banket, çok katmanlı köprü/viyadük, göbekler ve özel GLB yüzeyleri
+  if(window.GLB&&GLB.zGrid.size){const gy=GLB.zemin(x,z,feet);if(gy!==null)return gy}
+  if(window.OTOYOL&&OTOYOL.hazir){const oy=OTOYOL.zemin(x,z,feet);if(oy!==null)return oy}
   for(const g of GOB){const d=Math.hypot(x-g.x,z-g.z);if(d<g.ic+.05)return H(x,z)+RO[1]+lerp(.42,.2,d/g.ic)}
   const ky=kopruAt(x,z);if(ky!==null){if(feet===undefined||feet>=ky-.38)return ky;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
-  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=KAV.zemin(x,z);if(l)for(const s of l){const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=s[5]>0&&s[5]<4&&KAV.hazir?KAV.kot(x,z,s.r):RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}if(y)return H(x,z)+y;const a=aprH(x,z);if(a)return H(x,z)+a;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
+  const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));let y=KAV.zemin(x,z);if(l)for(const s of l){if(s.r&&s.r._kopru)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)-s[4],h=s[5]>0&&s[5]<4&&KAV.hazir?KAV.kot(x,z,s.r):RO[s[5]];if(h>y&&d<SEV)y=Math.max(y,d<0?h:s[5]<4?h*(1-d/SEV):0)}if(y)return H(x,z)+y;const a=aprH(x,z);if(a)return H(x,z)+a;const dr=dereAt(x,z);return dr?dr.y:H(x,z)}
 
 function waterMat(river){
   return new THREE.ShaderMaterial({uniforms:{t:U.t,sunD:U.sunD,sunC:U.sunC,skyC:U.skyC,horC:U.horC,fogD:U.fogD,snow:U.snow,uNoi:U.noi,uFb:U.fb},transparent:true,polygonOffset:river,polygonOffsetFactor:-2,polygonOffsetUnits:-4,side:THREE.DoubleSide,
@@ -293,8 +313,9 @@ function makeSky(){
 }
 const cA=new THREE.Color,cB=new THREE.Color;
 function mixC(o,a,b,t){o.copy(cA.setRGB(...a)).lerp(cB.setRGB(...b),t)}
-function setSun(T,winter,over){// gerçek enlem ve boylama göre güneş (40,17° K, 38,14° D, UTC+3)
-  const de=(winter?-20:22)*Math.PI/180,la=40.175*Math.PI/180,h=(T-12.46)*15*Math.PI/180;
+function setSun(T,winter,over){// gerçek enlem ve boylama göre güneş (UTC+3)
+  const la0=W&&W.o?W.o[0]:40.175,lo0=W&&W.o?W.o[1]:38.14,og=12+(45-lo0)/15;
+  const de=(winter?-20:22)*Math.PI/180,la=la0*Math.PI/180,h=(T-og)*15*Math.PI/180;
   const sy=Math.sin(la)*Math.sin(de)+Math.cos(la)*Math.cos(de)*Math.cos(h),e=Math.asin(sy),x=-Math.cos(de)*Math.sin(h),n=Math.cos(la)*Math.sin(de)-Math.sin(la)*Math.cos(de)*Math.cos(h);
   U.sunD.value.set(x,sy,-n).normalize();
   const day=sm(-.10,.18,e),gold=sm(.42,.02,e)*sm(-.2,.0,e);U.night.value=1-sm(-.16,-.02,e);
@@ -317,6 +338,7 @@ function boxCollider(x,z,w,d,r,y,h){if(koyYok)return{};const o={x,z,w:w/2,d:d/2,
 function pushOut(p,r,feet){// p: {x,z}
   let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4||o.kop&&feet<o.y-.42)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
     if(a>0&&b>0){hit|=o.bar?2:1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
+  if(window.GLB&&GLB.cGrid.size)hit|=GLB.carp(p,r,feet);
   return hit}
 function insideB(x,z,y){const l=bGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const o of l){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w+.2&&Math.abs(dx*o.s+dz*o.c)<o.d+.2&&!(y>=o.y+o.h))return o}return null}
 // Ovaya yayılmış eşler karelere bölünür: görünmeyen kare çizilmez, uzaktaki sadeleşir ya da kapanır.
@@ -352,7 +374,7 @@ function treeGeo(t){const tr=[],lf=[],ls=[],cc=[];let s=t*777+13;const R=()=>(s=
 const yolUstu=(x,z)=>!!roadAt(x,z)||[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(d=>KAV.yol(x+d[0],z+d[1]));// asfaltta ağaç olmasın
 async function makeTrees(){
   const u=await inflate(W.trees),n=W.nt,p=new Int16Array(u.buffer,0,n*2),B=new Map(),tint=[0x8fa06a,0x86985c,0x5e7a58,0x93a866,0x8d8f5c];
-  for(let i=0;i<n;i++){const t={x:p[i*2],z:-p[i*2+1],t:u[n*4+i*2],s:u[n*4+i*2+1]/50};t.x+=hash(i,1)-.5;t.z+=hash(i,2)-.5;if(KOY&&t.t==4&&Math.abs(t.x-1)<20&&Math.abs(t.z+24)<8||GOB.some(g=>Math.hypot(t.x-g.x,t.z-g.z)<g.R+g.w/2+1)||KOY&&MEYDAN.agacYok&&MEYDAN.agacYok(t.x,t.z)||KAV.hazir&&yolUstu(t.x,t.z))continue;t.y=H(t.x,t.z)-.1;t.r=hash(i,3)*TAU;trees.push(t);
+  for(let i=0;i<n;i++){const t={x:p[i*2],z:-p[i*2+1],t:u[n*4+i*2],s:u[n*4+i*2+1]/50};t.x+=hash(i,1)-.5;t.z+=hash(i,2)-.5;if(KOY&&t.t==4&&Math.abs(t.x-1)<20&&Math.abs(t.z+24)<8||GOB.some(g=>Math.hypot(t.x-g.x,t.z-g.z)<g.R+g.w/2+1)||KOY&&MEYDAN.agacYok&&MEYDAN.agacYok(t.x,t.z)||KAV.hazir&&yolUstu(t.x,t.z)||window.TRAM&&TRAM.hazir&&TRAM.yakin(t.x,t.z,2.5)||window.OTOYOL&&OTOYOL.hazir&&OTOYOL.kopruMu(t.x,t.z)||window.GLB&&GLB.liste.length&&GLB.kesAgac(t.x,t.z))continue;t.y=H(t.x,t.z)-.1;t.r=hash(i,3)*TAU;trees.push(t);
     const k=Math.floor(t.x/40)*1000+Math.floor(t.z/40);(tGrid.get(k)||tGrid.set(k,[]).get(k)).push(t);const b=Math.floor(t.x/1000)+','+Math.floor(t.z/1000);(B.get(b)||B.set(b,[]).get(b)).push(t)}
   const lg=new THREE.SphereGeometry(1,7,5),q=lg.attributes.position;for(let i=0;i<q.count;i++){const s=.82+.36*hash(Math.round(q.getX(i)*50),Math.round(q.getY(i)*50+q.getZ(i)*90));q.setXYZ(i,q.getX(i)*s,q.getY(i)*s,q.getZ(i)*s)}lg.computeVertexNormals();
   const yuv=(g,k)=>{const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const v=new V3().fromBufferAttribute(p,i).normalize();n.setXYZ(i,v.x,v.y,v.z);const s=k*(.88+.24*hash(Math.round(v.x*40),Math.round(v.y*40+v.z*70)));p.setXYZ(i,v.x*s,v.y*s,v.z*s)}return g},lg2=yuv(new THREE.IcosahedronGeometry(1,0),1.1),lg3=yuv(new THREE.OctahedronGeometry(1,0),1.18);
@@ -409,7 +431,7 @@ function makeGrass(){
 function setGrass(n,R=0){// n: yakındaki kare sayısı, R: uzak çimenin bittiği yer (m)
   gN=n;const r0=n*gC/2-1,cf=q=>2*Math.min(q.M/2,Math.ceil((R+1)/q.C));R=n&&R>r0*1.15?R:0;const n1=R?cf(CIM[1]):0,r1=n1*CIM[1].C/2-1,n2=R>r1*1.1?cf(CIM[2]):0;
   [[n,r0,0],[n1,Math.min(r1,R),r0],[n2,n2*CIM[2].C/2-2,r1]].forEach(([N,d,ic],i)=>{const L=CIM[i];L.ic.value=Math.max(0,ic);if(N==L.N)return;L.N=N;L.dis.value=Math.max(1,d);L.o.visible=N>0;L.o.count=N*N;L.h.fill(1e8);L.gx=1e9})}
-const gM=new THREE.Matrix4,cimYok=(x,z)=>wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||KAV.adaIc(x,z)||insideB(x,z)||lakeAt(x,z)||aprH(x,z)||noGrass.some(q=>x>q[0]&&x<q[1]&&z>q[2]&&z<q[3]);
+const gM=new THREE.Matrix4,cimYok=(x,z)=>{const zc=zoneAt(x,z);return zc==3||zc==4||wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||KAV.adaIc(x,z)||insideB(x,z)||lakeAt(x,z)||aprH(x,z)||(window.TRAM&&TRAM.hazir&&TRAM.yakin(x,z,2.2))||(window.GLB&&GLB.liste.length&&GLB.kesCimen(x,z))||noGrass.some(q=>x>q[0]&&x<q[1]&&z>q[2]&&z<q[3])};
 function updGrass(x,z){CIM.forEach((L,no)=>{const N=L.N,C=L.C,G=L.o,h=L.h;if(!N)return;const ci=Math.floor(x/C),cj=Math.floor(z/C);if(ci==L.gx&&cj==L.gz)return;L.gx=ci;L.gz=cj;let ch=0;
   for(let a=-N/2;a<N/2;a++)for(let b=-N/2;b<N/2;b++){const i=ci+a,j=cj+b,k=((i%N)+N)%N*N+((j%N)+N)%N;if(h[k*2]==i&&h[k*2+1]==j)continue;h[k*2]=i;h[k*2+1]=j;ch=1;
     const r1=hash(i,j),r2=hash(j,i+7),px=(i+r1)*C,pz=(j+r2)*C;let s=.20+r2*.34,w=s*1.9;if(no)w=C*(1.05+r1*.4);const den=hash(Math.floor(px/9),Math.floor(pz/9))*.5+hash(Math.floor(px/3.3),Math.floor(pz/3.3))*.5,y=H(px,pz),e=no?w*.5:.4;

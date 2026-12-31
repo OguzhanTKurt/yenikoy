@@ -37,7 +37,7 @@ function dugumBul(){
   const yol=YOL.L,segs=[],sg=new Map();
   yol.forEach((r,ri)=>{
     r._idx=ri;const p=r.p,L=new Float64Array(p.length);for(let i=1;i<p.length;i++)L[i]=L[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);
-    r._L=L;r._tot=L[p.length-1];if(r.c>3||r.halka||r._tot<1)return;
+    r._L=L;r._tot=L[p.length-1];if(r.c>3||r.halka||r._tot<1||r._kopru||r.br<0)return;
     for(let i=0;i<p.length-1;i++){
       const a=p[i],b=p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<.1)continue;
       const o={ri,r,i,ax:a[0],az:a[1],bx:b[0],bz:b[1],dx,dz,l,hw:r.w*.5,c:r.c};segs.push(o);
@@ -53,6 +53,7 @@ function dugumBul(){
         const l=sg.get(ci*1000+cj);if(!l)continue;
         for(const q of l){
           if(q.ri<=s.ri||seen.has(q))continue;seen.add(q);
+          if((s.r.br||0)!==(q.r.br||0))continue;
           const dn=s.dx*q.dz-s.dz*q.dx;if(Math.abs(dn)<1e-6)continue;
           const sinA=Math.abs(dn)/(s.l*q.l);if(sinA<.12)continue;
           const rx=q.ax-s.ax,rz=q.az-s.az,u=(rx*q.dz-rz*q.dx)/dn,v=(rx*s.dz-rz*s.dx)/dn;
@@ -63,7 +64,7 @@ function dugumBul(){
   // uç noktaların başka yol parçasına bağlanması ve 3+ dereceli ortak düğümler
   const vd=new Map();
   for(let ri=0;ri<yol.length;ri++){
-    const r=yol[ri];if(r.c>3||r.halka||r._tot<1)continue;
+    const r=yol[ri];if(r.c>3||r.halka||r._tot<1||r._kopru||r.br<0)continue;
     for(let i=0;i<r.p.length;i++){
       const q=r.p[i],k=Math.round(q[0])+','+Math.round(q[1]),d=vd.get(k)||vd.set(k,{x:q[0],z:q[1],n:0}).get(k);
       d.n+=i&&i<r.p.length-1?2:1;
@@ -730,7 +731,7 @@ function tekYon(r){
 function esYol(r,px,pz,tx,tz,kendi){
   const l=rGrid.get(gKey(px,pz,40)),rx=-tz,rz=tx,hw=r.w*.5;let en=null;
   if(l)for(let m=0;m<l.length;m++){
-    const seg=l[m];if(seg.r==r||kendi?.has(seg.r)||seg[5]!=0||seg[4]<3.5)continue;
+    const seg=l[m];if(seg.r==r||seg.r._kopru||kendi?.has(seg.r)||seg[5]!=0||seg[4]<3.5)continue;
     const dx=seg[2]-seg[0],dz=seg[3]-seg[1],l2=dx*dx+dz*dz||1,sl=Math.sqrt(l2);
     if(Math.abs((dx/sl)*tx+(dz/sl)*tz)<.86)continue;
     const t=clamp(((px-seg[0])*dx+(pz-seg[1])*dz)/l2,0,1),lat=(seg[0]+dx*t-px)*rx+(seg[1]+dz*t-pz)*rz,ad=Math.abs(lat),bos=ad-hw-seg[4];
@@ -814,7 +815,7 @@ function bariyerKur(M,dikmeY){
     for(let s=0;s<=r._tot;s+=6){
       const q=yolNokta(r,s),l=rGrid.get(gKey(q[0],q[1],40));if(!l)continue;
       for(let m=0;m<l.length;m++){
-        const seg=l[m];if(seg.r==r)continue;
+        const seg=l[m];if(seg.r==r||seg.r._kopru||seg.r.br<0)continue;
         const dx=seg[2]-seg[0],dz=seg[3]-seg[1],l2=dx*dx+dz*dz||1;
         const t=clamp(((q[0]-seg[0])*dx+(q[1]-seg[1])*dz)/l2,0,1);
         const ix=seg[0]+dx*t,iz=seg[1]+dz*t,d=Math.hypot(q[0]-ix,q[1]-iz);
@@ -835,6 +836,7 @@ function bariyerKur(M,dikmeY){
   const kopGrid=new Map();
   for(const k of DERE.kopru||[])gPut(kopGrid,k.x-k.len-22,k.x+k.len+22,k.z-k.len-22,k.z+k.len+22,k,80);
   const kopruDur=(x,z)=>{// 0: uzak, 1: köprü üstü (bariyer koyma), 2: köprü yaklaşımı (bariyer gerekli)
+    if(window.OTOYOL&&OTOYOL.kopruMu&&OTOYOL.kopruMu(x,z))return 1;
     const l=kopGrid.get(gKey(x,z,80));if(!l)return 0;
     let res=0;
     for(let i=0;i<l.length;i++){
@@ -932,7 +934,7 @@ function bariyerKur(M,dikmeY){
 
   // aynı yönde süren yol parçalarını uç uca ekle: korkuluk parça sınırında kopmasın
   const zincir=[];
-  {const anaL=YOL.L.filter(r=>r.c<=1&&!r.halka&&r._tot>=1),key=(q,r)=>Math.round(q[0])+','+Math.round(q[1])+','+r.c+','+r.w,bas=new Map(),son=new Set(),kul=new Set();
+  {const anaL=YOL.L.filter(r=>r.c<=1&&!r.halka&&!r._kopru&&r.br>=0&&r._tot>=1),key=(q,r)=>Math.round(q[0])+','+Math.round(q[1])+','+r.c+','+r.w,bas=new Map(),son=new Set(),kul=new Set();
     for(const r of anaL){const k=key(r.p[0],r);(bas.get(k)||bas.set(k,[]).get(k)).push(r);son.add(key(r.p[r.p.length-1],r))}
     for(const r0 of[...anaL].sort((a,b)=>son.has(key(a.p[0],a))-son.has(key(b.p[0],b)))){
       if(kul.has(r0))continue;kul.add(r0);let p=[...r0.p],parca=[r0];

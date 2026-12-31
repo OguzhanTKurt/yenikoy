@@ -6,7 +6,7 @@ const YEREL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.host),KAY
 let CIKIS=null,koyYok=false;// koyYok: köye özgü şeyler kurulurken çarpışma kutusu eklenmesin
 const hedefler=()=>Object.keys(BOLGELER).filter(k=>k!=BID&&(BOLGELER[k].hazir||YEREL));
 function bolgeHazir(){const c=BOLGE.cikis||W.cikis;CIKIS=c&&{x:c[0],z:c[1],r:c[2]};if(!KOY){const[x,z,r]=basla();GY=[x+Math.cos(r)*9,z-Math.sin(r)*9]}}
-const basla=()=>CIKIS?[CIKIS.x+Math.sin(CIKIS.r)*45,CIKIS.z+Math.cos(CIKIS.r)*45,wrap(CIKIS.r+Math.PI)]:[0,0,0];// çıkışın içerisi, haritaya bakarak
+const basla=()=>!GELDI&&BOLGE.basla?BOLGE.basla:CIKIS?[CIKIS.x+Math.sin(CIKIS.r)*45,CIKIS.z+Math.cos(CIKIS.r)*45,wrap(CIKIS.r+Math.PI)]:[0,0,0];// başlangıç noktası veya çıkışın içerisi
 const siraYer=n=>{const[x,z,r]=basla();return[x-Math.sin(r)*9*n+Math.cos(r)*2,z-Math.cos(r)*9*n-Math.sin(r)*2,r]};
 const kmArasi=(a,b)=>{const k=Math.PI/180,p=a[0]*k,q=b[0]*k,h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((b[1]-a[1])*k/2)**2;return Math.round(12742*Math.asin(Math.sqrt(h))*1.28/10)*10};// yol payıyla
 /* ---------- çıkış ---------- */
@@ -26,8 +26,10 @@ function vardin(){// arabanın içinde, yolun başında
 async function ekYukle(){if(!BOLGE.ek)return;await new Promise(r=>{const s=document.createElement('script');s.src=BOLGE.ek;s.onload=r;s.onerror=()=>{console.error('Bölge scripti yüklenemedi: '+BOLGE.ek);r()};document.head.append(s)});try{await window.bolgeKur?.()}catch(e){console.error('Bölge scripti hata verdi',e)}}
 function koyuGizle(n){// Yeniköy dışında: köye özgü kurulanları sahneden çıkar, araçları yola koy
   const kal=new Set(cars.map(c=>c.g));for(const T of TREY)kal.add(T.g);for(const o of scene.children.slice(n))if(!kal.has(o))scene.remove(o);
-  solids.length=floors.length=IT.length=npcs.length=anim.length=0;const[x,z,r]=basla();cars.forEach((c,i)=>{const y=bosYer(c,...(i?[x-Math.sin(r)*(22+i*16)+Math.cos(r)*10,z-Math.cos(r)*(22+i*16)-Math.sin(r)*10]:[x,z]),r,i?1:0);if(y)aracKoy(c,y)})}
-if(!KOY){document.title=BOLGE.ad+': Yeniköy';document.querySelector('#ac h1').textContent=BOLGE.ad.toLocaleUpperCase('tr');document.querySelector('#ac .tab p').textContent=BOLGE.alt;$('ozet').textContent='Yeniköy\'den geldiğin yolun ucundasın. Geri dönmek için otoban çıkışına sür.'}
+  solids.length=floors.length=IT.length=npcs.length=anim.length=0;
+  if(KAV.tick)anim.push(KAV.tick);if(window.OTOYOL&&OTOYOL.tick)anim.push(OTOYOL.tick);if(window.TRAM&&TRAM.anim)anim.push(TRAM.anim);
+  const[x,z,r]=basla();cars.forEach((c,i)=>{const y=bosYer(c,...(i?[x-Math.sin(r)*(22+i*16)+Math.cos(r)*10,z-Math.cos(r)*(22+i*16)-Math.sin(r)*10]:[x,z]),r,i?1:0);if(y)aracKoy(c,y)})}
+if(!KOY){document.title=BOLGE.ad+': Açık Dünya';document.querySelector('#ac h1').textContent=BOLGE.ad.toLocaleUpperCase('tr');document.querySelector('#ac .tab p').textContent=BOLGE.alt;$('ozet').textContent=GELDI?'Yeniköy\'den geldiğin yolun ucundasın. Geri dönmek için otoban çıkışına sür.':BOLGE.ad+' birebir ölçekte: 32 × 18 km, şehir merkezi, tramvay hattı, sanayi ve çevre köyler. Başka bölgeye geçmek için otoban çıkışına sür.'}
 /* ---------- yerel deneme: ?test ---------- */
 if(YEREL&&BLG.has('test')){window.TEST={hata:[]};const ek=m=>TEST.hata.push(String(m).slice(0,300));addEventListener('error',e=>ek(e.message?e.message+' ('+(e.filename||'').split('/').slice(-2).join('/').split('?')[0]+':'+e.lineno+')':'Dosya yüklenemedi: '+(e.target.src||e.target.href||'')),true);addEventListener('unhandledrejection',e=>ek(e.reason&&e.reason.message||e.reason));const ce=console.error;console.error=(...a)=>{ek(a.map(x=>x&&x.message||x).join(' '));ce(...a)};
   addEventListener('DOMContentLoaded',()=>document.head.append(Object.assign(document.createElement('script'),{src:'js/test.js'})))}
