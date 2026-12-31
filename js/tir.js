@@ -15,7 +15,7 @@ function treyIt(T,c,t,ex,ez){// t metre geride, (ex,ez) kadar itildi: yana olan 
   const s=Math.sin(T.yaw),k=Math.cos(T.yaw),yan=ex*k-ez*s,boy=ex*s+ez*k;T.yaw+=clamp(yan/Math.max(1.4,t),-.09,.09);if(boy){c.x+=s*boy;c.z+=k*boy;T.x+=s*boy;T.z+=k*boy;c.g.position.x+=s*boy;c.g.position.z+=k*boy}
   const V=Math.abs(c.v);if(Math.abs(boy)>Math.abs(yan)*.7&&boy*c.v>0)c.v*=V>3?-.12:.2;else c.v*=.985;if(V>2.5&&T0-(T.ct||-9)>.35){T.ct=T0;snd.nz(.25,.2,220);if(c==pl.car)pl.sars=Math.min(.35,(pl.sars||0)+V*.012)}}
 function treyEngel(T,c){// yapılar, ağaçlar, öbür çekilenler ve otobüs
-  const y=c.y;for(const t of T.nok){const p=treyNokta(T,t),x=p.x,z=p.z;if(pushOut(p,T.r,y)|treePush(p,T.r*.8)|solidPush(p,T.r,y,T.yuk))treyIt(T,c,t,p.x-x,p.z-z)}
+  const y=c.y;for(const t of T.nok){const p=treyNokta(T,t),x=p.x,z=p.z;if(pushOut(p,T.r,y)|treePush(p,T.r*.8,y)|solidPush(p,T.r,y,T.yuk))treyIt(T,c,t,p.x-x,p.z-z)}
   const kes=(B,yy)=>{if(Math.abs(yy-y)>3)return;const A=treyKutu(T);if(Math.hypot(A.x-B.x,A.z-B.z)>A.l+B.l+2)return;const k=kutuKes(A,B);if(k)treyIt(T,c,Math.max(1.4,(k.x-T.x)*Math.sin(T.yaw)+(k.z-T.z)*Math.cos(T.yaw)),k.nx*k.d,k.nz*k.d)};
   for(const U2 of TREY)if(U2!=T&&U2.g.visible)kes(treyKutu(U2),U2.y||0);const B=OTO.b;if(B&&B.visible)kes({x:B.position.x,z:B.position.z,yaw:B.rotation.y,w:1.17,l:3.95},B.position.y)}
 function treyCarp(T,c){// dorsenin ya da römorkun arabalara ve trafiğe çarpması

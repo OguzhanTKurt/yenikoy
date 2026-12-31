@@ -506,7 +506,8 @@ function trEkle(c,k,s,v){
   const ch=chains[c],tip=trTipSec(ch,c,k),bt=boyT[TRK[tip][0]]||boyT.taksi;if(!ch.tek){const L=trPer(ch);s=((s%L)+L)%L}
   trYer(ch,s,TR.q0);const x=TR.q0.x,z=TR.q0.z,h=TR.q0.h;
   const al=trAl(ch,c,k),v0=al.y==11?25/3.6:ch.cl==1&&trMerkezde(x,z,false)?(28+12*karma(c,7))/3.6:ch.vc;
-  const gy=groundT(x,z),fx=-Math.sin(h),fz=-Math.cos(h);
+  const fx=-Math.sin(h),fz=-Math.cos(h);
+  const tb=!KOY&&window.OTOYOL&&OTOYOL.hazir?OTOYOL.tunelBilgi(x,z):null,gy=tb&&Math.abs(tb.tx*fx+tb.tz*fz)>.8?tb.ky:groundT(x,z);// tüneldeki araç dağın üstüne konmasın
   al.g.position.set(x,gy,z);al.g.rotation.set(0,h,0,'YXZ');
   traf.push({...al,on:true,c,k,ch,s,vm:v0,v:v??v0,x,z,h,fx,fz,rx:Math.cos(h),rz:-Math.sin(h),hw:bt[0]*.5,hl:bt[1]*.5,ken:0,
     gy,gpi:0,gt:0,sh:null,tdt:karma(c,k+99)*.2,tdv:Infinity,durT:0,gi:-1,gb:null,gGir:null,gMes:1e9,ga:0,

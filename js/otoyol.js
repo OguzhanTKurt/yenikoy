@@ -5,6 +5,9 @@ var OTOYOL=window.OTOYOL={
   kopruler:[],   // yükseltilmiş karayolu köprüleri, viyadükler ve üstgeçitler
   rampalar:[],   // köprü yaklaşım rampaları
   kGrid:new Map(),
+  tunelL:[],     // gerçek dağ tünelleri
+  tGrid:new Map(),
+  agizlar:[],    // tünel ağızları (arazi kesimi için)
   tuneller:[],
   giseler:[],
   tabelalar:[],
@@ -35,6 +38,19 @@ const kGridEkle=k=>{
       if(q.z-hb<z0)z0=q.z-hb;if(q.z+hb>z1)z1=q.z+hb;
     }
     gPut(OTOYOL.kGrid,x0,x1,z0,z1,{k,i0,i1,x0,x1,z0,z1},40);
+  }
+};
+const tGridEkle=t=>{
+  const st=t.st,hw=t.hw+2.5,last=st.length-2;
+  for(let i0=0;i0<=last;i0+=8){
+    const i1=Math.min(last,i0+7);
+    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+    for(let m=i0;m<=i1+1;m++){
+      const q=st[m];
+      if(q.x-hw<x0)x0=q.x-hw;if(q.x+hw>x1)x1=q.x+hw;
+      if(q.z-hw<z0)z0=q.z-hw;if(q.z+hw>z1)z1=q.z+hw;
+    }
+    gPut(OTOYOL.tGrid,x0,x1,z0,z1,{t,i0,i1,x0,x1,z0,z1},40);
   }
 };
 const segKes=(a,b,c,d)=>{
@@ -95,17 +111,125 @@ const kutuEkle=(o,w,h,d,x,y,z,col,rx=0,ry=0,rz=0)=>{
 /* ---------- 1. Köprü, viyadük ve üstgeçit kotlarının hazırlanması (kavsakHazirla öncesi) ---------- */
 OTOYOL.hazirla=function(){
   OTOYOL.kopruler=[];OTOYOL.rampalar=[];OTOYOL.kGrid.clear();
+  OTOYOL.tunelL=[];OTOYOL.tGrid.clear();OTOYOL.agizlar=[];
   OTOYOL.tuneller=[];OTOYOL.giseler=[];OTOYOL.tabelalar=[];OTOYOL.ustgecitler=[];OTOYOL.parca=[];
   OTOYOL.hazir=false;OTOYOL.tick=null;
   if(KOY||!YOL||!YOL.L||!YOL.L.length)return;
+
+  // 1. br<0 yolları ucu ucuna grupla ve gerçek dağ tüneli / düz yol olarak sınıfla
+  const tunRaw=[];
+  for(const r of YOL.L){
+    if(r.br<0){
+      if(r.p.length>=2)tunRaw.push(r);
+      else r.br=0;
+    }
+  }
+  if(tunRaw.length){
+    const tUc=new Map(),tKey=(x,z)=>Math.floor(x/2)*100000+Math.floor(z/2);
+    for(const r of tunRaw){
+      for(const q of[r.p[0],r.p[r.p.length-1]]){const k=tKey(q[0],q[1]);(tUc.get(k)||tUc.set(k,[]).get(k)).push(r)}
+    }
+    const ucV=(arr,sonMu)=>{
+      const n=arr.length;
+      if(sonMu){const a=arr[n-1];for(let i=n-2;i>=0;i--){const dx=a[0]-arr[i][0],dz=a[1]-arr[i][1],l=Math.hypot(dx,dz);if(l>.05)return[dx/l,dz/l]}}
+      else{const a=arr[0];for(let i=1;i<n;i++){const dx=a[0]-arr[i][0],dz=a[1]-arr[i][1],l=Math.hypot(dx,dz);if(l>.05)return[dx/l,dz/l]}}
+      return[1,0];
+    };
+    const tUsed=new Set();
+    for(const r0 of tunRaw){
+      if(tUsed.has(r0))continue;
+      tUsed.add(r0);let p=r0.p.slice(),parcalar=[r0];
+      for(const dir of[1,-1]){
+        let dev=true;
+        while(dev){
+          dev=false;
+          const son=dir>0?p[p.length-1]:p[0];
+          const[vx,vz]=ucV(p,dir>0);
+          const ci=Math.floor(son[0]/2),cj=Math.floor(son[1]/2);
+          let iyi=null,bestD=.2;
+          for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+            const aday=tUc.get((ci+a)*100000+(cj+b));if(!aday)continue;
+            for(const n of aday){
+              if(tUsed.has(n))continue;
+              const d0=Math.hypot(n.p[0][0]-son[0],n.p[0][1]-son[1]);
+              const d1=Math.hypot(n.p[n.p.length-1][0]-son[0],n.p[n.p.length-1][1]-son[1]);
+              if(d0>1.0&&d1>1.0)continue;
+              const ters=d1<d0,[ox,oz]=ucV(n.p,ters);
+              const dot=vx*(-ox)+vz*(-oz);
+              if(dot>bestD){bestD=dot;iyi={n,ters}}
+            }
+          }
+          if(iyi){
+            tUsed.add(iyi.n);parcalar.push(iyi.n);
+            const rev=dir>0?iyi.ters:!iyi.ters;
+            const ek=rev?iyi.n.p.slice().reverse():iyi.n.p.slice();
+            p=dir>0?p.concat(ek.slice(1)):ek.slice(0,-1).concat(p);
+            dev=true;
+          }
+        }
+      }
+      const Lraw=polyLen(p),totRaw=Lraw[Lraw.length-1];
+      const h0=zeminH(p[0][0],p[0][1]),h1=zeminH(p[p.length-1][0],p[p.length-1][1]);
+      let gercek=totRaw>250;
+      if(gercek){
+        for(let s=60;s<=totRaw-60;s+=4){
+          const q=polyAt(p,Lraw,s),ortu=zeminH(q[0],q[1])-lerp(h0,h1,s/totRaw);
+          if(ortu<=6){gercek=false;break}
+        }
+        if(gercek){
+          const q=polyAt(p,Lraw,totRaw-60);
+          if(zeminH(q[0],q[1])-lerp(h0,h1,(totRaw-60)/totRaw)<=6)gercek=false;
+        }
+      }
+      if(!gercek){
+        for(const r of parcalar)r.br=0;
+        continue;
+      }
+      const c=Math.min(...parcalar.map(x=>x.c)),w=Math.max(...parcalar.map(x=>x.w));
+      const rw=w*.5,hw=rw+1.35,ro=RO[c];
+      const rs=resamp(p,6),P=rs.p,Ls=rs.L,tot=rs.tot,N=P.length;
+      const st=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+      for(let i=0;i<N;i++){
+        const a=P[Math.max(0,i-1)],b=P[Math.min(N-1,i+1)];
+        let tx=b[0]-a[0],tz=b[1]-a[1];const l=Math.hypot(tx,tz)||1;tx/=l;tz/=l;
+        const x=P[i][0],z=P[i][1],s=Ls[i],y=lerp(h0,h1,s/(tot||1))+ro;
+        st.push({x,z,y,s,tx,tz,rx:-tz,rz:tx});
+        if(x-hw-2<x0)x0=x-hw-2;if(x+hw+2>x1)x1=x+hw+2;
+        if(z-hw-2<z0)z0=z-hw-2;if(z+hw+2>z1)z1=z+hw+2;
+      }
+      const agizOlc=(bas)=>{
+        const lim=Math.min(120,totRaw*.5);let res=lim;
+        for(let d=0;d<=lim;d+=2){
+          const s=bas?d:totRaw-d,q=polyAt(p,Lraw,s),rx=-q[3],rz=q[2],yl=lerp(h0,h1,s/totRaw);
+          const cov=Math.min(zeminH(q[0],q[1]),zeminH(q[0]+rx*hw,q[1]+rz*hw),zeminH(q[0]-rx*hw,q[1]-rz*hw))-yl;
+          if(cov>7.3){res=Math.max(8,d);break}
+        }
+        return res;
+      };
+      const a0=agizOlc(true),a1=agizOlc(false);
+      const t={st,hw,rw,c,tot,a0,a1,x0,x1,z0,z1};
+      OTOYOL.tunelL.push(t);
+      tGridEkle(t);
+      for(const r of parcalar){r._kopru=true;r._tunel=t}
+      const q0=st[0],q1=st[1],qn=st[N-1],qp=st[N-2];
+      const d0x=q1.x-q0.x,d0z=q1.z-q0.z,l0=Math.hypot(d0x,d0z)||1;
+      const d1x=qp.x-qn.x,d1z=qp.z-qn.z,l1=Math.hypot(d1x,d1z)||1;
+      const eg=(qn.y-q0.y)/(tot||1);
+      OTOYOL.agizlar.push(
+        {x:q0.x,z:q0.z,tx:d0x/l0,tz:d0z/l0,hw:hw+.6,boy:Math.min(120,a0+6),y0:q0.y,egim:eg,t},
+        {x:qn.x,z:qn.z,tx:d1x/l1,tz:d1z/l1,hw:hw+.6,boy:Math.min(120,a1+6),y0:qn.y,egim:-eg,t}
+      );
+    }
+  }
+
   const brRaw=YOL.L.filter(r=>r.br>0&&r.c<=4&&r.p.length>=2);
-  if(!brRaw.length&&!W.otoyol&&!(W.ustgecit&&W.ustgecit.length))return;
+  if(!brRaw.length&&!OTOYOL.tunelL.length&&!W.otoyol&&!(W.ustgecit&&W.ustgecit.length))return;
 
   // Zemin yolları ve dere çizgileri için hızlı uzamsal ızgara (hangi köprünün neyin üstünden geçtiğini bul)
   const gRoad=new Map(),gWat=new Map();
   if(brRaw.length){
     for(const r of YOL.L){
-      if(r.br>0||r.c>4)continue;
+      if(r.br>0||r.br<0||r._kopru||r.c>4)continue;
       for(let i=1;i<r.p.length;i++){
         const a=r.p[i-1],b=r.p[i],o={a,b,c:r.c,w:r.w,r};
         gPut(gRoad,Math.min(a[0],b[0])-2,Math.max(a[0],b[0])+2,Math.min(a[1],b[1])-2,Math.max(a[1],b[1])+2,o,60);
@@ -511,7 +635,8 @@ OTOYOL.hazirla=function(){
       const p=pts(u,1);if(p.length>=2)OTOYOL.ustgecitler.push({ad:u[0]||'',p});
     }
   }
-  OTOYOL.hazir=OTOYOL.kopruler.length>0||OTOYOL.ustgecitler.length>0||!!W.otoyol;
+  OTOYOL.hazir=OTOYOL.kopruler.length>0||OTOYOL.tunelL.length>0||OTOYOL.ustgecitler.length>0||!!W.otoyol;
+  if(OTOYOL.agizlar.length)OTOYOL.tunelAgizGuncelle(0,0);
 };
 
 /* ---------- Kot uzlaştırma: yan yana ya da üst üste binen kollar ayrılana kadar aynı kotta gider, sonra yükselir ---------- */
@@ -545,9 +670,119 @@ function kotUzlas(gRoad){
   OTOYOL.uzlas={N,es:ES.length,ar:AR.length,zemin:SB.length,ms:Math.round(performance.now()-T0_)};
 }
 
-/* ---------- Çok katmanlı köprü zemin sorgusu (altından ve üstünden geçiş!) ---------- */
+
+/* ---------- Gerçek tünel kot, ağız ve kamera sorguları ---------- */
+const _tb={t:null,ky:0,lat:0,px:0,pz:0,rx:0,rz:1,tx:1,tz:0,s:0,hw:0};
+OTOYOL.tunelBilgi=function(x,z,feet){
+  if(!OTOYOL.hazir||!OTOYOL.tGrid.size)return null;
+  const l=OTOYOL.tGrid.get(GKEY(x,z,40));if(!l)return null;
+  let found=false,bestD=1e9;
+  for(let n=0;n<l.length;n++){
+    const ch=l[n];
+    if(x<ch.x0||x>ch.x1||z<ch.z0||z>ch.z1)continue;
+    const t=ch.t,st=t.st,last=st.length-2;
+    for(let m=ch.i0;m<=ch.i1;m++){
+      const A=st[m],B=st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1;
+      const u=((x-A.x)*dx+(z-A.z)*dz)/l2;
+      if((m==0?u<-.04:u<-.08)||(m==last?u>1.04:u>1.08))continue;
+      const f=clamp(u,0,1),px=A.x+dx*f,pz=A.z+dz*f;
+      const rx=lerp(A.rx,B.rx,f),rz=lerp(A.rz,B.rz,f),rl=Math.hypot(rx,rz)||1;
+      const nrx=rx/rl,nrz=rz/rl,lat=(x-px)*nrx+(z-pz)*nrz,alat=Math.abs(lat);
+      if(alat>t.hw+.4)continue;
+      const ky=lerp(A.y,B.y,f);
+      if(feet!==undefined&&!(feet>ky-3&&feet<ky+4.5))continue;
+      const d=feet!==undefined?Math.abs(ky-feet):alat;
+      if(!found||d<bestD){
+        found=true;bestD=d;
+        _tb.t=t;_tb.ky=ky;_tb.lat=lat;_tb.px=px;_tb.pz=pz;
+        _tb.rx=nrx;_tb.rz=nrz;_tb.tx=nrz;_tb.tz=-nrx;
+        _tb.s=lerp(A.s,B.s,f);_tb.hw=t.hw;
+      }
+    }
+  }
+  return found?_tb:null;
+};
+
+OTOYOL.tunelKot=function(x,z,feet){
+  const b=OTOYOL.tunelBilgi(x,z,feet);
+  return b?b.ky:null;
+};
+
+OTOYOL.tunelAgizMi=function(x,z){
+  if(!OTOYOL.hazir||!OTOYOL.tGrid.size)return false;
+  const l=OTOYOL.tGrid.get(GKEY(x,z,40));if(!l)return false;
+  for(let n=0;n<l.length;n++){
+    const ch=l[n];
+    if(x<ch.x0-2||x>ch.x1+2||z<ch.z0-2||z>ch.z1+2)continue;
+    const t=ch.t,st=t.st;
+    if(st[ch.i0].s>t.a0+8&&st[ch.i1+1].s<t.tot-t.a1-8)continue;
+    const lim=t.hw+2.2;
+    for(let m=ch.i0;m<=ch.i1;m++){
+      const A=st[m],B=st[m+1];
+      if(A.s>t.a0+8&&B.s<t.tot-t.a1-8)continue;
+      const dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1;
+      const u=((x-A.x)*dx+(z-A.z)*dz)/l2;
+      if(u<-.1||u>1.1)continue;
+      const f=clamp(u,0,1),s=lerp(A.s,B.s,f);
+      if(s>t.a0+6&&s<t.tot-t.a1-6)continue;
+      const px=A.x+dx*f,pz=A.z+dz*f,rx=lerp(A.rx,B.rx,f),rz=lerp(A.rz,B.rz,f);
+      if(Math.abs((x-px)*rx+(z-pz)*rz)<=lim)return true;
+    }
+  }
+  return false;
+};
+
+OTOYOL.tunelAgizGuncelle=function(x,z){
+  if(KOY||!U.tunA||!U.tunB)return;
+  const L=OTOYOL.agizlar,aU=U.tunA.value,bU=U.tunB.value;
+  if(!L.length){for(let i=0;i<6;i++)bU[i].set(0,0,0,0);return}
+  const sec=L.slice().sort((a,b)=>((a.x-x)**2+(a.z-z)**2)-((b.x-x)**2+(b.z-z)**2));
+  const n=Math.min(6,sec.length);
+  for(let i=0;i<n;i++){
+    const a=sec[i];
+    aU[i].set(a.x,a.z,a.tx,a.tz);
+    bU[i].set(a.hw,a.boy,a.y0,a.egim);
+  }
+  for(let i=n;i<6;i++)bU[i].set(0,0,0,0);
+};
+
+OTOYOL.tunelKamKisit=function(t,p){
+  const st=t.st,last=st.length-2;
+  let bi=0,bf=0,bd2=1e18;
+  for(let m=0;m<=last;m++){
+    const A=st[m],B=st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1;
+    const f=clamp(((p.x-A.x)*dx+(p.z-A.z)*dz)/l2,0,1);
+    const ex=p.x-A.x-dx*f,ez=p.z-A.z-dz*f,d2=ex*ex+ez*ez;
+    if(d2<bd2){bd2=d2;bi=m;bf=f}
+  }
+  const A=st[bi],B=st[bi+1];
+  const px=lerp(A.x,B.x,bf),pz=lerp(A.z,B.z,bf),ky=lerp(A.y,B.y,bf);
+  const rx=lerp(A.rx,B.rx,bf),rz=lerp(A.rz,B.rz,bf),rl=Math.hypot(rx,rz)||1;
+  const nrx=rx/rl,nrz=rz/rl,lat=(p.x-px)*nrx+(p.z-pz)*nrz,lim=Math.max(.4,t.hw-.4);
+  if(Math.abs(lat)>lim){
+    const dLat=Math.sign(lat)*lim-lat;
+    p.x+=nrx*dLat;p.z+=nrz*dLat;
+  }
+  p.y=clamp(p.y,ky+.8,ky+5.6);
+};
+
+// hedef tüneldeyse ya da ağzının hemen içine bakılıyorsa kamerayı tünelde tut
+OTOYOL.tunelKam=function(x,z,y,p){
+  if(KOY||!OTOYOL.hazir)return false;
+  const b=OTOYOL.tunelBilgi(x,z,y);let t=b&&b.t;
+  if(!t){let bd=25;for(const a of OTOYOL.agizlar){const d=Math.hypot(x-a.x,z-a.z);if(d<bd&&(p.x-a.x)*a.tx+(p.z-a.z)*a.tz>0&&Math.abs(p.y-a.y0)<8){bd=d;t=a.t}}}
+  if(!t)return false;
+  OTOYOL.tunelKamKisit(t,p);return true;
+};
+
+/* ---------- Çok katmanlı köprü ve tünel zemin sorgusu ---------- */
 OTOYOL.zemin=function(x,z,feet){
-  if(!OTOYOL.hazir||!OTOYOL.kGrid.size)return null;
+  if(!OTOYOL.hazir)return null;
+  if(feet!==undefined&&OTOYOL.tGrid.size){
+    const ty=OTOYOL.tunelKot(x,z,feet);
+    if(ty!==null)return ty;
+  }
+  if(!OTOYOL.kGrid.size)return null;
   const l=OTOYOL.kGrid.get(GKEY(x,z,40));if(!l)return null;
   let best=null;
   for(let n=0;n<l.length;n++){
@@ -588,10 +823,18 @@ OTOYOL.kopruMu=function(x,z){
   return false;
 };
 
-// Yaklaşım rampası üstünde tesviye sekisi erisin, yolun kalanı sekilenmeye devam etsin
+// Yaklaşım rampası ve tünel portallarında tesviye sekisi erisin, yolun kalanı sekilenmeye devam etsin
 OTOYOL.rampaPay=function(x,z){
-  if(!OTOYOL.hazir||!OTOYOL.rampalar.length)return 1;
-  const ci=Math.floor(x/40),cj=Math.floor(z/40);let f=1;
+  if(!OTOYOL.hazir||(!OTOYOL.rampalar.length&&!OTOYOL.agizlar.length))return 1;
+  let f=1;
+  if(OTOYOL.agizlar.length){
+    for(let i=0;i<OTOYOL.agizlar.length;i++){
+      const a=OTOYOL.agizlar[i],d=Math.hypot(x-a.x,z-a.z);
+      if(d<35)f=Math.min(f,sm(10,35,d));
+    }
+  }
+  if(!OTOYOL.rampalar.length)return f;
+  const ci=Math.floor(x/40),cj=Math.floor(z/40);
   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
     const l=OTOYOL.kGrid.get((ci+a)*1000+cj+b);if(!l)continue;
     for(let n=0;n<l.length;n++){
@@ -785,13 +1028,15 @@ function tunelTabelaTex(ad,boy){
 OTOYOL.kur=function(){
   if(KOY||!OTOYOL.hazir)return;
   const asfB=new Map();// asfalt üst yüzeyler (otoyolAsfaltMat)
-  const betB=new Map();// beton tabliye, ayaklar, bariyerler, tüneller, üstgeçitler (vertex-color)
+  const betB=new Map();// beton tabliye, ayaklar, bariyerler, üstgeçitler (vertex-color)
+  const tAsfB=new Map();// tünel tabanı asfaltı (yakın görünürlük)
+  const tBetB=new Map();// tünel iç kemer ve ağız dış kabuğu (yakın görünürlük)
   const isikB=new Map();// tünel tavan ışıkları (emissive basic)
   const lambaL=[];     // otoyol aydınlatma direkleri
 
-  const getAsf=(x,z)=>{
-    const k=Math.floor(x/1000)+','+Math.floor(z/1000);let o=asfB.get(k);
-    if(!o)asfB.set(k,o={p:[],u:[],c:[],i:[],x:(Math.floor(x/1000)+.5)*1000,z:(Math.floor(z/1000)+.5)*1000});
+  const getAsf=(x,z,M=asfB)=>{
+    const k=Math.floor(x/1000)+','+Math.floor(z/1000);let o=M.get(k);
+    if(!o)M.set(k,o={p:[],u:[],c:[],i:[],x:(Math.floor(x/1000)+.5)*1000,z:(Math.floor(z/1000)+.5)*1000});
     return o;
   };
 
@@ -1113,7 +1358,7 @@ OTOYOL.kur=function(){
     OTOYOL.parca.push({m:g,x:gs.x,z:gs.z,far:1800});
   }
 
-  /* --- E. Otoyol ve Ana Yol Tünelleri (Korutepe, Gültepe, Seka, O-7 Tünelleri) --- */
+  /* --- E. Gerçek Dağ Tünelleri (Korutepe, Gültepe, Hereke, O-7 Tünelleri) --- */
   const tunAdBul=(x,z)=>{
     let best='TÜNEL',bd=400;
     for(const t of OTOYOL.tuneller){
@@ -1122,66 +1367,81 @@ OTOYOL.kur=function(){
     }
     return best;
   };
-  for(const r of YOL.L){
-    if(r.br>=0||r.p.length<2)continue;
-    const rs=resamp(r.p,6.5),P=rs.p,Ls=rs.L,tot=rs.tot;
-    if(tot<18)continue;
-    const hw=r.w*.5+1.35,hWall=3.4,hTop=6.4;
+  for(const t of OTOYOL.tunelL){
+    const st=t.st,N=st.length,hw=t.hw,rw=t.rw,tot=t.tot,hWall=3.4,hTop=6.4;
+    // Tünel asfalt tabanı (köprü tabliyesiyle aynı malzeme)
+    let curA=null,prevA=0;
+    for(let i=0;i<N;i++){
+      const q=st[i],oA=getAsf(q.x,q.z,tAsfB);
+      const emit=o=>{
+        const s=o.p.length/3;
+        for(const e of[-hw,0,hw]){
+          const x=q.x+q.rx*e,z=q.z+q.rz*e;
+          o.p.push(x,q.y,z);o.u.push(e,q.s);o.c.push(t.c,rw,0);
+        }
+        return s;
+      };
+      const bag=(o,a,b)=>{for(let j=0;j<2;j++)o.i.push(a+j,a+j+1,b+j,a+j+1,b+j+1,b+j)};
+      if(curA&&curA!==oA){const s=emit(curA);bag(curA,prevA,s);prevA=emit(oA)}
+      else{const s=emit(oA);if(curA)bag(oA,prevA,s);prevA=s}
+      curA=oA;
+    }
     // Nal kemer kesit profili (7 nokta: sol taban -> duvar -> kemer -> tavan -> sağ)
     const prof=[
       [-hw,-.4],[-hw,hWall],[-hw*.72,hTop-.65],[0,hTop],[hw*.72,hTop-.65],[hw,hWall],[hw,-.4]
     ];
     const icRenk=[0xddddda,0x6e7174,0x585b5f,0x585b5f,0x6e7174,0xddddda];
     const disRenk=0x76756e;
-    for(let i=0;i<P.length-1;i++){
-      const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);if(l<.5)continue;
-      const tx=dx/l,tz=dz/l,rx=-tz,rz=tx,mx=(a[0]+b[0])*.5,mz=(a[1]+b[1])*.5;
-      const yA=zeminH(a[0],a[1])+RO[r.c],yB=zeminH(b[0],b[1])+RO[r.c];
-      const o=getCh(betB,mx,mz);
+    for(let i=0;i<N-1;i++){
+      const A=st[i],B=st[i+1],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz);if(l<.5)continue;
+      const mx=(A.x+B.x)*.5,mz=(A.z+B.z)*.5,o=getCh(tBetB,mx,mz);
+      const disKabuk=A.s<=t.a0+8||B.s>=tot-t.a1-8;
       for(let k=0;k<prof.length-1;k++){
         const p0=prof[k],p1=prof[k+1];
-        // İç tünel duvarı
-        const A0=[a[0]+rx*p0[0],yA+p0[1],a[1]+rz*p0[0]];
-        const A1=[a[0]+rx*p1[0],yA+p1[1],a[1]+rz*p1[0]];
-        const B0=[b[0]+rx*p0[0],yB+p0[1],b[1]+rz*p0[0]];
-        const B1=[b[0]+rx*p1[0],yB+p1[1],b[1]+rz*p1[0]];
+        // İç tünel duvarı (normaller içeri bakar)
+        const A0=[A.x+A.rx*p0[0],A.y+p0[1],A.z+A.rz*p0[0]];
+        const A1=[A.x+A.rx*p1[0],A.y+p1[1],A.z+A.rz*p1[0]];
+        const B0=[B.x+B.rx*p0[0],B.y+p0[1],B.z+B.rz*p0[0]];
+        const B1=[B.x+B.rx*p1[0],B.y+p1[1],B.z+B.rz*p1[0]];
         quadEkle(o,A0,B0,B1,A1,icRenk[k],false);
-        // Dış beton tüp kabuğu (+0.65 m kalınlık)
-        const d0x=Math.sign(p0[0])*.65,d1x=Math.sign(p1[0])*.65;
-        const d0y=p0[1]>hWall?.65:0,d1y=p1[1]>hWall?.65:0;
-        const OA0=[a[0]+rx*(p0[0]+d0x),yA+p0[1]+d0y,a[1]+rz*(p0[0]+d0x)];
-        const OA1=[a[0]+rx*(p1[0]+d1x),yA+p1[1]+d1y,a[1]+rz*(p1[0]+d1x)];
-        const OB0=[b[0]+rx*(p0[0]+d0x),yB+p0[1]+d0y,b[1]+rz*(p0[0]+d0x)];
-        const OB1=[b[0]+rx*(p1[0]+d1x),yB+p1[1]+d1y,b[1]+rz*(p1[0]+d1x)];
-        quadEkle(o,OA1,OB1,OB0,OA0,disRenk,false);
+        // Dış beton kabuk yalnız ağız bölgesi + 8 m boyunca
+        if(disKabuk){
+          const d0x=Math.sign(p0[0])*.65,d1x=Math.sign(p1[0])*.65;
+          const d0y=p0[1]>hWall?.65:0,d1y=p1[1]>hWall?.65:0;
+          const OA0=[A.x+A.rx*(p0[0]+d0x),A.y+p0[1]+d0y,A.z+A.rz*(p0[0]+d0x)];
+          const OA1=[A.x+A.rx*(p1[0]+d1x),A.y+p1[1]+d1y,A.z+A.rz*(p1[0]+d1x)];
+          const OB0=[B.x+B.rx*(p0[0]+d0x),B.y+p0[1]+d0y,B.z+B.rz*(p0[0]+d0x)];
+          const OB1=[B.x+B.rx*(p1[0]+d1x),B.y+p1[1]+d1y,B.z+B.rz*(p1[0]+d1x)];
+          quadEkle(o,OA1,OB1,OB0,OA0,disRenk,false);
+        }
       }
-      // Her 20 m'de bir tavan parlak LED aydınlatma şeridi
+      // Her ~18 m'de bir tavan parlak LED aydınlatma şeridi
       if(i%3==1){
-        const oi=getCh(isikB,mx,mz);
-        const yM=(yA+yB)*.5+hTop-.16;
-        const lx0=[a[0]+rx*-.45,yM,a[1]+rz*-.45],lx1=[a[0]+rx*.45,yM,a[1]+rz*.45];
-        const rx0=[b[0]+rx*-.45,yM,b[1]+rz*-.45],rx1=[b[0]+rx*.45,yM,b[1]+rz*.45];
+        const oi=getCh(isikB,mx,mz),yA=A.y+hTop-.16,yB=B.y+hTop-.16;
+        const lx0=[A.x+A.rx*-.45,yA,A.z+A.rz*-.45],lx1=[A.x+A.rx*.45,yA,A.z+A.rz*.45];
+        const rx0=[B.x+B.rx*-.45,yB,B.z+B.rz*-.45],rx1=[B.x+B.rx*.45,yB,B.z+B.rz*.45];
         quadEkle(oi,lx0,rx0,rx1,lx1,0xfff3cf,false);
       }
-      // Tünel yan duvar çarpışma kutuları
-      if(i%2==0){
-        const ry=Math.atan2(-tz,tx);
-        for(const s of[-1,1]){
-          const wx=mx+rx*s*(hw+.25),wz=mz+rz*s*(hw+.25);
-          const bx0=boxCollider(wx,wz,l*2.05,.55,ry,(yA+yB)*.5-.2,hWall);
-          bx0.bar=1;
-        }
+      // İç duvar çarpışma kutuları (kop=1, bar=1: üstteki dağı etkilemez)
+      const ry=Math.atan2(-dz,dx),rxM=(A.rx+B.rx)*.5,rzM=(A.rz+B.rz)*.5,rlM=Math.hypot(rxM,rzM)||1;
+      const ky=Math.min(A.y,B.y);
+      for(const s of[-1,1]){
+        const wx=mx+(rxM/rlM)*s*(hw+.275),wz=mz+(rzM/rlM)*s*(hw+.275);
+        const bx0=boxCollider(wx,wz,l+.20,.55,ry,ky-.2,hWall);
+        bx0.kop=1;bx0.bar=1;bx0.tun=1;
       }
     }
     // Giriş & Çıkış beton portalları + yeşil/sarı tünel adı tabelası
-    const adT=tunAdBul(P[0][0],P[0][1]);
+    const adT=tunAdBul(st[0].x,st[0].z);
     const txT=tunelTabelaTex(adT,tot),matT=new THREE.MeshLambertMaterial({map:txT});
-    for(const[idx,dir]of[[0,1],[P.length-1,-1]]){
-      const q=P[idx],qn=P[idx+dir];
-      const dx=qn[0]-q[0],dz=qn[1]-q[1],l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
-      const y0=zeminH(q[0],q[1])+RO[r.c],g=new THREE.Group(),pl=[];
+    for(const[idx,dir]of[[0,1],[N-1,-1]]){
+      const q=st[idx],qn=st[idx+dir];
+      const dx=qn.x-q.x,dz=qn.z-q.z,l=Math.hypot(dx,dz)||1,ux=dx/l,uz=dz/l;
+      const y0=q.y,g=new THREE.Group(),pl=[];
       // Portal alın duvarı (üst kiriş + iki yan beton kanat)
       bx(pl,hw*2+3.6,2.6,1.2,0,hTop+1.1,0,0x92918b);
+      // kemerle kiriş arasındaki köşeler kapalı, arkası görünmesin
+      {const kg=new THREE.PlaneGeometry(1,1,4,1),kp=kg.attributes.position;[[-hw,hWall],[-hw*.72,hTop-.65],[0,hTop],[hw*.72,hTop-.65],[hw,hWall]].forEach(([x,y],i)=>{kp.setXYZ(i,x,hTop+.1,0);kp.setXYZ(i+5,x,y,0)});put(pl,kg,0,0,-.3,0x92918b,0,Math.PI);put(pl,kg,0,0,-.3,0x92918b)}
       for(const s of[-1,1]){
         bx(pl,1.9,hTop+2.4,1.3,s*(hw+1.05),(hTop+2.4)*.5-.4,0,0x84837d);
         bx(pl,.45,3.2,.18,s*(hw+.15),1.6,-.66,0xf2c21a);// sarı-siyah kenar işareti
@@ -1190,10 +1450,10 @@ OTOYOL.kur=function(){
       const tb=new THREE.Mesh(new THREE.PlaneGeometry(Math.min(hw*1.7,7.6),1.9),matT);
       tb.position.set(0,hTop+1.1,-.66);tb.rotation.y=Math.PI;
       g.add(tb);
-      g.position.set(q[0],y0,q[1]);
+      g.position.set(q.x,y0,q.z);
       g.rotation.y=Math.atan2(ux,uz);
       g.matrixAutoUpdate=false;g.updateMatrix();scene.add(g);
-      OTOYOL.parca.push({m:g,x:q[0],z:q[1],far:1500});
+      OTOYOL.parca.push({m:g,x:q.x,z:q.z,far:1400});
     }
   }
 
@@ -1268,7 +1528,7 @@ OTOYOL.kur=function(){
 
   /* --- Sahneye yükle (1 km parçalı görünürlük) --- */
   const aMat=otoyolAsfaltMat();
-  for(const o of asfB.values()){
+  for(const[M,far]of[[asfB,3800],[tAsfB,1500]])for(const o of M.values()){
     if(!o.p.length)continue;
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));
@@ -1277,18 +1537,20 @@ OTOYOL.kur=function(){
     g.setAttribute('cls',new THREE.Float32BufferAttribute(o.c,3));
     g.setIndex(o.i);g.computeBoundingSphere();
     const m=new THREE.Mesh(g,aMat);m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);
-    cells.push({yol:1,I:m,x:o.x,z:o.z,min:0,far:3800});
+    if(M===tAsfB)OTOYOL.parca.push({m,x:o.x,z:o.z,far});
+    else cells.push({yol:1,I:m,x:o.x,z:o.z,min:0,far});
   }
   const bMat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true}),.35);
-  for(const o of betB.values()){
+  for(const[M,far,golge]of[[betB,2600,true],[tBetB,1500,false]])for(const o of M.values()){
     if(!o.p.length)continue;
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));
     g.setIndex(o.i);g.computeBoundingSphere();
-    const m=new THREE.Mesh(g,bMat);m.castShadow=true;m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);
-    cells.push({yol:1,I:m,x:o.x,z:o.z,min:0,far:2600});
+    const m=new THREE.Mesh(g,bMat);m.castShadow=golge;m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m);
+    if(M===tBetB)OTOYOL.parca.push({m,x:o.x,z:o.z,far});
+    else cells.push({yol:1,I:m,x:o.x,z:o.z,min:0,far});
   }
   const iMat=new THREE.MeshBasicMaterial({vertexColors:true});
   for(const o of isikB.values()){

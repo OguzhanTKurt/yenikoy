@@ -19,14 +19,16 @@ function yerim(){// son kalınan yer: tek kişilik ve oda için ortak kayıt
   const k=a>=0?sc:cars[0]&&!cars[0].koyde?cars[0]:null;
   const c=k?k.T?[r(k.x),r(k.y),r(k.z),r3(k.yaw),r3(k.T.yaw)]:[r(k.x),r(k.y),r(k.z),r3(k.yaw)]:null;
   return{p,a,c,t:r3(S.t),z:Date.now()}}
+// tüneldeyken üstteki göl ve dere sayılmaz
+function tunIc(x,z,y){return !KOY&&!!window.OTOYOL&&OTOYOL.hazir&&OTOYOL.tunelKot(x,z,y)!==null}
 function yayaEngel(x,y,z){
   if(insideB(x,z,y+.5))return true;
-  const lk=lakeAt(x,z);if(lk&&groundP(x,z,y)<lk-.5)return true;
+  const lk=!tunIc(x,z,y)&&lakeAt(x,z);if(lk&&groundP(x,z,y)<lk-.5)return true;
   for(const k of cars)if(!k.koyde){const dx=x-k.x,dz=z-k.z,cs=Math.cos(k.yaw),sn=Math.sin(k.yaw);if(Math.abs(dx*cs-dz*sn)<k.Wd/2+.25&&Math.abs(dx*sn+dz*cs)<k.L/2+.2)return true}
   return false}
 function aracEngel(c,x,z,yaw,ry){
   if(insideB(x,z,ry+.5))return true;
-  const lk=lakeAt(x,z);if(lk&&groundT(x,z,ry)<lk-.5)return true;
+  const lk=!tunIc(x,z,ry)&&lakeAt(x,z);if(lk&&groundT(x,z,ry)<lk-.5)return true;
   const g={x,z,yaw,w:c.Wd/2+.25,l:c.L/2+.3};
   for(const o of cars)if(o!=c&&!o.koyde&&kutuKes(g,kutu(o)))return true;
   return false}
@@ -233,10 +235,10 @@ function sur(c,d,on){
   if(on&&c.motor)cikisYavas(c,d);
   c.x-=Math.sin(c.yaw)*c.v*d;c.z-=Math.cos(c.yaw)*c.v*d;kayma(c,d,r&&r[5]<3);if(!on)c.v*=Math.exp(-d*1.9);
   const sy_=Math.sin(c.yaw),cy_=Math.cos(c.yaw);
-  for(let o=-1;o<=1;o+=2){_sp.x=c.x-sy_*c.L*.33*o;_sp.z=c.z-cy_*c.L*.33*o;const x=_sp.x,z=_sp.z;let h=pushOut(_sp,c.Wd*.55,c.y)|treePush(_sp,c.Wd*.45)|solidPush(_sp,c.Wd*.5,c.y,1.4);if(h){const dx=_sp.x-x,dz=_sp.z-z;c.x+=dx;c.z+=dz;if(h==2){const l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),im=Math.abs(fx*nx+fz*nz);let tx=-nz,tz=nx;if(tx*fx+tz*fz<0){tx=-tx;tz=-tz}if(o>0&&Math.abs(c.v)>2)c.yaw+=clamp(wrap(Math.atan2(-tx,-tz)-c.yaw),-.06,.06);c.v*=lerp(1,Math.sqrt(Math.max(0,1-im*im)),.6)*Math.exp(-d*(1+im*3));if(Math.abs(c.v)>3&&T0-(c.bs||-9)>.25){c.bs=T0;snd.nz(.18,.16,650)}}else{if(Math.abs(c.v)>4)snd.carp(Math.abs(c.v)*.65);c.v*=Math.abs(c.v)>4?-.18:.6}}}
+  for(let o=-1;o<=1;o+=2){_sp.x=c.x-sy_*c.L*.33*o;_sp.z=c.z-cy_*c.L*.33*o;const x=_sp.x,z=_sp.z;let h=pushOut(_sp,c.Wd*.55,c.y)|treePush(_sp,c.Wd*.45,c.y)|solidPush(_sp,c.Wd*.5,c.y,1.4);if(h){const dx=_sp.x-x,dz=_sp.z-z;c.x+=dx;c.z+=dz;if(h==2){const l=Math.hypot(dx,dz)||1,nx=dx/l,nz=dz/l,fx=-Math.sin(c.yaw),fz=-Math.cos(c.yaw),im=Math.abs(fx*nx+fz*nz);let tx=-nz,tz=nx;if(tx*fx+tz*fz<0){tx=-tx;tz=-tz}if(o>0&&Math.abs(c.v)>2)c.yaw+=clamp(wrap(Math.atan2(-tx,-tz)-c.yaw),-.06,.06);c.v*=lerp(1,Math.sqrt(Math.max(0,1-im*im)),.6)*Math.exp(-d*(1+im*3));if(Math.abs(c.v)>3&&T0-(c.bs||-9)>.25){c.bs=T0;snd.nz(.18,.16,650)}}else{if(Math.abs(c.v)>4)snd.carp(Math.abs(c.v)*.65);c.v*=Math.abs(c.v)>4?-.18:.6}}}
   if(on||Math.abs(c.v)>.8||c.kx||c.kz)arabaCarp(c);
-  const lk=lakeAt(c.x,c.z);if(lk&&groundT(c.x,c.z,c.y)<lk-.5){c.x+=Math.sin(c.yaw)*c.v*d*2;c.z+=Math.cos(c.yaw)*c.v*d*2;c.v=0}
-  else if(!lk){const dr=dereAt(c.x,c.z);if(dr){const wd=dr.su-groundT(c.x,c.z,c.y);if(wd>.03){c.v*=Math.exp(-d*(.9+Math.min(1.4,wd*1.4)));if(wd>.08&&Math.abs(c.v)>1.2&&Math.random()<d*6){halka(c.x,dr.su,c.z,.7);if(c==pl.car)snd.su(.18)}}}}
+  const tn=tunIc(c.x,c.z,c.y),lk=tn?0:lakeAt(c.x,c.z);if(lk&&groundT(c.x,c.z,c.y)<lk-.5){c.x+=Math.sin(c.yaw)*c.v*d*2;c.z+=Math.cos(c.yaw)*c.v*d*2;c.v=0}
+  else if(!lk&&!tn){const dr=dereAt(c.x,c.z);if(dr){const wd=dr.su-groundT(c.x,c.z,c.y);if(wd>.03){c.v*=Math.exp(-d*(.9+Math.min(1.4,wd*1.4)));if(wd>.08&&Math.abs(c.v)>1.2&&Math.random()<d*6){halka(c.x,dr.su,c.z,.7);if(c==pl.car)snd.su(.18)}}}}
   if(bounds(c)){c.v*=Math.exp(-d*8);c.kx=c.kz=c.kw=0}place(c,d);
 }
 const motorHz=c=>c.ev?95+Math.abs(c.v)*21:c.eng==2?24+Math.abs(c.v)*3.4:c.eng==3?(c.dev||650)/23:(c.dev||900)/30;
@@ -274,9 +276,9 @@ function walk(d){
   const run=K.ShiftLeft||K.ShiftRight,ins=inHouse(),sp=L>.05?(PAD.on?Math.min(1,.3+L*.75):1)*(pl.yuz?(run?3.1:1.45):(run?(ins?3.2:6.6)*(pl.hizK||1):(ins?1.7:2.1))*(1-.62*clamp((pl.der||0)/1.2,0,1))):0;
   // hız vektörü ivmelenir ve yavaşlar; gövde hareket yönüne yumuşak döner
   const s=Math.sin(pl.yaw),c=Math.cos(pl.yaw),ux=(fx*c+fz*s),uz=(-fx*s+fz*c),acc=pl.yuz?(L>.05?2.6:1.5):pl.gr?(L>.05?9:12):2.5;pl.vx=pl.vx||0;pl.vz=pl.vz||0;let ax=ux*sp-pl.vx,az=uz*sp-pl.vz;const al=Math.hypot(ax,az),am=Math.min(al,acc*(1+pl.sp*.35)*d);if(al>1e-5){pl.vx+=ax/al*am;pl.vz+=az/al*am}
-  const v0=Math.hypot(pl.vx,pl.vz),ox=pl.x,oz=pl.z;if(v0>.02){const sl=pl.yuz?1:clamp(1-(H(pl.x+pl.vx/v0,pl.z+pl.vz/v0)-H(pl.x,pl.z))*.9,.3,1.1);pl.x+=pl.vx*d*sl;pl.z+=pl.vz*d*sl;if(L>.05){const q=wrap(Math.atan2(-pl.vx,-pl.vz)-me.rotation.y),st=q*(1-Math.exp(-d*(pl.yuz?4:10)));me.rotation.y+=st;pl.turn=damp(pl.turn||0,st/Math.max(d,.001),8,d)}}else pl.turn=0;
-  pushOut(pl,.32,pl.y);treePush(pl,.25);solidPush(pl,.28,pl.y);for(const k of cars)if(k!=pl.car&&!k.koyde){const dx=pl.x-k.x,dz=pl.z-k.z,cs=Math.cos(k.yaw),sn=Math.sin(k.yaw),u=dx*cs-dz*sn,v=dx*sn+dz*cs,a=k.Wd/2+.25-Math.abs(u),b=k.L/2+.2-Math.abs(v);if(a>0&&b>0){let U2=u,V2=v;if(a<b)U2=Math.sign(u||1)*(k.Wd/2+.25);else V2=Math.sign(v||1)*(k.L/2+.2);pl.x=k.x+U2*cs+V2*sn;pl.z=k.z-U2*sn+V2*cs}}treyIn(pl,.28);
-  bounds(pl);const dr=dereAt(pl.x,pl.z),lk=lakeAt(pl.x,pl.z)||(dr?dr.su:0),g=groundP(pl.x,pl.z,pl.y),der=pl.der=lk?Math.max(0,lk-g):0;
+  const v0=Math.hypot(pl.vx,pl.vz),ox=pl.x,oz=pl.z;if(v0>.02){const sl=pl.yuz||tunIc(pl.x,pl.z,pl.y)?1:clamp(1-(H(pl.x+pl.vx/v0,pl.z+pl.vz/v0)-H(pl.x,pl.z))*.9,.3,1.1);pl.x+=pl.vx*d*sl;pl.z+=pl.vz*d*sl;if(L>.05){const q=wrap(Math.atan2(-pl.vx,-pl.vz)-me.rotation.y),st=q*(1-Math.exp(-d*(pl.yuz?4:10)));me.rotation.y+=st;pl.turn=damp(pl.turn||0,st/Math.max(d,.001),8,d)}}else pl.turn=0;
+  pushOut(pl,.32,pl.y);treePush(pl,.25,pl.y);solidPush(pl,.28,pl.y);for(const k of cars)if(k!=pl.car&&!k.koyde){const dx=pl.x-k.x,dz=pl.z-k.z,cs=Math.cos(k.yaw),sn=Math.sin(k.yaw),u=dx*cs-dz*sn,v=dx*sn+dz*cs,a=k.Wd/2+.25-Math.abs(u),b=k.L/2+.2-Math.abs(v);if(a>0&&b>0){let U2=u,V2=v;if(a<b)U2=Math.sign(u||1)*(k.Wd/2+.25);else V2=Math.sign(v||1)*(k.L/2+.2);pl.x=k.x+U2*cs+V2*sn;pl.z=k.z-U2*sn+V2*cs}}treyIn(pl,.28);
+  bounds(pl);const tn=tunIc(pl.x,pl.z,pl.y),dr=tn?null:dereAt(pl.x,pl.z),lk=!tn&&lakeAt(pl.x,pl.z)||(dr?dr.su:0),g=groundP(pl.x,pl.z,pl.y),der=pl.der=lk?Math.max(0,lk-g):0;
   if(pl.yuz?der<YUZ-.12:der>YUZ&&pl.y<lk-YUZ+.05){pl.yuz=!pl.yuz;if(pl.yuz){suGir(lk);pl.gr=false}else{pl.gr=true;pl.vy=0;pl.y=Math.max(g,pl.y)}}
   if(pl.yuz){yuzTick(d,lk,ox,oz,v0,sp);return}
   if(pl.gr&&K.Space&&!mode){pl.vy=4.6*(1-.4*clamp(der,0,1));pl.gr=false}pl.vy-=13*d;pl.y+=pl.vy*d;if(pl.y<=g||(pl.gr&&pl.y-g<.5&&pl.vy<=0)){if(!pl.gr&&der>.15)sicra(pl.x,lk,pl.z,.7);pl.y=pl.y<g?Math.min(g,pl.y+Math.max(4*d,(g-pl.y)*Math.min(1,d*18))):lerp(pl.y,g,Math.min(1,d*18));pl.vy=0;pl.gr=true}else if(pl.y>g+.05)pl.gr=false;
@@ -326,15 +328,17 @@ function icKam(c,rm,q,d){
   q.x=clamp(pl.pitch+(y?0:k.egim||0),-1.45,1.3);q.y=pl.cy;return k.iki?kamQ.setFromEuler(kamE.set(k.pi,k.yaw,k.ro*.45)):kamQ.copy(g.quaternion)}
 let basG=null;function basGizle(on){// kendi başımız görüşü kapatmasın, gölgesi kalsın
   if(basG==on||!me.B)return;basG=on;me.B[BI.neck].scale.setScalar(on?.001:1);if(!me.bg){const m=me.bg=new THREE.Mesh(gSph,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.scale.set(.085,.12,.10);m.position.set(0,.36,-.03);m.castShadow=true;me.B[BI.chest].add(m)}me.bg.visible=on}
+let tunSx=1e9,tunSz=1e9,tunK=0;// ağız kesiminin son güncellendiği yer, tünel karanlığı
 function camera(d){
   const rm=pl.car&&pl.yolcu&&pl.yolcu.no>3;let c=pl.car;if(rm){_rmC.x=tr.x;_rmC.y=tr.g.position.y;_rmC.z=tr.z;_rmC.yaw=tr.yaw;_rmC.v=pl.car.v;c=_rmC}
   const q=_camE.set(pl.pitch,0,0);let fov=62,govQ=null;for(let i=0;i<cars.length;i++){const k=cars[i],ic=!!(pl.first&&pl.car==k);if(k.cam_)k.cam_.visible=!ic;if(k.gos)k.gos.visible=pl.car==k}IC.value=lerp(.03,.42,U.night?1-U.night.value:1);TIC.value=pl.first&&pl.car&&pl.car.eng==3?IC.value*1.5:0;if(pl.car)gosTick(pl.car);
   if(c){pl.cy=pl.cy||0;if(!drag&&T0-lastLook>1.6)pl.cy*=Math.exp(-d*2.2);const y=c.yaw+pl.cy;q.y=y;if(pl.first){govQ=icKam(c,rm,q,d);basGizle(true);me.visible=true}
-    else{basGizle(false);me.visible=true;const D=c.cam[0]+Math.abs(c.v)*.05,h=c.y+c.cam[1];const yy=camYaw(y,d);q.y=yy;const p=Math.min(pl.pitch,.25);ray.set(c.x+Math.sin(yy)*D*Math.cos(p),h-Math.sin(p)*D,c.z+Math.cos(yy)*D*Math.cos(p));ray.y=Math.max(ray.y,groundT(ray.x,ray.z,c.y)+.6);cam.position.copy(ray)}fov=(!pl.first?62:c.iki?80:66)+Math.min(26,Math.abs(c.v)*.35)}
+    else{basGizle(false);me.visible=true;const D=c.cam[0]+Math.abs(c.v)*.05,h=c.y+c.cam[1];const yy=camYaw(y,d);q.y=yy;const p=Math.min(pl.pitch,.25);ray.set(c.x+Math.sin(yy)*D*Math.cos(p),h-Math.sin(p)*D,c.z+Math.cos(yy)*D*Math.cos(p));if(!(!KOY&&window.OTOYOL&&OTOYOL.hazir&&OTOYOL.tunelKam(c.x,c.z,c.y,ray)))ray.y=Math.max(ray.y,groundT(ray.x,ray.z,c.y)+.6);cam.position.copy(ray)}fov=(!pl.first?62:c.iki?80:66)+Math.min(26,Math.abs(c.v)*.35)}
   else{basGizle(false);const fp=pl.first||inHouse()||scope;q.y=pl.yaw;const ey=pl.sit?1.12:1.62;me.visible=!fp;if(fp&&mode!='halay')cam.position.set(pl.x,lerp(cam.position.y,pl.y+ey+Math.sin(me.an.ph*TAU*2)*.016*Math.min(1,pl.sp),Math.abs(cam.position.y-pl.y-ey)>1.2?1:1-Math.exp(-d*20)),pl.z);
-    else{me.visible=true;if(mode=='halay')q.set(-.12,0,0);const D=mode=='halay'?7.5:4.1,s=Math.sin(q.y),k=Math.cos(q.y),cp=Math.cos(q.x),sn=Math.sin(q.x);const ox=mode=='halay'?halP[0]:pl.x+k*.42,oz=mode=='halay'?halP[1]:pl.z-s*.42,oy=(mode=='halay'?H(...halP):pl.y)+1.62;const r=reachCam(ox,oy,oz,s*cp,-sn,k*cp,D);camR=damp(camR,r,r<camR?16:3.5,d);cam.position.set(ox+s*cp*camR,oy-sn*camR,oz+k*cp*camR);{const dr=dereAt(cam.position.x,cam.position.z),l=lakeAt(cam.position.x,cam.position.z)||(dr?dr.su:0);if(l)cam.position.y=Math.max(cam.position.y,l+.38)}if(camR<.75)me.visible=false}}
+    else{me.visible=true;if(mode=='halay')q.set(-.12,0,0);const D=mode=='halay'?7.5:4.1,s=Math.sin(q.y),k=Math.cos(q.y),cp=Math.cos(q.x),sn=Math.sin(q.x);const ox=mode=='halay'?halP[0]:pl.x+k*.42,oz=mode=='halay'?halP[1]:pl.z-s*.42,oy=(mode=='halay'?H(...halP):pl.y)+1.62;const tn=mode!='halay'&&tunIc(pl.x,pl.z,pl.y),r=tn?D:reachCam(ox,oy,oz,s*cp,-sn,k*cp,D);camR=damp(camR,r,r<camR?16:3.5,d);cam.position.set(ox+s*cp*camR,oy-sn*camR,oz+k*cp*camR);if(!tn){const dr=dereAt(cam.position.x,cam.position.z),l=lakeAt(cam.position.x,cam.position.z)||(dr?dr.su:0);if(l)cam.position.y=Math.max(cam.position.y,l+.38)}if(!KOY&&mode!='halay'&&window.OTOYOL&&OTOYOL.hazir)OTOYOL.tunelKam(pl.x,pl.z,pl.y,cam.position);if(camR<.75)me.visible=false}}
   if(pl.sars>.002){const s=pl.sars;cam.position.x+=Math.sin(T0*71)*s*.5;cam.position.y+=Math.sin(T0*93+1)*s*.4;q.z+=Math.sin(T0*64)*s*.05;pl.sars*=Math.exp(-d*6)}
   if(scope)fov=9;cam.quaternion.setFromEuler(q);if(govQ)cam.quaternion.premultiply(govQ);if(Math.abs(cam.fov-fov)>.05){cam.fov=lerp(cam.fov,fov,1-Math.exp(-d*9));cam.updateProjectionMatrix()}
+  if(!KOY&&window.OTOYOL&&OTOYOL.hazir&&Math.hypot(cam.position.x-tunSx,cam.position.z-tunSz)>25){tunSx=cam.position.x;tunSz=cam.position.z;OTOYOL.tunelAgizGuncelle(tunSx,tunSz)}
 }
 let camR=4,cyaw=null;function camYaw(y,d){if(cyaw===null)cyaw=y;let q=y-cyaw;q=Math.atan2(Math.sin(q),Math.cos(q));cyaw+=q*(1-Math.exp(-d*(drag?20:6)));return cyaw}
 
@@ -449,6 +453,7 @@ let over=0,acc=0;
 function frame(d){
   T0+=d;padTick(d);hsTick(d);if(play)applyLook(d);if(play&&ODA)saatTick();else if(play&&!busy)S.t=(S.t+d*timeScale)%24;const t=DT();U.t.value=t%7200;
   U.snow.value=lerp(U.snow.value,S.winter?1:0,1-Math.exp(-d*1.2));over=lerp(over,S.winter?.75:0,1-Math.exp(-d));U.cloud.value=lerp(.44,.85,over);const st=setSun(S.t,S.winter,over);if(play&&inHouse()){hemi.groundColor.setRGB(.66,.60,.52);hemi.color.lerp(cA.setRGB(1,.95,.86),.7);hemi.intensity=.5+1.7*st.day}scene.fog.density=U.fogD.value=lerp(4.2e-5,1.7e-4,over);
+  tunK=damp(tunK,play&&tunIc(pl.x,pl.z,pl.y)?1:0,3,d);if(tunK>.003){sun.intensity*=lerp(1,.12,tunK);hemi.intensity*=lerp(1,.45,tunK)}
   if(play){if(!busy&&!mode){if(pl.car){if(!pl.yolcu)drive(pl.car,d,true);pl.x=pl.car.x;pl.z=pl.car.z;pl.y=pl.car.y;if(!pl.yolcu)surucu(d);else{const r=pl.yolcu.no>3;me.an.shake=Math.min(1,Math.abs(pl.car.v)/8)*(r?1.6:.6);me.an.lookY=damp(me.an.lookY,clamp(wrap((pl.cy||0)-(pl.yolcu.ry||0)),-1,1),5,d)}}else walk(d)}else if(ODA&&pl.car&&!mode){if(!pl.yolcu)drive(pl.car,d,false);pl.x=pl.car.x;pl.z=pl.car.z;pl.y=pl.car.y}
     for(const c of cars)if(c!=pl.car&&!c.uz&&!c.koyde&&(Math.abs(c.v)>0||c.kx||c.kz||c.kw))drive(c,d,false);kornaTick(d);if(ODA)onTick(d);tirTick(d);if(pl.yolcu&&pl.yolcu.no>3&&romorkDolu()){leave(true);toast('Römorka balya yüklendi, aşağı indin.','n',3000)}romorkSira();antTick(d);halayTick();if(busy||mode){pl.vx=pl.vz=0;if(!pl.car&&mode!='halay'&&mode!='otobus'){me.an.v=pl.sp=damp(pl.sp,0,8,d);me.an.run=damp(me.an.run,0,8,d)}}busTick(d);me.an.update(d);mode=='otobus'&&SHN&&SHN.kam?sahneKam(d):MEYDAN.kam&&MEYDAN.kam(d)?0:camera(d);followers(d,t);traffic(d);if(window.TRAM&&TRAM.hazir)TRAM.tick(d);hud(d);marker()}
   else if(garaj(d,t));else{const a=Math.sin(t*.13)*.05;cam.position.set(-1.2+Math.sin(t*.1)*1.1,H(0,2)+2.6,1.5);cam.rotation.set(.045,(innerWidth>innerHeight*1.2?.05:-.13)+a,0,'YXZ');cam.fov=innerWidth<innerHeight?74:50;cam.updateProjectionMatrix();pl.x=0;pl.z=-14;followers(d,t)}
@@ -456,7 +461,7 @@ function frame(d){
   for(const k in house.doors){const o=house.doors[k];o.a=lerp(o.a,o.open?o.ang:0,1-Math.exp(-d*6));o.o.rotation.y=o.a}house.gA=lerp(house.gA,house.gOpen?1.5:0,1-Math.exp(-d*4));house.gate[0].rotation.y=house.gA;house.gate[1].rotation.y=-house.gA;
   if(house.wash.visible){const wc=house.wash.children;for(let i=0;i<wc.length;i++){const o=wc[i],p=o.geometry.attributes.position,b=o.base;for(let k=0;k<p.count;k++){const y=b[k*3+1];p.setZ(k,Math.sin(t*2.1+i+y*2.4)*y*.22)}p.needsUpdate=true}}
   tvTick(t);const n=U.night.value,l1On=house.l1.on===undefined?n>.35:house.l1.on,l2On=house.l2.on===undefined?n>.35:house.l2.on;house.l1.intensity=l1On?9:0;house.l2.intensity=l2On?9:0;house.bulb.color.setHex(l1On?0xffe2a8:0x777777);if(house.fire.visible){house.fire.material.color.setRGB(1,.42+Math.random()*.2,.1);if(Math.random()<d*2.2&&inHouse())snd.fire()}
-  for(let i=0;i<cars.length;i++){const c=cars[i],st_=c==pl.car||c.uz;if(c.sm)stopYak(c.sm,st_,c.frn,d);if(c.fm)c.fm.emissiveIntensity=n>.25&&st_?1:0}head.intensity=pl.car&&pl.car.eng&&n>.25?260:0;if(pl.car){const c=pl.car;head.color.setHex(c.farR||0xffeecb);const o=c.T&&c.motor?2.9:2;head.position.set(c.x-Math.sin(c.yaw)*o,c.y+1,c.z-Math.cos(c.yaw)*o);head.target.position.set(c.x-Math.sin(c.yaw)*30,c.y-.5+Math.sin(c.pi)*28,c.z-Math.cos(c.yaw)*30);head.target.updateMatrixWorld()}
+  for(let i=0;i<cars.length;i++){const c=cars[i],st_=c==pl.car||c.uz;if(c.sm)stopYak(c.sm,st_,c.frn,d);if(c.fm)c.fm.emissiveIntensity=(n>.25||tunK>.4)&&st_?1:0}head.intensity=pl.car&&pl.car.eng&&(n>.25||tunK>.4)?260:0;if(pl.car){const c=pl.car;head.color.setHex(c.farR||0xffeecb);const o=c.T&&c.motor?2.9:2;head.position.set(c.x-Math.sin(c.yaw)*o,c.y+1,c.z-Math.cos(c.yaw)*o);head.target.position.set(c.x-Math.sin(c.yaw)*30,c.y-.5+Math.sin(c.pi)*28,c.z-Math.cos(c.yaw)*30);head.target.updateMatrixWorld()}
   // gölge: kameraya değil oyuncuya bağlı, ışık uzayında tam piksele oturur; dönerken titremez
   const sx=play?pl.x:KOY?0:GY[0],sz=play?pl.z:KOY?-25:GY[1],sy=play?pl.y:H(sx,sz),q=124/sun.shadow.mapSize.x,lz=t1.copy(sun.dir).normalize(),lx=t2.set(0,1,0).cross(lz).normalize(),ly=t3.crossVectors(lz,lx);spos.set(sx,sy,sz);const a=spos.dot(lx),b=spos.dot(ly);spos.addScaledVector(lx,Math.round(a/q)*q-a).addScaledVector(ly,Math.round(b/q)*q-b);sun.position.copy(spos).addScaledVector(lz,320);sun.target.position.copy(spos);sun.target.updateMatrixWorld();
   const gs=pl.car?2.2:gC;updTrees(play?pl.x:cam.position.x,play?pl.z:cam.position.z);updCells(cam.position.x,cam.position.z);updArazi(cam.position.x,cam.position.z);dereMaske(cam.position.x,cam.position.z);updBodies();updGrass(Math.round((play?pl.x:cam.position.x)/gs)*gs,Math.round((play?pl.z:cam.position.z)/gs)*gs);snowP.material.uniforms.o.value=over*(inHouse()&&play?0:.95);snowP.visible=over>.05;snowP.material.uniforms.l.value=.15+.85*st.day;

@@ -7,7 +7,7 @@ const C=h=>new THREE.Color(h);
 const X0=-7000,X1=25000,Z0=-11000,Z1=7000,ST=31.25,NX=1025,NZ=577,GX=X1-X0,GZ=Z1-Z0;
 let W,HH,lakeM,zoneM=null,zoneW=0,zoneH=0,scene,cam,ren,sun,hemi,sky;
 const _zBos=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);_zBos.needsUpdate=true;
-const U={kes:135,t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},zone:{value:_zBos},hasZone:{value:0},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null}};
+const U={kes:135,t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},zone:{value:_zBos},hasZone:{value:0},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null},tunA:{value:Array.from({length:6},()=>new THREE.Vector4())},tunB:{value:Array.from({length:6},()=>new THREE.Vector4())}};
 
 async function inflate(b64){
   const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);
@@ -232,12 +232,12 @@ function araziRenk(far){return`
 function terrainMat(far){
   const m=new THREE.MeshLambertMaterial({color:0xffffff});
   m.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uZone:U.zone,uHasZone:U.hasZone,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO})});
+    Object.assign(s.uniforms,{uMask:U.mask,uVil:U.vil,uZone:U.zone,uHasZone:U.hasZone,uSnow:U.snow,uNoi:U.noi,uFb:U.fb,...(far?{}:{uDerM:U.derM,uDerO:U.derO}),...(KOY?{}:{uTunA:U.tunA,uTunB:U.tunB})});
     s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=position;vNn=normal;');
-    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil,uZone;uniform float uSnow,uHasZone;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+NOISE)
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil,uZone;uniform float uSnow,uHasZone;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+(KOY?'':'uniform vec4 uTunA[6],uTunB[6];')+NOISE)
     .replace('#include <color_fragment>',`
     {
-      vec2 p=vP.xz;${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
+      vec2 p=vP.xz;${KOY?'':'for(int i=0;i<6;i++){vec4 A=uTunA[i],B=uTunB[i];if(B.x>0.){vec2 d=vP.xz-A.xy;float u=dot(d,A.zw),v=abs(d.x*A.w-d.y*A.z),yol=B.z+B.w*u;if(u>0.&&u<B.y&&v<B.x&&vP.y>yol-.6&&vP.y<yol+7.05)discard;}}'}${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
       ${araziRenk(far)}
       if(uSnow>.005){float sn=uSnow*smoothstep(.62,.25,sl+(fine-.5)*.2)*(.86+.14*vn(p*.4));c=mix(c,vec3(.82,.87,.95),clamp(sn,0.,.97));}
       float cap=smoothstep(2150.,2500.,vP.y+mid*300.)*(1.-smoothstep(.25,.45,sl));c=mix(c,vec3(.85,.89,.95),cap);
@@ -485,7 +485,7 @@ const inB=b=>b[0]>X0+15&&b[0]<X1-15&&-b[1]>Z0+15&&-b[1]<Z1-15;
 function boxCollider(x,z,w,d,r,y,h){if(koyYok)return{};const o={x,z,w:w/2,d:d/2,c:Math.cos(r),s:Math.sin(r),y,h},R=Math.hypot(w,d)/2+1;
   for(let i=Math.floor((x-R)/40);i<=Math.floor((x+R)/40);i++)for(let j=Math.floor((z-R)/40);j<=Math.floor((z+R)/40);j++){const k=i*1000+j;(bGrid.get(k)||bGrid.set(k,[]).get(k)).push(o)}return o}
 function pushOut(p,r,feet){// p: {x,z}
-  let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4||o.kop&&feet<o.y-.42)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
+  let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4||o.kop&&feet<o.y-.42||!KOY&&o.y>feet+6)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
     if(a>0&&b>0){hit|=o.bar?2:1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
   if(window.GLB&&GLB.cGrid.size)hit|=GLB.carp(p,r,feet);
   return hit}
@@ -523,7 +523,7 @@ function treeGeo(t){const tr=[],lf=[],ls=[],cc=[];let s=t*777+13;const R=()=>(s=
 const yolUstu=(x,z)=>!!roadAt(x,z)||[[0,0],[1,0],[-1,0],[0,1],[0,-1]].some(d=>KAV.yol(x+d[0],z+d[1]));// asfaltta ağaç olmasın
 async function makeTrees(){
   const u=await inflate(W.trees),n=W.nt,p=new Int16Array(u.buffer,0,n*2),B=new Map(),tint=[0x8fa06a,0x86985c,0x5e7a58,0x93a866,0x8d8f5c];
-  for(let i=0;i<n;i++){const t={x:p[i*2],z:-p[i*2+1],t:u[n*4+i*2],s:u[n*4+i*2+1]/50};t.x+=hash(i,1)-.5;t.z+=hash(i,2)-.5;if(KOY&&t.t==4&&Math.abs(t.x-1)<20&&Math.abs(t.z+24)<8||GOB.some(g=>Math.hypot(t.x-g.x,t.z-g.z)<g.R+g.w/2+1)||KOY&&MEYDAN.agacYok&&MEYDAN.agacYok(t.x,t.z)||KAV.hazir&&yolUstu(t.x,t.z)||window.TRAM&&TRAM.hazir&&TRAM.yakin(t.x,t.z,2.5)||window.OTOYOL&&OTOYOL.hazir&&OTOYOL.kopruMu(t.x,t.z)||window.GLB&&GLB.liste.length&&GLB.kesAgac(t.x,t.z))continue;t.y=H(t.x,t.z)-.1;t.r=hash(i,3)*TAU;trees.push(t);
+  for(let i=0;i<n;i++){const t={x:p[i*2],z:-p[i*2+1],t:u[n*4+i*2],s:u[n*4+i*2+1]/50};t.x+=hash(i,1)-.5;t.z+=hash(i,2)-.5;if(KOY&&t.t==4&&Math.abs(t.x-1)<20&&Math.abs(t.z+24)<8||GOB.some(g=>Math.hypot(t.x-g.x,t.z-g.z)<g.R+g.w/2+1)||KOY&&MEYDAN.agacYok&&MEYDAN.agacYok(t.x,t.z)||KAV.hazir&&yolUstu(t.x,t.z)||window.TRAM&&TRAM.hazir&&TRAM.yakin(t.x,t.z,2.5)||window.OTOYOL&&OTOYOL.hazir&&OTOYOL.tunelAgizMi(t.x,t.z)||window.OTOYOL&&OTOYOL.hazir&&OTOYOL.kopruMu(t.x,t.z)||window.GLB&&GLB.liste.length&&GLB.kesAgac(t.x,t.z))continue;t.y=H(t.x,t.z)-.1;t.r=hash(i,3)*TAU;trees.push(t);
     const k=Math.floor(t.x/40)*1000+Math.floor(t.z/40);(tGrid.get(k)||tGrid.set(k,[]).get(k)).push(t);const b=Math.floor(t.x/1000)+','+Math.floor(t.z/1000);(B.get(b)||B.set(b,[]).get(b)).push(t)}
   const lg=new THREE.SphereGeometry(1,7,5),q=lg.attributes.position;for(let i=0;i<q.count;i++){const s=.82+.36*hash(Math.round(q.getX(i)*50),Math.round(q.getY(i)*50+q.getZ(i)*90));q.setXYZ(i,q.getX(i)*s,q.getY(i)*s,q.getZ(i)*s)}lg.computeVertexNormals();
   const yuv=(g,k)=>{const p=g.attributes.position,n=g.attributes.normal;for(let i=0;i<p.count;i++){const v=new V3().fromBufferAttribute(p,i).normalize();n.setXYZ(i,v.x,v.y,v.z);const s=k*(.88+.24*hash(Math.round(v.x*40),Math.round(v.y*40+v.z*70)));p.setXYZ(i,v.x*s,v.y*s,v.z*s)}return g},lg2=yuv(new THREE.IcosahedronGeometry(1,0),1.1),lg3=yuv(new THREE.OctahedronGeometry(1,0),1.18);
@@ -564,7 +564,7 @@ function viewTrees(){
     for(let q=0;q<L.length;q++){const t=L[q],h=hi*t.s,dx=t.x-c.x,dz=t.z-c.z,d=dx*dx+dz*dz;sph.center.set(t.x,t.y+h,t.z);sph.radius=h*1.15+6.5+Math.sqrt(d)*.15;if(!fr.intersectsSphere(sph))continue;
       if(d<N2&&a<p.F){Lm.set(t.m,a*16);Lc.set(t.c,a*3);if(Tm)Tm.set(t.m,a*16);a++}else{lm.set(t.m,b*16);lc.set(t.c,b*3);if(tm)tm.set(t.m,b*16);b++}}
     p.L.count=a;upd(p.L,a);if(p.T){p.T.count=a;upd(p.T,a)}p.l.count=b;upd(p.l,b);if(p.t){p.t.count=b;upd(p.t,b)}}}
-function treePush(p,r){const l=tGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));let hit=0;if(l)for(const t of l){if(t.t==4)continue;const R=r+.22*t.s,dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz);if(d<R&&d>.001){p.x=t.x+dx/d*R;p.z=t.z+dz/d*R;hit=1}}return hit}
+function treePush(p,r,feet){const l=tGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));let hit=0;if(l)for(const t of l){if(t.t==4||!KOY&&feet!==undefined&&Math.abs(t.y-feet)>6)continue;const R=r+.22*t.s,dx=p.x-t.x,dz=p.z-t.z,d=Math.hypot(dx,dz);if(d<R&&d>.001){p.x=t.x+dx/d*R;p.z=t.z+dz/d*R;hit=1}}return hit}
 
 /* ---------- çimen ---------- */
 // 0: yakındaki öbekler; 1 ve 2: uzağı kaplayan geniş, seyrek öbekler. C: kare boyu (m), M: en çok kare
@@ -590,6 +590,7 @@ const gM=new THREE.Matrix4;
 function cimYok(x,z){
   const zc=zoneAt(x,z);if(zc==3||zc==4)return true;
   if(!KOY&&window.OTOYOL&&OTOYOL.hazir){const h=H(x,z),k=OTOYOL.zemin(x,z,h+.6);if(k!==null&&k-h<1.4)return true}// alçak rampanın asfaltından ot çıkmasın
+  if(window.OTOYOL&&OTOYOL.hazir&&OTOYOL.tunelAgizMi(x,z))return true;
   if(wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||KAV.adaIc(x,z)||insideB(x,z)||lakeAt(x,z)||aprH(x,z)||window.TRAM&&TRAM.hazir&&TRAM.yakin(x,z,2.2)||window.GLB&&GLB.liste.length&&GLB.kesCimen(x,z))return true;
   for(let i=0;i<noGrass.length;i++){const q=noGrass[i];if(x>q[0]&&x<q[1]&&z>q[2]&&z<q[3])return true}
   return false;

@@ -372,6 +372,18 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         return `yaya ${dy.toFixed(2)} m, araçta ${da.toFixed(2)} m`;
       }finally{if(pl.car&&pl.car!=arac0)leave(true);if(eski[4])aracGizle(c,0);else{aracKoy(c,[eski[0],eski[1],eski[2]]);c.v=eski[3]}if(arac0&&pl.car!=arac0)enter(arac0);if(!arac0){tp(px0,pz0,pyaw0);pl.y=py0}}
     });
+    if(!KOY)await dene('Tüneller',()=>{
+      const L=window.OTOYOL&&OTOYOL.hazir?OTOYOL.tunelL:[];if(!L.length)return['atla','tünel yok'];
+      const nok=(t,s)=>{const st=t.st;let i=0;while(i<st.length-2&&st[i+1].s<s)i++;const A=st[i],B=st[i+1],f=clamp((s-A.s)/(B.s-A.s||1),0,1);return{x:lerp(A.x,B.x,f),z:lerp(A.z,B.z,f),y:lerp(A.y,B.y,f)}};
+      for(const t of L){let y=t.st[0].y;for(let s=0;s<=t.tot;s+=3){const q=nok(t,s),g=groundT(q.x,q.z,y+.3);iste(Math.abs(g-y)<.35,`zemin kopuk: ${s.toFixed(0)}. m, ${(g-y).toFixed(2)} m`);y=g;iste(!pushOut({x:q.x,z:q.z},.5,y),`tünel içinde engel: ${s.toFixed(0)}. m`)}
+        const o=nok(t,t.tot/2);iste(groundT(o.x,o.z)-o.y>=5,'tünelin ortasında dağ yok')}
+      const t=L.reduce((a,b)=>b.tot>a.tot?b:a),arac0=pl.car,px0=pl.x,pz0=pl.z,py0=pl.y,pyaw0=pl.yaw;if(arac0)leave(true);
+      const c=cars[0],eski=[c.x,c.z,c.yaw,c.v];
+      try{const a=nok(t,2),b=nok(t,10);c.x=a.x;c.z=a.z;c.y=a.y;c.yaw=Math.atan2(-(b.x-a.x),-(b.z-a.z));c.v=0;place(c,0);enter(c);
+        let s=2;for(let i=0;i<4000&&s<t.tot-15;i++){while(traf.length)trSil(0);const h=nok(t,s+8);c.yaw=Math.atan2(-(h.x-c.x),-(h.z-c.z));c.v=25;git(.1);for(let q=nok(t,s+1);s<t.tot&&Math.hypot(q.x-c.x,q.z-c.z)<Math.hypot(nok(t,s).x-c.x,nok(t,s).z-c.z);q=nok(t,s+1))s++}
+        iste(s>=t.tot-15,`araba tünelde ilerleyemedi: ${s.toFixed(0)}/${t.tot.toFixed(0)} m`);iste(OTOYOL.tunelKot(c.x,c.z,c.y)!==null,'araba tünelden çıktı ya da düştü')
+      }finally{c.v=0;if(pl.car)leave(true);[c.x,c.z,c.yaw]=eski;c.y=groundT(c.x,c.z);place(c,0);c.v=eski[3];if(arac0)enter(arac0);else{tp(px0,pz0,pyaw0);pl.y=py0}}
+      return L.length+' tünel'});
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});
     await dene('Akıcılık',async()=>{const n=[];let l=performance.now();for(let i=0;i<60;i++)await new Promise(r=>{let b=0;const g=()=>{if(b++)return;const t=performance.now();n.push(t-l);l=t;r()};requestAnimationFrame(g);setTimeout(g,1000)});n.sort((a,b)=>a-b);const m=n[30];return m>40?['uyari',`saniyede ${Math.round(1000/m)} kare, düşük`]:`saniyede ${Math.round(1000/m)} kare`});
   }
