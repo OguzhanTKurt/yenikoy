@@ -18,7 +18,7 @@
 --ters         yüzü içe bakan parçalar (aynalanmış kapı gibi), --at ile aynı yazılır. Yalnız kutunun tamamen içinde kalan bağlı parça döner
 
 Malzeme adında geçen kelimeye göre: body boya (body_color_2 tavan boyası, body_color_3 arka boya),
-glass cam, head far, tail/stop arka lamba, silver/chrome gümüş, plastic mat plastik, doseme tavan döşemesi, gerisi siyah.
+glass cam, head far, tail/stop arka lamba, signal sinyal, silver/chrome gümüş, plastic mat plastik, doseme tavan döşemesi, gerisi siyah.
 --tur ile verilebilen iç türler: koltuk, koltuk2 (kumaş), kaide, hali. Koltuk türü olan modelde oyun kendi koltuğunu çizmez.
 10-30 bin üçgen idealdir.
 """
@@ -55,7 +55,7 @@ def matris(d):
 
 def tur(ad):
     ad = ad.lower()
-    for k, t in (('body_color_2', 'boya2'), ('body_color_3', 'boya3'), ('body', 'boya'), ('paint', 'boya'), ('glass', 'cam'), ('window', 'cam'), ('head', 'far'), ('tail', 'stop'), ('stop', 'stop'), ('silver', 'gumus'), ('chrome', 'gumus'), ('plastic', 'plastik'), ('doseme', 'doseme')):
+    for k, t in (('body_color_2', 'boya2'), ('body_color_3', 'boya3'), ('body', 'boya'), ('paint', 'boya'), ('glass', 'cam'), ('window', 'cam'), ('head', 'far'), ('tail', 'stop'), ('stop', 'stop'), ('signal', 'sinyal'), ('silver', 'gumus'), ('chrome', 'gumus'), ('plastic', 'plastik'), ('doseme', 'doseme')):
         if k in ad:
             return t
     return 'siyah'
