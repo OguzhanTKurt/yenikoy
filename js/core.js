@@ -237,7 +237,7 @@ function terrainMat(far){
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vP;varying vec3 vNn;uniform sampler2D uMask,uVil,uZone;uniform float uSnow,uHasZone;'+(far?'':'uniform sampler2D uDerM;uniform vec4 uDerO;')+(KOY?'':'uniform vec4 uTunA[6],uTunB[6];')+NOISE)
     .replace('#include <color_fragment>',`
     {
-      vec2 p=vP.xz;${KOY?'':'for(int i=0;i<6;i++){vec4 A=uTunA[i],B=uTunB[i];if(B.x>0.){vec2 d=vP.xz-A.xy;float u=dot(d,A.zw),v=abs(d.x*A.w-d.y*A.z),yol=B.z+B.w*u;if(u>0.&&u<B.y&&v<B.x+max(0.,u-40.)*.06&&vP.y>yol-.6&&vP.y<yol+7.05)discard;}}'}${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
+      vec2 p=vP.xz;${KOY?'':'for(int i=0;i<6;i++){vec4 A=uTunA[i],B=uTunB[i];if(B.x>0.){vec2 d=vP.xz-A.xy;float u=dot(d,A.zw),v=abs(d.x*A.w-d.y*A.z),yol=B.z+B.w*u;if(u>0.&&u<B.y&&v<B.x+max(0.,u-40.)*.06&&vP.y>yol-.6&&vP.y<yol+7.05)discard;if(u<=0.&&u>-14.&&v<B.x-1.95&&vP.y>yol+.15&&vP.y<yol+7.05)discard;}}'}${far?'':'if(uDerO.w>.5){vec2 dp=p-uDerO.xy;if(max(abs(dp.x),abs(dp.y))<uDerO.z*.5-20.&&texture2D(uDerM,dp/uDerO.z+.5).r>.5)discard;}'}float dist=length(vP-cameraPosition);vec3 n=normalize(vNn);float sl=1.-n.y;
       ${araziRenk(far)}
       if(uSnow>.005){float sn=uSnow*smoothstep(.62,.25,sl+(fine-.5)*.2)*(.86+.14*vn(p*.4));c=mix(c,vec3(.82,.87,.95),clamp(sn,0.,.97));}
       float cap=smoothstep(2150.,2500.,vP.y+mid*300.)*(1.-smoothstep(.25,.45,sl));c=mix(c,vec3(.85,.89,.95),cap);
