@@ -5,7 +5,7 @@ const traf=[],TRH={},TRK=[
   ['taksi',0],['taksi',1],['taksi',2],['taksi',3],['taksi',4],
   ['sari',0],['kamyonet',0],['kamyonet',1],['minibus',0],['kamyon',0],['kamyon',1],['traktor',1]
 ];
-const TR={w:0,kal:-1,merk:[],koy:[],parkY:null,parkL:[],durTemiz:0,en:[],aday:[],gobIc:[],silT:new Map(),cd:new V3,
+const TR={w:0,kal:-1,merk:[],koy:[],parkY:null,parkL:[],durTemiz:0,en:[],aday:[],ap:[],gobIc:[],silT:new Map(),cd:new V3,
   p0:[0,0],p1:[0,0],p2:[0,0],q0:{x:0,z:0,h:0,hw:3,off:1.5},qa:{x:0,z:0,h:0,hw:3,off:1.5},qb:{x:0,z:0,h:0,hw:3,off:1.5},qc:{x:0,z:0,h:0,hw:3,off:1.5},qd:{x:0,z:0,h:0,hw:3,off:1.5},qn:{x:0,z:0,h:0,hw:3,off:1.5}};
 const TR_DON=6;// uçtaki dönüş bölgesi (m)
 
@@ -339,6 +339,7 @@ function parkKur(){
   const kGrid=new Map(),kEkle=(x,z,r)=>{const k=Math.floor(x/40)*1000+Math.floor(z/40);(kGrid.get(k)||kGrid.set(k,[]).get(k)).push([x,z,r*r])};
   for(const y of YOL.yama||[])kEkle(y.x,y.z,14);
   for(const g of GOB)kEkle(g.x,g.z,g.R+g.w/2+14);
+  if(!KOY)for(const p of KAV.dikili)kEkle(p.x,p.z,3.4);// levhanın üstüne araba park etmesin
   const kavYakin=(x,z)=>{const ci=Math.floor(x/40),cj=Math.floor(z/40);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=kGrid.get((ci+a)*1000+cj+b);if(!l)continue;for(let i=0;i<l.length;i++){const q=l[i],dx=x-q[0],dz=z-q[1];if(dx*dx+dz*dz<q[2])return true}}return false};
   // cami yakınlığı: sayı anahtarlı 40 m ızgarası + kare karşılaştırma
   const mGrid=new Map();
@@ -380,7 +381,7 @@ function parkKur(){
     const r=-Math.atan2(dz,dx),y=groundT(x,z),e=Math.atan2(H(x+dx*2,z+dz*2)-H(x-dx*2,z-dz*2),4);
     const col=RENKLER[Math.floor(hash(Math.round(x*7)+3,Math.round(z*7)+5)*5)];
     py.ekle(x,y,z,r,[1,1,1],col,e);
-    const k=Math.floor(x/80)+','+Math.floor(z/80);
+    const k=yakK(Math.floor(x/80),Math.floor(z/80));
     const box=boxCollider(x,z,4.05,1.66,r,y-.3,1.6);
     const pk=Math.floor(x/20)*1000+Math.floor(z/20);(pGrid.get(pk)||pGrid.set(pk,[]).get(pk)).push([x,z]);
     TR.parkL.push({x,z,k,box});
@@ -535,7 +536,8 @@ function traffic(d){
   TR_FAR.emissiveIntensity=ne*1.45;TR_STOP.emissiveIntensity=ne*.24;if(TR_TAK)TR_TAK.emissiveIntensity=ne*1.15;
   const t=DT(),gece=S.t>=23||S.t<5,kn=kalNo(),lim0=(KAL[kn]&&KAL[kn].tr)||22;
   if(tagTick(d)){tagIzle(d,Math.max(lim0,16));return}// online: araçları yakındaki başka oyuncu yürütüyor
-  const YL=TAG.yolla,lim=YL.length?Math.min(40,Math.max(lim0,14)+8*YL.filter(u=>Math.hypot(u.x-pl.x,u.z-pl.z)>250).length):lim0;
+  const YL=TAG.yolla;let lim=lim0;
+  if(YL.length){let uzN=0;for(let i=0;i<YL.length;i++){const dx=YL[i].x-pl.x,dz=YL[i].z-pl.z;if(dx*dx+dz*dz>62500)uzN++}lim=Math.min(40,Math.max(lim0,14)+8*uzN)}
   if(TR.kal!=kn){TR.kal=kn;TR.w=0}
   while(traf.length>lim){
     let bi=-1,bd=-1;for(let i=0;i<traf.length;i++){const q=traf[i],D=tagUzak(q.x,q.z);if(D>bd){bd=D;bi=i}}
@@ -555,10 +557,13 @@ function traffic(d){
     TR.w=.38;const R=880,L=TR.aday;L.length=0;
     for(const[k,bit]of TR.silT)if(bit<=T0)TR.silT.delete(k);
     for(let c=0;c<chains.length;c++){
-      const ch=chains[c];const dis=o=>o.x<ch.x0-R||o.x>ch.x1+R||o.z<ch.z0-R||o.z>ch.z1+R;if(dis(pl)&&YL.every(dis))continue;
+      const ch=chains[c],x0=ch.x0-R,x1=ch.x1+R,z0=ch.z0-R,z1=ch.z1+R;
+      let ic=pl.x>=x0&&pl.x<=x1&&pl.z>=z0&&pl.z<=z1;
+      for(let ui=0;!ic&&ui<YL.length;ui++){const u=YL[ui];if(u.x>=x0&&u.x<=x1&&u.z>=z0&&u.z<=z1)ic=true}
+      if(!ic)continue;
       for(let k=0,n=ch.n;k<n;k++){
         if(gece&&!trGece(c,k))continue;
-        if(TR.silT.has(c+':'+k))continue;
+        if(TR.silT.has(c*10000+k))continue;
         const s=trS(ch,c,k,t);if(ch.tek&&s>ch.len-30)continue;
         trYer(ch,s,TR.q0);const x=TR.q0.x,z=TR.q0.z,D=tagUzak(x,z);if(D>=R)continue;
         if(ch.ara==160&&trIcMerkez(x,z)&&karma(c,k+419)>=80/130)continue;
@@ -568,12 +573,13 @@ function traffic(d){
         if(gobIci)continue;
         let var_=0;for(let j=0;j<traf.length;j++)if(traf[j].c==c&&traf[j].k==k){var_=1;break}
         if(var_)continue;
-        L.push([D,c,k,s,x,z,TR.q0.h]);
+        let a=TR.ap[L.length];if(!a)a=TR.ap[L.length]={D:0,c:0,k:0,s:0,x:0,z:0,h:0};
+        a.D=D;a.c=c;a.k=k;a.s=s;a.x=x;a.z=z;a.h=TR.q0.h;L.push(a);
       }
     }
-    L.sort((a,b)=>a[0]-b[0]);
+    L.sort((a,b)=>a.D-b.D);
     for(let i=0;i<L.length;i++){
-      const[D,c,k,s,x,z,h]=L[i];
+      const a=L[i],D=a.D,c=a.c,k=a.k,s=a.s,x=a.x,z=a.z,h=a.h;
       if(traf.length>=lim){
         let fi=-1,fd=-1;for(let j=0;j<traf.length;j++){const q=traf[j],qd=tagUzak(q.x,q.z);if(qd>fd){fd=qd;fi=j}}
         if(fi>=0&&fd>Math.max(300,D+140))trSil(fi);else break;
@@ -593,7 +599,6 @@ function traffic(d){
   trGobekTarama();
   cam.getWorldDirection(TR.cd);
   const cxCam=cam.position.x,cyCam=cam.position.y,czCam=cam.position.z,TL=window.TRDUR;
-  const gorunur=(x,y,z)=>{const dx=x-cxCam,dy=y-cyCam,dz=z-czCam,l=Math.hypot(dx,dy,dz)||1;return(dx*TR.cd.x+dy*TR.cd.y+dz*TR.cd.z)/l>.50};
 
   // her aracı yürüt
   for(let i=traf.length-1;i>=0;i--){
@@ -778,8 +783,10 @@ function traffic(d){
     // kilitlenme çözümü: iç içe geçirmeden, 40 m'den uzaktayken ya da kamera görmezken kaldır
     if(!disEngel&&c.v<.35){
       c.durT+=d;
-      if(c.durT>6.5&&(camD>40||!gorunur(x,c.gy+1,z))&&tagKonuk(x,z)>60){
-        TR.silT.set(c.c+':'+c.k,T0+18);trSil(i);continue;
+      if(c.durT>6.5&&tagKonuk(x,z)>60){
+        let gor=false;
+        if(camD<=40){const dx=x-cxCam,dy=c.gy+1-cyCam,dz=z-czCam,l=Math.hypot(dx,dy,dz)||1;gor=(dx*TR.cd.x+dy*TR.cd.y+dz*TR.cd.z)/l>.50}
+        if(!gor){TR.silT.set(c.c*10000+c.k,T0+18);trSil(i);continue}
       }
     }else c.durT=0;
 

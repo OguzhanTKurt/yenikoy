@@ -4,7 +4,7 @@
 const BLG=new URLSearchParams(location.search),BID=Object.hasOwn(BOLGELER,BLG.get('bolge')||'')?BLG.get('bolge'):'yenikoy',BOLGE=BOLGELER[BID],KOY=BID=='yenikoy',GELDI=BLG.has('gel');
 const YEREL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.host),KAYIT=KOY?'yenikoy1':'yenikoy1-'+BID;
 let CIKIS=null,koyYok=false;// koyYok: köye özgü şeyler kurulurken çarpışma kutusu eklenmesin
-const hedefler=()=>Object.keys(BOLGELER).filter(k=>k!=BID&&(BOLGELER[k].hazir||YEREL));
+const hedefler=()=>Object.keys(BOLGELER).filter(k=>k!=BID&&(BOLGELER[k].hazir||YEREL)&&!(BOLGELER[k].agir&&touch));
 function bolgeHazir(){const c=BOLGE.cikis||W.cikis;CIKIS=c&&{x:c[0],z:c[1],r:c[2]};if(!KOY){const[x,z,r]=basla();GY=[x+Math.cos(r)*9,z-Math.sin(r)*9]}}
 const basla=()=>!GELDI&&BOLGE.basla?BOLGE.basla:CIKIS?[CIKIS.x+Math.sin(CIKIS.r)*45,CIKIS.z+Math.cos(CIKIS.r)*45,wrap(CIKIS.r+Math.PI)]:[0,0,0];// başlangıç noktası veya çıkışın içerisi
 const siraYer=n=>{const[x,z,r]=basla();return[x-Math.sin(r)*9*n+Math.cos(r)*2,z-Math.cos(r)*9*n-Math.sin(r)*2,r]};

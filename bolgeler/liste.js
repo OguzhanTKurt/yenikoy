@@ -5,9 +5,10 @@
 //   hazir  true olunca herkese açılır; false iken yalnızca kendi bilgisayarında görünür
 //   cikis  [x, z, dışarı bakan açı]: otoban çıkışı. Yazılmazsa harita dosyasındaki kullanılır
 //   basla  [x, z, açı]: doğrudan açılışta başlangıç konumu (isteğe bağlı)
+//   agir   true: telefonda açılmaz, belleği yetmez
 'use strict';
 const BOLGELER={
   yenikoy:{ad:'Yeniköy',alt:'Solak, Suşehri · rakım 891 m',kod:'YK',yer:[40.1748,38.1395],harita:'world.json?v=5',hazir:true,cikis:[-6918,-4064,.71]},
-  kocaeli:{ad:'Kocaeli',alt:'İzmit Körfezi · Akçaray · Başiskele',kod:'KC',yer:[40.7620,29.9150],harita:'bolgeler/kocaeli/harita.json',ek:'bolgeler/kocaeli/ek.js',ozel:'bolgeler/kocaeli/ozel.json',hazir:true,basla:[1320,-75,1.57]},
+  kocaeli:{ad:'Kocaeli',alt:'İzmit Körfezi · Akçaray · Başiskele',kod:'KC',yer:[40.7620,29.9150],harita:'bolgeler/kocaeli/harita.json',ek:'bolgeler/kocaeli/ek.js',ozel:'bolgeler/kocaeli/ozel.json',hazir:true,agir:true,basla:[1320,-75,1.57]},
   ornek:{ad:'Örnek Bölge',alt:'Kopyalayıp başlamak için',kod:'OR',yer:[40.76,29.92],harita:'bolgeler/ornek/harita.json',ek:'bolgeler/ornek/ek.js',hazir:false},
 };

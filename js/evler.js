@@ -1,18 +1,18 @@
 // Evler: duvar ve çatı gölgelendirmesi, yakında beliren gerçek ayrıntılar (pencere, kapı, balkon, oluk), köydeki müştemilat ve bahçe duvarları.
 'use strict';
 /* ---------- yakındaki ayrıntılar: her tür tek çizimde, oyuncunun çevresindeki kareler doldurulur ---------- */
-const YAK=[],YP=19;// parça başına 16 matris + 3 renk
+const YAK=[],YP=19,yakK=(i,j)=>(i+5000)*10000+(j+5000);// parça başına 16 matris + 3 renk
 function yakin(geo,mat,uz,golge=true){const y={geo,mat,uz,B:new Map(),n:0,golge,I:null};YAK.push(y);
-  y.ekle=(x,yy,z,r,s,c,e=0)=>{const k=Math.floor(x/80)+','+Math.floor(z/80);let q=y.B.get(k);if(!q)y.B.set(k,q={a:new Float32Array(YP*2),n:0});if(q.n+YP>q.a.length){const b=new Float32Array(q.a.length*2);b.set(q.a);q.a=b}
+  y.ekle=(x,yy,z,r,s,c,e=0)=>{const k=yakK(Math.floor(x/80),Math.floor(z/80));let q=y.B.get(k);if(!q)y.B.set(k,q={a:new Float32Array(YP*2),n:0});if(q.n+YP>q.a.length){const b=new Float32Array(q.a.length*2);b.set(q.a);q.a=b}
     const a=q.a,o=q.n,C2=Math.cos(r),S2=Math.sin(r),ce=Math.cos(e),se=Math.sin(e);a[o]=C2*ce*s[0];a[o+1]=se*s[0];a[o+2]=-S2*ce*s[0];a[o+3]=0;a[o+4]=-C2*se*s[1];a[o+5]=ce*s[1];a[o+6]=S2*se*s[1];a[o+7]=0;a[o+8]=S2*s[2];a[o+9]=0;a[o+10]=C2*s[2];a[o+11]=0;a[o+12]=x;a[o+13]=yy;a[o+14]=z;a[o+15]=1;
     if(c===undefined){a[o+16]=a[o+17]=a[o+18]=1}else{cA.set(c);a[o+16]=cA.r;a[o+17]=cA.g;a[o+18]=cA.b}q.n=o+YP};return y}
-function yakKur(){for(const y of YAK){let m=0;const R=Math.ceil(y.uz*2/80),L=[];for(const[k,q]of y.B){const a=q.a?q.n==q.a.length?q.a:q.a.slice(0,q.n):q;y.B.set(k,a);L.push([...k.split(',').map(Number),a.length/YP])}
+function yakKur(){for(const y of YAK){let m=0;const R=Math.ceil(y.uz*2/80),L=[];for(const[k,q]of y.B){const a=q.a?q.n==q.a.length?q.a:q.a.slice(0,q.n):q;y.B.set(k,a);L.push([Math.floor(k/10000)-5000,k%10000-5000,a.length/YP])}
   let i0=1e9,j0=1e9,i1=-1e9,j1=-1e9;for(const[i,j]of L){i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j)}
   if(L.length){const w=i1-i0+2,h=j1-j0+2,T=new Int32Array(w*h);for(const[i,j,n]of L)T[(j-j0+1)*w+i-i0+1]=n;for(let b=1;b<h;b++)for(let a=1;a<w;a++)T[b*w+a]+=T[b*w+a-1]+T[(b-1)*w+a]-T[(b-1)*w+a-1];const c=(a,b)=>T[clamp(b,0,h-1)*w+clamp(a,0,w-1)];for(const[i,j]of L){const a=i-i0+1,b=j-j0+1;m=Math.max(m,c(a+R,b+R)-c(a-R-1,b+R)-c(a+R,b-R-1)+c(a-R-1,b-R-1))}}// en kalabalık yerde kaç parça gerekir
-  y.cap=Math.min(m+4,9000);const I=y.I=new THREE.InstancedMesh(y.geo,y.mat,y.cap);I.frustumCulled=false;I.castShadow=y.golge;I.receiveShadow=true;I.matrixAutoUpdate=false;I.setColorAt(0,cA.set(0xffffff));I.count=0;scene.add(I)}}
+  y.cap=Math.min(m+4,9000);const I=y.I=new THREE.InstancedMesh(y.geo,y.mat,y.cap);I.frustumCulled=false;I.castShadow=y.golge;I.receiveShadow=true;I.setColorAt(0,cA.set(0xffffff));I.count=0;scene.add(I);dondur(I)}}
 const HS_=[],halkaSira=R=>HS_[R]||(HS_[R]=[...Array((2*R+1)**2)].map((_,i)=>[i%(2*R+1)-R,(i/(2*R+1)|0)-R]).sort((a,b)=>a[0]**2+a[1]**2-b[0]**2-b[1]**2));// yakından uzağa: tavan dolarsa en uzaktakiler eksilsin
-function updYak(x,z){const k=Math.min(U.uzak||1,2);for(const y of YAK){if(!y.I)continue;const uz=y.uz*k,u2=uz*uz,R=Math.ceil(uz/80),ci=Math.floor(x/80),cj=Math.floor(z/80),M=y.I.instanceMatrix.array,K2=y.I.instanceColor.array;let n=0;
-  for(const[a,b]of halkaSira(R)){const q=y.B.get((ci+a)+','+(cj+b));if(!q)continue;for(let o=0,L=q.length;o<L;o+=YP){if(n>=y.cap)break;const dx=q[o+12]-x,dz=q[o+14]-z;if(dx*dx+dz*dz>u2)continue;const mi=n*16,ci2=n*3;for(let i=0;i<16;i++)M[mi+i]=q[o+i];K2[ci2]=q[o+16];K2[ci2+1]=q[o+17];K2[ci2+2]=q[o+18];n++}}
+function updYak(x,z){const k=Math.min(U.uzak||1,2),ci=Math.floor(x/80),cj=Math.floor(z/80);for(let yi=0;yi<YAK.length;yi++){const y=YAK[yi];if(!y.I)continue;const uz=y.uz*k,u2=uz*uz,R=Math.ceil(uz/80),M=y.I.instanceMatrix.array,K2=y.I.instanceColor.array,hs=halkaSira(R),cap=y.cap,B=y.B;let n=0;
+  for(let hi=0,hL=hs.length;hi<hL;hi++){const ab=hs[hi],q=B.get(yakK(ci+ab[0],cj+ab[1]));if(!q)continue;for(let o=0,L=q.length;o<L;o+=YP){if(n>=cap)break;const dx=q[o+12]-x,dz=q[o+14]-z;if(dx*dx+dz*dz>u2)continue;const mi=n*16,ci2=n*3;for(let i=0;i<16;i++)M[mi+i]=q[o+i];K2[ci2]=q[o+16];K2[ci2+1]=q[o+17];K2[ci2+2]=q[o+18];n++}if(n>=cap)break}
   y.I.count=n;y.I.instanceMatrix.needsUpdate=y.I.instanceColor.needsUpdate=true}}
 /* ---------- duvar ---------- */
 // tur: 0 sıva, 1 sac baraka, 2 (boş), 3 taş, 4 sıvasız tuğla. Sayıya ön yüz ve ev numarası da katılır: tur + 10*yüz + 100*no
@@ -242,7 +242,7 @@ function avlular(){
   const yig=(x,y,o,f)=>{const q=piks(x,y,o);if(!insideB(q[0],q[1])&&!roadAt(q[0],q[1]))f(q[0],H(q[0],q[1]),q[1])};
   const depo=(x,y,z)=>{for(const a of[-.45,.45])for(const b of[-.45,.45])bx(l,.07,1.5,.07,x+a,y+.7,z+b,0x6d7276);bx(l,1.15,.07,1.15,x,y+1.45,z,0x7d8589);cy(l,.52,1.05,x,y+2.0,z,0x2f6ea0);cy(l,.2,.12,x,y+2.58,z,0x24567e);boxCollider(x,z,1.1,1.1,0,y,2.5)},brk=(x,y,z)=>{for(let i=0;i<3;i++)for(let j=0;j<5-i;j++)for(let k=0;k<2;k++)bx(l,.38,.18,.18,x+j*.40+i*.2,y+.1+i*.19,z+k*.2,0x9fa09b);boxCollider(x+.8,z+.1,2,.5,0,y,.6)};
   yig(1190,1010,0,depo);yig(1395,1330,0,depo);yig(640,300,-141.9,depo);yig(985,700,0,brk);yig(870,1120,0,brk);yig(1130,1040,0,brk);yig(1290,1120,0,brk);yig(1000,1130,141.5,brk);
-  const m=new THREE.Mesh(merge(l),vMat);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;scene.add(m)}
+  const m=new THREE.Mesh(merge(l),vMat);m.castShadow=m.receiveShadow=true;scene.add(m);dondur(m)}
 
 /* ---------- cami ---------- */
 const eskiMat=()=>{const m=snowTop(new THREE.MeshLambertMaterial({vertexColors:true})),old=m.onBeforeCompile;m.onBeforeCompile=s=>{old(s);Object.assign(s.uniforms,{uNoi:U.noi,uFb:U.fb});s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vQ;').replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=position;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vQ;'+NOISE).replace('#include <color_fragment>','#include <color_fragment>\n{vec2 q=vec2(vQ.x+vQ.z,vQ.y);diffuseColor.rgb*=(.84+.24*fb(q*.8))*(.95+.08*vn(q*13.))*(1.-.16*smoothstep(.5,.85,vn(vec2(q.x*2.4,1.7)))*smoothstep(8.,3.,vQ.y)*0.6);}')};return m};
@@ -314,11 +314,11 @@ function makeMosques(){
     const ust=T-4.4;G(.92,.92,ust-.12,ust,ks);mcn(l,.90,4.3,mx,ust+2.15,mz,lead);for(let i=0;i<3;i++)msp(l,.15-.03*i,.15-.03*i,.15-.03*i,mx,ust+4.35+i*.26,mz,0xc9a24a);
     if(hero)for(const[y,r]of[[10.1,.985],[10.9,.98],[11.7,.975],[12.5,.965],[16,.835],[16.8,.83],[17.6,.825],[18.4,.82],[22.2,.70],[23,.695]])G(r+.012,r+.012,y,y+.36,ko);
     const uz=buf(),g8=(r1,r2,y0,y1,c)=>mPut(uz,getC(r2,r1,y1-y0,8,true),mx,(y0+y1)/2,mz,c);mbx(uz,W,h+3,D,0,h/2-1.5,0,cr);mPut(uz,getS(12,6),0,h+.7,dz,lead,0,0,0,R,R*1.05,R);g8(1.4,.95,0,s1-1,go);g8(1.55,1.55,s1-.6,s1+.9,go);g8(.84,.79,s1+.9,s2-1,go);g8(1.4,1.4,s2-.6,s2+.9,go);g8(.70,.66,s2+.9,ust,go);mcn(uz,.9,4.3,mx,ust+2.15,mz,lead);
-    const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);
+    const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);dondur(o);
     const cx=Math.cos(m.r),sx=Math.sin(m.r);boxCollider(m.x+mx*cx+mz*sx,m.z-mx*sx+mz*cx,2.7,2.7,m.r,m.y,25);
     if(hero){// bahçedeki tuğla odunluk ve mavi demir çit (yoldan görünen)
       const q=buf(),X=-9.6,Z=17.2,y=H(X,Z);mbx(q,3.4,2.3,2.5,X,y+.95,Z,0x9a5c43);mbx(q,3.9,.08,3.1,X,y+2.2,Z,0x8f9da4,.09);mbx(q,.9,1.75,.06,X-.6,y+.85,Z-1.27,0x5b4633);boxCollider(X,Z,3.4,2.5,0,y,2.2);
       for(let i=0;i<9;i++){const x=-24.4+i*1.15,z=14.6;if(roadAt(x,z))continue;const g=H(x,z);mbx(q,.05,1.1,.05,x,g+.5,z,0x2f6b9a);if(i<8){mbx(q,1.15,.04,.04,x+.57,g+.95,z,0x2f6b9a);mbx(q,1.15,.04,.04,x+.57,g+.35,z,0x2f6b9a);for(let k=1;k<6;k++)mbx(q,.02,.7,.02,x+k*.19,g+.62,z,0x3f7fae)}}
-      const o2=new THREE.Mesh(mMerge(q),em);o2.castShadow=o2.receiveShadow=true;scene.add(o2)}
+      const o2=new THREE.Mesh(mMerge(q),em);o2.castShadow=o2.receiveShadow=true;scene.add(o2);dondur(o2)}
   }
 }
