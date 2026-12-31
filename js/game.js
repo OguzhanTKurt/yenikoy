@@ -419,7 +419,8 @@ function frame(d){
 /* ---------- görüntü ayarı: bilgisayara göre kendini kurar ---------- */
 // pr: çözünürlük, mp: en çok milyon piksel, sh: gölge haritası, hz: kaç karede bir gölge, cut: yapraklı ağaç uzaklığı, gr: yakın çimen, cu: uzak çimen (m), uz/det: uzaklık çarpanları
 const KAL=[{n:'en hafif',pr:.75,mp:.6,sh:0,hz:1,cut:55,cu:0,near:20,gr:0,uz:.5,det:.45,tr:8},{n:'hafif',pr:1,mp:1.1,sh:1024,hz:2,cut:85,cu:75,near:32,gr:56,uz:.7,det:.7,tr:11},{n:'orta',pr:1,mp:2.1,sh:2048,hz:2,cut:115,cu:120,near:42,gr:84,uz:1,det:1,tr:17},{n:'yüksek',pr:1.5,mp:3.7,sh:2048,hz:1,cut:135,cu:160,near:52,gr:100,uz:1.3,det:1.4,tr:23}];
-let kal=2,gO=2,auto=1;const gpu={ad:'',yaz:false,dahili:false};
+let kal=2,gO=2,auto=1,kenar=1;// kenar: güçlü kartta görüntü biraz büyük çizilip küçültülür, kenarlar yumuşar (4x yumuşatmadan çok daha ucuz)
+const gpu={ad:'',yaz:false,dahili:false};
 window.kalNo=()=>kal;
 function gpuBak(){try{const x=document.createElement('canvas').getContext('webgl2',{powerPreference:'high-performance'}),e=x.getExtension('WEBGL_debug_renderer_info'),s=String(x.getParameter(e?e.UNMASKED_RENDERER_WEBGL:x.RENDERER));x.getExtension('WEBGL_lose_context')?.loseContext();
   const m=s.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| Vulkan|, |\)$)/);gpu.ad=(m?m[1]:s).replace(/^ANGLE Metal Renderer: /,'');gpu.yaz=/swiftshader|llvmpipe|basic render|software/i.test(s);gpu.dahili=/intel(?!.*arc)|radeon(\(tm\))? (graphics|vega|[67]\d0m|8\d0m)|mali|adreno|powervr/i.test(s)}catch(e){}}
@@ -454,9 +455,13 @@ function gpuBosalt(now=performance.now()/1000){// 8 sn görünmeyen büyük geom
     for(let j=0;j<a.m.length;j++)if(gorunurMu(a.m[j])){v=true;break}
     if(v){a.t=-1;a.d=false}else if(!a.d){if(a.t<0)a.t=now;else if(now-a.t>=8){a.g.dispose();a.d=true}}}
 }
-function size(){if(glKayip)return;const w=innerWidth,h=innerHeight,q=KAL[kal];ren.setPixelRatio(Math.min(devicePixelRatio||1,q.pr,Math.sqrt(q.mp*1e6/(w*h)))*auto);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!$('har').classList.contains('hid'))drawMap()}
+function size(){if(glKayip)return;const w=innerWidth,h=innerHeight,q=KAL[kal];ren.setPixelRatio(Math.min(devicePixelRatio||1,q.pr,Math.sqrt(q.mp*1e6/(w*h)))*auto*kenar);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!$('har').classList.contains('hid'))drawMap()}
 // sayaç elle artırılır: gölge çizilmeyen karede de iskelet ve ağaç listeleri güncellensin
-const ciz=()=>{if(glKayip)return;ren.info.render.frame++;ren.render(scene,cam)};
+// gizli nesnelerin konumu çizim sırasında hesaplanmaz, görünür olunca hesaplanır
+let cizimde=false;{const P=THREE.Object3D.prototype,u=P.updateMatrixWorld;P.updateMatrixWorld=function(f){if(cizimde&&!this.visible){if(f)this.matrixWorldNeedsUpdate=true;return}u.call(this,f)}}
+const ciz=()=>{if(glKayip)return;ren.info.render.frame++;cizimde=true;try{ren.render(scene,cam)}finally{cizimde=false}};
+// iki yüzlü saydam malzeme tek geçişte çizilsin; yoksa üç boyut kitaplığı gölgelendiriciyi her karede iki kez yeniden seçiyor
+const tekGecis=k=>k.traverse(o=>{if(o.material)for(const m of[].concat(o.material))if(m.transparent&&m.side==THREE.DoubleSide)m.forceSinglePass=true});
 let last=0,slow=1/60,sT=0,fc=0;
 function loop(ts){if(glKayip)return;requestAnimationFrame(loop);const raw=(ts-last)/1000;last=ts;dt=clamp(raw,.001,.05);
   // akıcı değilse önce çözünürlük, sonra ayrıntı düşer
@@ -466,7 +471,7 @@ function loop(ts){if(glKayip)return;requestAnimationFrame(loop);const raw=(ts-la
 function olc(){// açılışta birkaç kare çizip süresine göre ayar seç
   if(gpu.yaz)return 0;const x=ren.getContext(),px=new Uint8Array(4),t0=performance.now();let b=1e9;for(let i=0;i<9&&performance.now()-t0<450;i++){const a=performance.now();frame(.001);ren.shadowMap.needsUpdate=true;ciz();x.readPixels(0,0,1,1,x.RGBA,x.UNSIGNED_BYTE,px);b=Math.min(b,performance.now()-a)}
   gpu.ms=b;const k=b<7?3:b<14?2:b<28?1:0;return touch?Math.min(k,1):gpu.dahili?Math.min(k,2):k}
-async function warm(){// her şeyi baştan ekran kartına yükle ki dönünce takılmasın
+async function warm(){tekGecis(scene);// her şeyi baştan ekran kartına yükle ki dönünce takılmasın
   const ch=[],pc=[],ps=[];
   const derle=()=>ren.compileAsync?ren.compileAsync(scene,cam):ren.compile(scene,cam);
   if(!touch){
@@ -492,11 +497,11 @@ async function boot(){
   const r=await fetch(BOLGE.harita);if(!r.ok)throw Error('Harita dosyası alınamadı');W=await r.json();if(document.readyState=='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r));await hsBasla();bolgeHazir();B.textContent='Dağlar yükseliyor';await new Promise(r=>setTimeout(r,20));
   HH=undelta(await inflate(W.near),NX,NZ,10);if(KOY){ustaDuzle();meydanDuzle();islerDuzle()}const far=undelta(await inflate(W.far),151,151,5);lakeM=await inflate(W.m);const fm=await inflate(W.fm);
   try{await Promise.race([Promise.all([document.fonts.load('700 64px "Barlow Condensed"'),document.fonts.load('800 100px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
-  gpuBak();const zayif=gpu.yaz||gpu.dahili||touch;if(zayif)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(uv -= f \* texelSize;)[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/,'$1\nshadow=mix(mix(texture2DCompare(shadowMap,uv,shadowCoord.z),texture2DCompare(shadowMap,uv+vec2(dx,0.),shadowCoord.z),f.x),mix(texture2DCompare(shadowMap,uv+vec2(0.,dy),shadowCoord.z),texture2DCompare(shadowMap,uv+texelSize,shadowCoord.z),f.x),f.y);\n$2');noiseTex();
-  ren=new THREE.WebGLRenderer({canvas:$('g'),antialias:!zayif,powerPreference:'high-performance'});ren.debug.checkShaderErrors=YEREL;$('g').addEventListener('webglcontextlost',glKoptu,false);ren.shadowMap.autoUpdate=false;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.92;
-  scene=new THREE.Scene;scene.fog=new THREE.FogExp2(0xffffff,4.2e-5);cam=new THREE.PerspectiveCamera(62,1,.12,60000);
+  gpuBak();const zayif=gpu.yaz||gpu.dahili||touch;kenar=zayif?1:1.25;if(zayif)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(uv -= f \* texelSize;)[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/,'$1\nshadow=mix(mix(texture2DCompare(shadowMap,uv,shadowCoord.z),texture2DCompare(shadowMap,uv+vec2(dx,0.),shadowCoord.z),f.x),mix(texture2DCompare(shadowMap,uv+vec2(0.,dy),shadowCoord.z),texture2DCompare(shadowMap,uv+texelSize,shadowCoord.z),f.x),f.y);\n$2');noiseTex();
+  ren=new THREE.WebGLRenderer({canvas:$('g'),antialias:false,powerPreference:'high-performance'});ren.debug.checkShaderErrors=YEREL;$('g').addEventListener('webglcontextlost',glKoptu,false);ren.shadowMap.autoUpdate=false;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.92;
+  scene=new THREE.Scene;scene.matrixAutoUpdate=false;scene.fog=new THREE.FogExp2(0xffffff,4.2e-5);cam=new THREE.PerspectiveCamera(62,1,.12,60000);
   sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;{const sh=touch?1024:2048;sun.shadow.mapSize.set(sh,sh)}const sc=sun.shadow.camera;sc.left=sc.bottom=-62;sc.right=sc.top=62;sc.near=180;sc.far=470;sun.shadow.bias=-.00025;sun.shadow.normalBias=.03;hemi=new THREE.HemisphereLight(0xffffff,0x888888,1);head=new THREE.SpotLight(0xffeecb,0,90,.5,.6,1.3);scene.add(sun,sun.target,hemi,head,head.target);lambaKur();sun.dir=new V3(0,1,0);
-  vMat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true}),.0);
+  vMat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true}),.0);vMatC=snowTop(new THREE.MeshLambertMaterial({vertexColors:true}),.0);
   const skSon=i=>{for(let k=i;k<scene.children.length;k++)sikistir(scene.children[k])};
   B.textContent='Köylüler geliyor';const chP=Promise.all([loadChars(),modelYukle()]);yolHazirla();await nefes();kavsakHazirla();await nefes();tesviyeKur();await nefes();masks();await nefes();makeSky();let sn_=scene.children.length;makeTerrain();skSon(sn_);await nefes();await chP;sn_=scene.children.length;makeWater(makeFar(far,fm));skSon(sn_);B.textContent='Köy kuruluyor';await new Promise(r=>setTimeout(r,20));
   sn_=scene.children.length;makeRoads();skSon(sn_);await nefes();sn_=scene.children.length;tesviyeCiz(araziMat);skSon(sn_);await nefes();sn_=scene.children.length;dereKur();skSon(sn_);await nefes();sn_=scene.children.length;kavsakKur();skSon(sn_);await nefes();sn_=scene.children.length;makeBuildings();skSon(sn_);await nefes();dereKiyi();trafikKur();await nefes();if(KOY){meydanHazir();islerHazir()}sn_=scene.children.length;yakKur();skSon(sn_);await nefes();sn_=scene.children.length;makeMosques();skSon(sn_);if(KOY)noGrass.push([-22.2,-4.2,2.7,7.5]);sn_=scene.children.length;await makeTrees();skSon(sn_);await nefes();makeGrass();sn_=scene.children.length;makePower();skSon(sn_);await nefes();if(KOY){sn_=scene.children.length;makeDams();skSon(sn_)}makeSnow();

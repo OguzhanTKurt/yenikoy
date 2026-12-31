@@ -185,7 +185,7 @@ vec3 S(float r,float g,float b){return pow(vec3(r,g,b),vec3(2.2));}
 THREE.Material.prototype.customProgramCacheKey=function(){return this.onBeforeCompile===THREE.Material.prototype.onBeforeCompile?'':'m'+this.id};
 const FLATN=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')};
 const LEAF='\ndiffuseColor.rgb/=max(diffuseColor.a,.25);';
-let vMat;// genel köşe renkli malzeme
+let vMat,vMatC;// genel köşe renkli malzeme; vMatC aynısı, çoğaltılan nesneler için
 function snowTop(m,amt=1){// üst yüzlere kar
   const old=m.onBeforeCompile;
   m.onBeforeCompile=s=>{old&&old.call(m,s);s.uniforms.uSnow=U.snow;

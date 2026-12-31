@@ -1063,8 +1063,8 @@ KAV._kur=function(){
   const durY=yakin(levhaGeo(0),lMat,320,false);
   const yvY=yakin(levhaGeo(1),lMat,320,false);
   const burunY=yakin(levhaGeo(2),lMat,320,false);
-  const dikmeY=yakin(dikmeGeo(),vMat,320,false);
-  const direkY=yakin(isikDirekGeo(),vMat,380,true);
+  const dikmeY=yakin(dikmeGeo(),vMatC,320,false);
+  const direkY=yakin(isikDirekGeo(),vMatC,380,true);
 
   // adalar ve damla ayırıcı adalar
   for(const a of KAV.ada)adaCiz(statMap,a,burunY);
