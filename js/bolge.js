@@ -6,7 +6,7 @@ const YEREL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.host),KAY
 let CIKIS=null,koyYok=false;// koyYok: köye özgü şeyler kurulurken çarpışma kutusu eklenmesin
 const hedefler=()=>Object.keys(BOLGELER).filter(k=>k!=BID&&(BOLGELER[k].hazir||YEREL)&&!(BOLGELER[k].agir&&touch));
 function bolgeHazir(){const c=BOLGE.cikis||W.cikis;CIKIS=c&&{x:c[0],z:c[1],r:c[2]};if(!KOY){const[x,z,r]=basla();GY=[x+Math.cos(r)*9,z-Math.sin(r)*9]}}
-const basla=()=>!GELDI&&BOLGE.basla?BOLGE.basla:CIKIS?[CIKIS.x+Math.sin(CIKIS.r)*45,CIKIS.z+Math.cos(CIKIS.r)*45,wrap(CIKIS.r+Math.PI)]:[0,0,0];// başlangıç noktası veya çıkışın içerisi
+const basla=()=>!GELDI&&BOLGE.basla?BOLGE.basla:CIKIS?[CIKIS.x+Math.sin(CIKIS.r)*45-Math.cos(CIKIS.r)*(BOLGE.gir||0),CIKIS.z+Math.cos(CIKIS.r)*45+Math.sin(CIKIS.r)*(BOLGE.gir||0),wrap(CIKIS.r+Math.PI)]:[0,0,0];// başlangıç noktası veya çıkışın içerisi
 const siraYer=n=>{const[x,z,r]=basla();return[x-Math.sin(r)*9*n+Math.cos(r)*2,z-Math.cos(r)*9*n-Math.sin(r)*2,r]};
 const kmArasi=(a,b)=>{const k=Math.PI/180,p=a[0]*k,q=b[0]*k,h=Math.sin((q-p)/2)**2+Math.cos(p)*Math.cos(q)*Math.sin((b[1]-a[1])*k/2)**2;return Math.round(12742*Math.asin(Math.sqrt(h))*1.28/10)*10};// yol payıyla
 /* ---------- çıkış ---------- */

@@ -16,7 +16,8 @@ function bosYer(c,x,z,yaw,r0=0,bas=0){// (x,z) çevresinde aracın sığdığı 
   for(const son of[24,110])for(let r=Math.max(r0,2.5);r<son;r+=r<14?1.3:4){const n=Math.max(10,Math.round(r*1.3));for(let i=0;i<n;i++){const a=bas+(i%2?1:-1)*Math.ceil(i/2)/n*TAU,X=x-Math.sin(a)*r,Z=z-Math.cos(a)*r;if(insideB(X,Z)||lakeAt(X,Z)||dereAt(X,Z))continue;const q=roadAt(X,Z);if(q&&q[5]<4&&son==24)continue;
     const y=q?Math.atan2(-(q[2]-q[0]),-(q[3]-q[1])):yaw;for(const w of q?[y,y+Math.PI]:[y,y+Math.PI/2,y+.8,y-.8])if(sigar(c,X,Z,w,kac))return[X,Z,wrap(w)]}}
   return null}
-function aracKoy(c,[x,z,yaw]){c.x=x;c.z=z;c.yaw=yaw;c.v=c.st=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=yaw;place(c,0);c.itB=T0;if(ODA)c.ts=saat();if(pl.car==c){pl.x=x;pl.z=z;pl.y=c.y;pl.cy=0;cyaw=yaw;updTrees(x,z,1)}}
+function aracKoy(c,[x,z,yaw]){// şehirde viyadük varsa altına değil üstüne
+  c.x=x;c.z=z;c.yaw=yaw;c.v=c.st=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=yaw;if(!KOY)c.y=groundT(x,z);place(c,0);c.itB=T0;if(ODA)c.ts=saat();if(pl.car==c){pl.x=x;pl.z=z;pl.y=c.y;pl.cy=0;cyaw=yaw;updTrees(x,z,1)}}
 const evYeri=c=>!KOY?ODA&&c==cars[0]?siraYer(ON.slot):basla():c.kind=='traktor'?[25,-18.5,1.1]:c.kind=='tir'?TIRYER():c.kind=='bisiklet'?[1.4,-19.6,Math.PI/2]:c==cars[0]&&ODA?parkYeri(ON.slot):[9.5,-15.2,-Math.PI/2];
 function eveDon(){fade(()=>{const c=surdugum(),y=c&&bosYer(c,...evYeri(c));if(y)return aracKoy(c,y);leave(true);if(KOY)tp(4.6+(ODA?ON.slot*1.1:0),-17,0);else tp(...basla())})}
 function yaninaGit(u){fade(()=>{const c=surdugum(),y=c&&bosYer(c,u.x,u.z,u.arac?u.arac.yaw:c.yaw,c.T?9:5.5);if(y)return aracKoy(c,y);leave(true);const q=free(u.x+1.6,u.z+1.2,.6);tp(q[0],q[1],Math.atan2(-(u.x-q[0]),-(u.z-q[1])))})}
