@@ -109,6 +109,83 @@ const kutuEkle=(o,w,h,d,x,y,z,col,rx=0,ry=0,rz=0)=>{
 };
 
 /* ---------- 1. Köprü, viyadük ve üstgeçit kotlarının hazırlanması (kavsakHazirla öncesi) ---------- */
+/* ---------- Dik araziyi izleyen otoyol kesimleri gerçekte viyadük: br=1 sayılır, yol kesim sınırlarından bölünür ----------
+   Kiriş: arazinin altına inmeyen, en çok %6,5 eğimli en alçak çizgi (bütün otoyol ağı boyunca, çatallardan da geçer).
+   Dönen işlev bir noktadaki kiriş yüksekliğini verir (köprü boy kesiti uçlarını buna oturtur) */
+function dikViyaduk(){
+  const L=YOL.L.filter(r=>r.br===0&&r.c===0&&!r.halka&&!r._kopru&&r.p.length>=2);
+  const N=[],uc=new Map(),izgara=new Map(),gk=(x,z)=>Math.floor(x/8)*100000+Math.floor(z/8),yollar=[];
+  const dugum=(x,z)=>{const n={x,z,g:zeminH(x,z),E:0,k:[],ic:0};n.E=n.g;N.push(n);const k=gk(x,z);(izgara.get(k)||izgara.set(k,[]).get(k)).push(n);return n};
+  const ucDugum=q=>{const k=Math.round(q[0])+','+Math.round(q[1]);let n=uc.get(k);if(!n)uc.set(k,n=dugum(q[0],q[1]));return n};
+  for(const r of L){
+    const l=polyLen(r.p),len=l[l.length-1];if(len<1)continue;
+    const n=Math.max(1,Math.ceil(len/6)),ad=len/n,d=[ucDugum(r.p[0])];
+    for(let i=1;i<n;i++){const q=polyAt(r.p,l,i*ad);d.push(dugum(q[0],q[1]))}
+    d.push(ucDugum(r.p[r.p.length-1]));
+    for(let i=1;i<=n;i++){d[i-1].k.push([d[i],ad]);d[i].k.push([d[i-1],ad])}
+    yollar.push({r,l,len,n,ad,d});
+  }
+  // yan yana giden iki yön aynı kotta yükselsin
+  for(const a of N)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(const b of izgara.get(gk(a.x+i*8,a.z+j*8))||[]){
+    if(b!==a&&(a.x-b.x)**2+(a.z-b.z)**2<100&&Math.abs(a.g-b.g)<6&&!a.k.some(e=>e[0]===b))a.k.push([b,0]),b.k.push([a,0]);
+  }
+  const sira=N.slice().sort((a,b)=>b.g-a.g);
+  for(let i=0;i<sira.length;i++){const a=sira[i];for(const[b,d]of a.k){const v=a.E-.065*d;if(v>b.E+.02){b.E=v;sira.push(b)}}}
+  const hav=n=>n.E-n.g>.4,is=[];
+  // yalnız tünel ağzına bağlanan dik kesim viyadük olur; 35 m'den yüksek ayak isteyen yamaç da arazide kalır
+  const agizda=n=>OTOYOL.agizlar.some(a=>(a.x-n.x)**2+(a.z-n.z)**2<3600);
+  const gor=new Set();
+  for(const n0 of N){
+    if(gor.has(n0)||!hav(n0))continue;
+    const ob=[n0];gor.add(n0);let en=0,ag=false;
+    for(let i=0;i<ob.length;i++){const a=ob[i];en=Math.max(en,a.E-a.g);ag=ag||agizda(a);for(const[b]of a.k)if(!gor.has(b)&&hav(b)){gor.add(b);ob.push(b)}}
+    if(en>35||!ag)for(const a of ob){a.E=a.g;a.kaba=1}
+  }
+  for(const y of yollar){
+    const W4=Math.min(y.n,Math.max(1,Math.round(24/y.ad)));if(W4*y.ad<12)continue;
+    for(let i=0;i+W4<=y.n;i++){
+      if(Math.abs(y.d[i+W4].g-y.d[i].g)<=.09*W4*y.ad)continue;
+      if(y.d.slice(i,i+W4+1).some(n=>n.kaba))continue;
+      for(let k=i;k<=i+W4;k++)if(!y.d[k].ic){y.d[k].ic=1;is.push(y.d[k])}
+    }
+  }
+  for(let i=0;i<is.length;i++)for(const[b]of is[i].k)if(!b.ic&&hav(b)){b.ic=1;is.push(b)}
+  // iki yana 30 m pay
+  let on=is;
+  for(let h=0;h<5;h++){const yeniOn=[];for(const a of on)for(const[b]of a.k)if(!b.ic&&!b.kaba){b.ic=1;yeniOn.push(b)}on=yeniOn}
+  const yeni=new Map();
+  for(const{r,l,len,n,ad,d}of yollar){
+    const ara=[];
+    for(let i=0;i<=n;i++){
+      if(!d[i].ic)continue;
+      let j=i;while(j<n&&d[j+1].ic)j++;
+      const a=i*ad,b=j*ad,son=ara[ara.length-1];
+      if(son&&a-son[1]<80)son[1]=b;else ara.push([a,b]);
+      i=j;
+    }
+    const kes=ara.map(([a,b])=>[a<8?0:a,b>len-8?len:b]).filter(([a,b])=>b-a>4);
+    if(!kes.length)continue;
+    const parca=(a,b,br)=>{
+      if(b-a<.5)return null;
+      const q=polyAt(r.p,l,a),e=polyAt(r.p,l,b),pp=[[q[0],q[1]]];
+      for(let i=0;i<r.p.length;i++)if(l[i]>a+.5&&l[i]<b-.5)pp.push(r.p[i]);
+      pp.push([e[0],e[1]]);
+      if(a<=0)pp[0]=r.p[0];if(b>=len)pp[pp.length-1]=r.p[r.p.length-1];
+      return br?{...r,p:pp,br:1,_dik:true}:{...r,p:pp};
+    };
+    const out=[];let s=0;
+    for(const[a,b]of kes){out.push(parca(s,a,0),parca(a,b,1));s=b}
+    out.push(parca(s,len,0));
+    yeni.set(r,out.filter(Boolean));
+  }
+  if(yeni.size)YOL.L=YOL.L.flatMap(r=>yeni.get(r)||[r]);
+  return(x,z)=>{
+    let en=null,bd=36;
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const n of izgara.get(gk(x+a*8,z+b*8))||[]){const d=(n.x-x)**2+(n.z-z)**2;if(d<bd){bd=d;en=n}}
+    return en?en.E:null;
+  };
+}
+
 OTOYOL.hazirla=function(){
   OTOYOL.kopruler=[];OTOYOL.rampalar=[];OTOYOL.kGrid.clear();
   OTOYOL.tunelL=[];OTOYOL.tGrid.clear();OTOYOL.agizlar=[];
@@ -221,6 +298,8 @@ OTOYOL.hazirla=function(){
       );
     }
   }
+
+  const kiris=dikViyaduk();
 
   const brRaw=YOL.L.filter(r=>r.br>0&&r.c<=4&&r.p.length>=2);
   if(!brRaw.length&&!OTOYOL.tunelL.length&&!W.otoyol&&!(W.ustgecit&&W.ustgecit.length))return;
@@ -438,7 +517,7 @@ OTOYOL.hazirla=function(){
       if(drop>maxDrop)maxDrop=drop;
     }
     const dolgu=!!grp.dolgu;
-    const vadi=!dolgu&&(maxDrop>2.8||tot>120);
+    const vadi=!dolgu&&(maxDrop>2.8||tot>120||grp.parcalar.some(x=>x._dik));
     const ustgecit=hits.length>0||grp.br===2;
     // Altında yol/ray geçmeyen ve vadi de olmayan düz menfez/küçük köprüleri gereksiz yükseltme (dere.js veya zemin halletsin)
     if(!dolgu&&!vadi&&!ustgecit)continue;
@@ -510,6 +589,14 @@ OTOYOL.hazirla=function(){
           const d=Math.hypot(U[i][0]-h.x,U[i][1]-h.z);
           if(d<h.w*.5+hitPad){req[i]=Math.max(req[i],h.y+minClear);hard[i]=1}
         }
+      }
+    }
+    if(grp.c==0){// dik kesim: tabliye kirişin altına inmez, uçlar (çatal, gerçek köprü eki) kirişe oturur
+      const dik=grp.parcalar.some(x=>x._dik);
+      for(let i=0;i<M;i++){
+        if(!dik&&i&&i<M-1)continue;
+        const e=kiris(U[i][0],U[i][1]);if(e===null||e+RO[0]+.02<=g[i]+.3)continue;
+        req[i]=Math.max(req[i],e+RO[0]+.02);if(!i||i===M-1)g[i]=req[i];
       }
     }
     const gChord=vadi?Math.abs(g[iEnd]-g[iStart])/((S[iEnd]-S[iStart])||1):0;
@@ -1135,7 +1222,7 @@ OTOYOL.kur=function(){
       if(segL>.2){
         for(const s of[-1,1]){
           const kr=karsiKol(A,s,k)||karsiKol(B,s,k);let bE=hb;
-          if(kr){if(tumKop.indexOf(k)>tumKop.indexOf(kr.k))continue;bE=kr.lat*.5+.2}// karşı yönle tek orta bariyer
+          if(kr){if(kr.lat<k.hw+kr.k.hw||tumKop.indexOf(k)>tumKop.indexOf(kr.k))continue;bE=kr.lat*.5+.2}// karşı yönle tek orta bariyer
           const kapa=q=>baskaYolIci(q.x+q.rx*s*(bE-.2),q.z+q.rz*s*(bE-.2),q.y,k,.35,!!kr);
           if(kapa(A)||kapa(B))continue;
           const e0=s*(bE-.34),e1=s*(bE-.05);
