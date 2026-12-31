@@ -206,7 +206,7 @@ function beat(){if(mode!='halay')return;const q=((AC?.currentTime||T0)-(AC?music
 /* ---------- araçlar ---------- */
 function addCar(k,x,z,yaw){const g=k=='araba'?otomobil(opt.ar||0,opt.rn):vehicle(k);scene.add(g);const c={g,kind:k,x,z,yaw,v:0,st:0,y:groundT(x,z),pi:0,ro:0,...g};if(k=='traktor')c.T={g:trailer(),x,z,yaw,TL:2.8,kp:1.55,on:.72,son:4.05,w:.98,iz:1,kg:1.3,m:3200,r:.92,yuk:1.7,nok:[1.7,3.1]};if(!c.sm){const m=TR_STOP.clone();for(const o of[g,c.T&&c.T.g])o&&o.traverse(q=>{if(q.material==TR_STOP){q.material=m;c.sm=m}})}if(c.T){c.T.yaw=yaw;TREY.push(c.T);scene.add(c.T.g)}cars.push(c);return c}
 function setupCars(){
-  modKoy(addCar('araba',9.5,-15.2,-Math.PI/2),modlu(opt.ar||0));addCar('traktor',25,-18.5,1.1);addCar('bisiklet',1.4,-19.6,Math.PI/2);cars[1].key='T';cars[2].key='B';addCar('tir',...TIRYER());cars[3].key='TIR';
+  modKoy(addCar('araba',9.5,-15.2,-Math.PI/2),modlu(opt.ar||0));addCar('traktor',25,-18.5,1.1);addCar('bisiklet',1.4,-19.6,Math.PI/2);cars[1].key='T';cars[2].key='B';addCar('tir',...TIRYER());cars[3].key='TIR';if(!KOY)for(const i of[1,2,3])cars[i].key+='2';/* eski sürümle aynı odadaki oyuncu köy araçlarını buraya çağırmasın */
   if(S.cars)S.cars.forEach((a,i)=>{const c=cars[i];if(c){[c.x,c.z,c.yaw]=a;if(c.T)c.T.yaw=a[3]??c.yaw}});tr=cars[1].T;
   [[365,220],[392,232],[360,268],[402,290],[372,316],[416,316]].forEach((p,i)=>{const x=(p[0]-512)/1.083,z=-(384-p[1])/1.083,g=bale();g.rotation.y=i*1.3;g.position.set(x,H(x,z),z);scene.add(g);bales.push({g,x,z,y:H(x,z),up:S.q>18});if(S.q>18)stack(i)});if(S.q<=18)S.bales=0;
   cars.forEach(c=>place(c,0));
