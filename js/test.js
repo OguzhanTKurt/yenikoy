@@ -310,14 +310,14 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         iste(enU,'dik ana yol bulunamadı');
         const p0=at(enU,enK),p1=at(enU,enK+8);
         aracKoy(c,[p0[0],p0[1],Math.atan2(-(p1[0]-p0[0]),-(p1[1]-p0[1]))]);c.v=50;if(pl.car!=c){if(pl.car)leave(true);enter(c)}
-        let enFark=0,sI=enK;
+        let enFark=0,sI=enK,enYer='';
         for(let i=0;i<180;i++){
           sI=Math.min(enU.len-2,sI+50/60);const hd=at(enU,Math.min(enU.len-1,sI+12)),df=wrap(Math.atan2(-(hd[0]-c.x),-(hd[1]-c.z))-c.yaw);
           K.KeyA=df>.04?1:0;K.KeyD=df<-.04?1:0;c.v=50;frame(1/60);
           const s=Math.sin(c.yaw),k=Math.cos(c.yaw),L=c.wb/2,zm=(groundT(c.x-s*L,c.z-k*L,c.y)+groundT(c.x+s*L,c.z+k*L,c.y))/2;
-          enFark=Math.max(enFark,Math.abs(c.y-zm));
+          if(Math.abs(c.y-zm)>enFark){enFark=Math.abs(c.y-zm);enYer=Math.round(c.x)+','+Math.round(c.z)}
         }
-        K.KeyA=K.KeyD=0;iste(enFark<=.12,`yoldan sapma ${(enFark*100).toFixed(1)} cm (>12 cm)`);
+        K.KeyA=K.KeyD=0;iste(enFark<=.12,`yoldan sapma ${(enFark*100).toFixed(1)} cm (>12 cm) ${enYer}`);
         let not=`sapma ${(enFark*100).toFixed(1)} cm`;
         // (b) KOY'da çıkışa 600 m kala 60 m/s ile sür
         if(KOY&&CIKIS){

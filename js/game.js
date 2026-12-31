@@ -42,7 +42,7 @@ function yerKoy(y,odaMi){// kayıtlı yere koy; engelse en yakın boş yere, yok
     if(c&&!(odaMi&&c.uz)){
       let cx=y.c[0],cy=y.c[1],cz=y.c[2],cw=y.c[3];
       if(aracEngel(c,cx,cz,cw,cy)){const b=bosYer(c,cx,cz,cw);if(!b){if(ai>=0)return false;cx=NaN}else{[cx,cz,cw]=b;cy=NaN}}
-      if(isFinite(cx)){aracKoy(c,[cx,cz,cw],cy);if(c.T&&isFinite(y.c[4])){c.T.yaw=y.c[4];place(c,0)}if(ai>=0){enter(c);return true}}}}
+      if(isFinite(cx)){aracKoy(c,[cx,cz,cw],cy);if(c.T&&isFinite(y.c[4])){c.T.yaw=y.c[4];place(c,0)}if(ai>=0){enter(c);pl.x=c.x;pl.z=c.z;pl.y=c.y;return true}}}}
   let px=y.p[0],py=y.p[1],pz=y.p[2],pw=isFinite(y.p[3])?y.p[3]:0;
   if(yayaEngel(px,py,pz)){const q=free(px,pz,1.2);if(yayaEngel(q[0],py,q[1]))return false;px=q[0];pz=q[1]}
   pl.x=px;pl.z=pz;pl.y=groundP(px,pz,py);pl.yaw=pw;pl.vy=0;pl.yuz=false;pl.der=0;pl.sit=null;
