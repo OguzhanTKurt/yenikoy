@@ -17,15 +17,15 @@ function treyIt(T,c,t,ex,ez){// t metre geride, (ex,ez) kadar itildi: yana olan 
 function treyEngel(T,c){// yapılar, ağaçlar, öbür çekilenler ve otobüs
   const y=c.y;for(const t of T.nok){const p=treyNokta(T,t),x=p.x,z=p.z;if(pushOut(p,T.r,y)|treePush(p,T.r*.8)|solidPush(p,T.r,y,T.yuk))treyIt(T,c,t,p.x-x,p.z-z)}
   const kes=(B,yy)=>{if(Math.abs(yy-y)>3)return;const A=treyKutu(T);if(Math.hypot(A.x-B.x,A.z-B.z)>A.l+B.l+2)return;const k=kutuKes(A,B);if(k)treyIt(T,c,Math.max(1.4,(k.x-T.x)*Math.sin(T.yaw)+(k.z-T.z)*Math.cos(T.yaw)),k.nx*k.d,k.nz*k.d)};
-  for(const U2 of TREY)if(U2!=T)kes(treyKutu(U2),U2.y||0);const B=OTO.b;if(B&&B.visible)kes({x:B.position.x,z:B.position.z,yaw:B.rotation.y,w:1.17,l:3.95},B.position.y)}
+  for(const U2 of TREY)if(U2!=T&&U2.g.visible)kes(treyKutu(U2),U2.y||0);const B=OTO.b;if(B&&B.visible)kes({x:B.position.x,z:B.position.z,yaw:B.rotation.y,w:1.17,l:3.95},B.position.y)}
 function treyCarp(T,c){// dorsenin ya da römorkun arabalara ve trafiğe çarpması
   const A=treyKutu(T),v=c.v*Math.cos(wrap(T.yaw-c.yaw)),vx=-Math.sin(T.yaw)*v,vz=-Math.cos(T.yaw)*v;
   const vur=(B,m,hx,hz,it)=>{if(Math.hypot(A.x-B.x,A.z-B.z)>A.l+B.l+1)return;const k=kutuKes(B,A);if(!k)return;const rel=(hx-vx)*k.nx+(hz-vz)*k.nz,j=rel<0?-1.15*rel:0;it(k,k.nx*j,k.nz*j);if(j){c.v*=1-Math.min(.5,m/(m+T.m+kutle(c)));if(-rel>.7&&T0-(T.cz||-9)>.15){T.cz=T0;snd.carp(-rel)}}};
-  for(const k of cars){if(k==c||k.uz||Math.abs((k.y||0)-(c.y||0))>2.5)continue;const s=Math.sin(k.yaw),q=Math.cos(k.yaw);vur(kutu(k),kutle(k),-s*(k.v||0)+(k.kx||0),-q*(k.v||0)+(k.kz||0),(t,ix,iz)=>{k.x+=t.nx*t.d;k.z+=t.nz*t.d;arIt(k,ix,iz,t);if(!k.kx&&!k.kz&&!k.kw)place(k,0)})}
+  for(const k of cars){if(k==c||k.uz||k.koyde||Math.abs((k.y||0)-(c.y||0))>2.5)continue;const s=Math.sin(k.yaw),q=Math.cos(k.yaw);vur(kutu(k),kutle(k),-s*(k.v||0)+(k.kx||0),-q*(k.v||0)+(k.kz||0),(t,ix,iz)=>{k.x+=t.nx*t.d;k.z+=t.nz*t.d;arIt(k,ix,iz,t);if(!k.kx&&!k.kz&&!k.kw)place(k,0)})}
   for(const k of traf){if(!k.on)continue;const t=boyT[k.g.kind]||boyT.taksi,h=k.g.rotation.y,p=k.g.position;vur({x:p.x,z:p.z,yaw:h,w:t[0]/2,l:t[1]/2},AGIR[k.g.kind]||1150,-Math.sin(h)*k.v,-Math.cos(h)*k.v,(q,ix,iz)=>{k.ox=(k.ox||0)+q.nx*q.d;k.oz=(k.oz||0)+q.nz*q.d;if(ix||iz){const w=[ix,iz,q.x-p.x,q.z-p.z];trafVur(k,...w);if(ODA)olay({e:'trf',a:[k.c,k.k,...w.map(n=>yuv(n))]})}})}}
 function treyIn(p,r){// yürüyeni gövdenin dışında tut
-  for(const T of TREY){if(Math.abs((T.y||0)-p.y)>3.5)continue;const A=treyKutu(T),dx=p.x-A.x,dz=p.z-A.z,s=Math.sin(A.yaw),k=Math.cos(A.yaw),u=dx*k-dz*s,v=dx*s+dz*k,a=A.w+r-Math.abs(u),b=A.l+r-Math.abs(v);if(a>0&&b>0){let U2=u,V2=v;if(a<b)U2=Math.sign(u||1)*(A.w+r);else V2=Math.sign(v||1)*(A.l+r);p.x=A.x+U2*k+V2*s;p.z=A.z-U2*s+V2*k}}}
-const treyKapali=(x,y,z)=>{for(const T of TREY){const A=treyKutu(T),dx=x-A.x,dz=z-A.z;if(Math.abs(dx)>14||Math.abs(dz)>14)continue;const s=Math.sin(A.yaw),k=Math.cos(A.yaw);if(Math.abs(dx*k-dz*s)<A.w+.15&&Math.abs(dx*s+dz*k)<A.l+.15&&y<(T.y||0)+T.yuk+.2)return true}return false};
+  for(const T of TREY){if(!T.g.visible||Math.abs((T.y||0)-p.y)>3.5)continue;const A=treyKutu(T),dx=p.x-A.x,dz=p.z-A.z,s=Math.sin(A.yaw),k=Math.cos(A.yaw),u=dx*k-dz*s,v=dx*s+dz*k,a=A.w+r-Math.abs(u),b=A.l+r-Math.abs(v);if(a>0&&b>0){let U2=u,V2=v;if(a<b)U2=Math.sign(u||1)*(A.w+r);else V2=Math.sign(v||1)*(A.l+r);p.x=A.x+U2*k+V2*s;p.z=A.z-U2*s+V2*k}}}
+const treyKapali=(x,y,z)=>{for(const T of TREY){if(!T.g.visible)continue;const A=treyKutu(T),dx=x-A.x,dz=z-A.z;if(Math.abs(dx)>14||Math.abs(dz)>14)continue;const s=Math.sin(A.yaw),k=Math.cos(A.yaw);if(Math.abs(dx*k-dz*s)<A.w+.15&&Math.abs(dx*s+dz*k)<A.l+.15&&y<(T.y||0)+T.yuk+.2)return true}return false};
 /* ---------- çekici ve dorse ---------- */
 const TIC={value:0},TO=5.58,DO=3.6;// çizim eksenindeki çekici ortası ve bağlantı pimi
 function tirArac(PL='58 SF 958'){
@@ -109,6 +109,6 @@ function tirArac(PL='58 SF 958'){
     mot:{or:[26,17,11.5,8.2,6,4.5,3.5,2.9],r:.5,m:24000,t:2500,hava:.00015,kes:2100,tut:.72,yan:.46,cek:1.7,sinir:25.2,geri:[1.2,3.4],rol:650}})}
 const TIRYER=()=>{const X=-13.2,Z=5.1,r=-Math.PI/2+.033;return[X-Math.sin(r)*TO,Z-Math.cos(r)*TO,r]};
 /* ---------- her kare: ayaklar, direksiyon, hava freni, geri vites ---------- */
-function tirTick(d){const c=cars[3];if(!c||c.kind!='tir')return;const b=pl.car==c&&!pl.yolcu||!!c.uz,V=Math.abs(c.v),ses=kornaUz(c.x,c.z);c.ayak.position.y=damp(c.ayak.position.y,b||V>.3?.44:0,2.2,d);
+function tirTick(d){const c=cars[3];if(!c||c.kind!='tir'||c.koyde)return;const b=pl.car==c&&!pl.yolcu||!!c.uz,V=Math.abs(c.v),ses=kornaUz(c.x,c.z);c.ayak.position.y=damp(c.ayak.position.y,b||V>.3?.44:0,2.2,d);
   if(V>2)c.hiz=1;else if(V<.12&&c.hiz){c.hiz=0;if(ses>.02)snd.havaFreni(ses)}
   if(c.sb&&!b&&ses>.02)snd.havaFreni(ses*1.05);c.sb=b;if(b&&c.v<-.25&&ses>.03){c.bt=(c.bt||0)-d;if(c.bt<0){c.bt=.82;snd.geriVites(ses)}}else c.bt=0}

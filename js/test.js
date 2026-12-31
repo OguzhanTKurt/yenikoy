@@ -301,6 +301,58 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         return `${h.ad}: bilet ${fi} ₺, benzin ${bn} ₺`;
       }finally{if(!$('men').classList.contains('hid'))closeMenu();if(pl.car&&pl.car!=arac0)leave(true);if(arac0&&pl.car!=arac0)enter(arac0);S.money=para0;busy=false}
     });
+    await dene('Yola oturma ve otoban çıkışı',()=>{
+      const c=cars[0],arac0=pl.car,eski=[c.x,c.z,c.yaw,c.v,c.koyde],px0=pl.x,pz0=pl.z,pyaw0=pl.yaw,ck0=cikisKilit;
+      try{
+        // (a) en dik ana yol parçasında 50 m/s ile 3 sn sür
+        let enU=null,enK=0,enEg=-1;
+        for(const u of chains){if(u.cl!=0||u.len<220)continue;for(let k=30;k<u.len-180;k+=40){const p0=at(u,k),p1=at(u,k+150);if(p0[0]<X0+250||p0[0]>X1-250||p0[1]<Z0+250||p0[1]>Z1-250||p1[0]<X0+250||p1[0]>X1-250||p1[1]<Z0+250||p1[1]>Z1-250)continue;const eg=Math.abs(groundT(p1[0],p1[1])-groundT(p0[0],p0[1]));if(eg>enEg){enEg=eg;enU=u;enK=k}}}
+        iste(enU,'dik ana yol bulunamadı');
+        const p0=at(enU,enK),p1=at(enU,enK+8);
+        aracKoy(c,[p0[0],p0[1],Math.atan2(-(p1[0]-p0[0]),-(p1[1]-p0[1]))]);c.v=50;if(pl.car!=c){if(pl.car)leave(true);enter(c)}
+        let enFark=0,sI=enK;
+        for(let i=0;i<180;i++){
+          sI=Math.min(enU.len-2,sI+50/60);const hd=at(enU,Math.min(enU.len-1,sI+12)),df=wrap(Math.atan2(-(hd[0]-c.x),-(hd[1]-c.z))-c.yaw);
+          K.KeyA=df>.04?1:0;K.KeyD=df<-.04?1:0;c.v=50;frame(1/60);
+          const s=Math.sin(c.yaw),k=Math.cos(c.yaw),L=c.wb/2,zm=(groundT(c.x-s*L,c.z-k*L,c.y)+groundT(c.x+s*L,c.z+k*L,c.y))/2;
+          enFark=Math.max(enFark,Math.abs(c.y-zm));
+        }
+        K.KeyA=K.KeyD=0;iste(enFark<=.12,`yoldan sapma ${(enFark*100).toFixed(1)} cm (>12 cm)`);
+        let not=`sapma ${(enFark*100).toFixed(1)} cm`;
+        // (b) KOY'da çıkışa 600 m kala 60 m/s ile sür
+        if(KOY&&CIKIS){
+          const hx=CIKIS.x+Math.sin(CIKIS.r)*600,hz=CIKIS.z+Math.cos(CIKIS.r)*600;
+          let cu=null,cs=0,cd=1e9,dir=1;
+          for(const u of chains){if(u.cl!=0)continue;for(let s=20;s<u.len-20;s+=20){const q=at(u,s),d=Math.hypot(q[0]-hx,q[1]-hz);if(d<cd){cd=d;cu=u;cs=s}}}
+          iste(cu,'çıkış yolu bulunamadı');
+          const qa=at(cu,Math.max(0,cs-8)),qb=at(cu,Math.min(cu.len,cs+8));
+          dir=Math.hypot(qb[0]-CIKIS.x,qb[1]-CIKIS.z)<Math.hypot(qa[0]-CIKIS.x,qa[1]-CIKIS.z)?1:-1;
+          const q0=at(cu,cs),q1=at(cu,clamp(cs+dir*8,0,cu.len));
+          cikisKilit=false;aracKoy(c,[q0[0],q0[1],Math.atan2(-(q1[0]-q0[0]),-(q1[1]-q0[1]))]);c.v=60;
+          let sinir=false,acildi=false,sC=cs;
+          for(let i=0;i<1500;i++){
+            sC=clamp(sC+dir*Math.max(c.v,1)/60,0,cu.len);const hd=at(cu,clamp(sC+dir*14,0,cu.len)),df=wrap(Math.atan2(-(hd[0]-c.x),-(hd[1]-c.z))-c.yaw);
+            K.KeyW=1;K.KeyA=df>.04?1:0;K.KeyD=df<-.04?1:0;frame(1/60);
+            if(c.x<=X0+60.5||c.x>=X1-60.5||c.z<=Z0+60.5||c.z>=Z1-60.5)sinir=true;
+            if(!$('men').classList.contains('hid')){acildi=true;break}
+          }
+          K.KeyW=K.KeyA=K.KeyD=0;
+          iste(!sinir,'araç harita sınırına değdi');iste(acildi,'çıkış menüsü açılmadı');closeMenu();
+          not+=', çıkış tamam';
+        }
+        // (c) KOY dışında: varis ve koyde araçlar
+        if(!KOY){
+          if(BOLGE.varis){
+            const[vx,vz]=BOLGE.varis,m=places.find(p=>p.t=='town')||places[0];
+            iste(roadAt(vx,vz),'varis yolda değil');iste(!insideB(vx,vz),'varis bina içinde');
+            if(m)iste(Math.hypot(vx-m.x,vz-m.z)<6000,'varis merkeze 6 km\'den uzak');
+          }
+          for(const k of cars)if(k.koyde){iste(!k.g.visible,k.name+' koyde ama görünür');iste(!k.T||!k.T.g.visible,k.name+' dorsesi koyde ama görünür')}
+          not+=', varış ve koyde tamam';
+        }
+        return not;
+      }finally{K.KeyW=K.KeyA=K.KeyD=0;if(!$('men').classList.contains('hid'))closeMenu();cikisKilit=ck0;if(eski[4])aracGizle(c,0);else{aracKoy(c,[eski[0],eski[1],eski[2]]);c.v=eski[3]}if(pl.car&&pl.car!=arac0)leave(true);if(arac0&&pl.car!=arac0)enter(arac0);if(!arac0)tp(px0,pz0,pyaw0);busy=false}
+    });
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});
     await dene('Akıcılık',async()=>{const n=[];let l=performance.now();for(let i=0;i<60;i++)await new Promise(r=>{let b=0;const g=()=>{if(b++)return;const t=performance.now();n.push(t-l);l=t;r()};requestAnimationFrame(g);setTimeout(g,1000)});n.sort((a,b)=>a-b);const m=n[30];return m>40?['uyari',`saniyede ${Math.round(1000/m)} kare, düşük`]:`saniyede ${Math.round(1000/m)} kare`});
   }

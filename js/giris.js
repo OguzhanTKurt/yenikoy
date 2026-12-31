@@ -13,13 +13,13 @@ function arabaSec(tip,renk){const n=ARB.length,es=opt.ar||0,yon=tip<es?-1:1;let 
 function arabaYaz(){const o=ARB[opt.ar||0],r=opt.rn??o.rk;$('arad').textContent=o.ad;$('arat').textContent=o.tanim;const m=modlu(opt.ar||0),h=MODH[opt.ar||0];$('aro').textContent=`${m?modBg(o):o.bg} bg · ${m?h[0]:o.hiz} km/sa · 0-100 ${String(m?h[1]:o.yuz).replace('.',',')} sn${m?' · modifiyeli':''}`;[...$('renk').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==r))}
 // giriş ekranında seçili araba evin önünde yavaşça döner
 let GY=[2.9,-6.2];
-function garaj(d,t){if(!GAR.on||!cars[0])return false;const c=cars[0],w=innerWidth,h=innerHeight,dik=w<h;if(!c.gar){c.gar=[c.x,c.z,c.yaw]}c.x=GY[0];c.z=GY[1];c.v=c.st=0;GAR.a+=d*.32;c.yaw=GAR.a;place(c,0);
+function garaj(d,t){if(!GAR.on||!cars[0])return false;const c=cars[0],w=innerWidth,h=innerHeight,dik=w<h;if(!c.gar){c.gar=[c.x,c.z,c.yaw,c.koyde];c.g.visible=true}c.x=GY[0];c.z=GY[1];c.v=c.st=0;GAR.a+=d*.32;c.yaw=GAR.a;place(c,0);
   const y=H(GY[0],GY[1]),D=dik?9.8:7.4;cam.position.set(GY[0]-(dik?0:.55)*D*.62,y+(dik?2.5:1.9),GY[1]+D);cam.fov=dik?58:46;cam.updateProjectionMatrix();cam.lookAt(GY[0]-(dik?0:1.5),y+(dik?-.9:.25),GY[1]);pl.x=KOY?0:GY[0];pl.z=KOY?-14:GY[1];followers(d,t);return true}
-function garajBit(){GAR.on=false;const c=cars[0];if(c&&c.gar){[c.x,c.z,c.yaw]=c.gar;c.gar=null;place(c,0)}}
+function garajBit(){GAR.on=false;const c=cars[0];if(c&&c.gar){const ky=c.gar[3];[c.x,c.z,c.yaw]=c.gar;c.gar=null;if(ky)aracGizle(c,0);else place(c,0)}}
 function girisKur(){
   RENK.forEach(([ad,k],i)=>{const b=document.createElement('button');b.type='button';b.style.background='#'+k.toString(16).padStart(6,'0');b.title=ad;b.setAttribute('aria-label',ad);b.onclick=()=>arabaSec(opt.ar||0,i);$('renk').append(b)});
   $('arg').onclick=()=>arabaSec((opt.ar||0)-1,opt.rn);$('ari').onclick=()=>arabaSec((opt.ar||0)+1,opt.rn);arabaYaz();show('gar',1);
-  if(ODA){show('onl',1);show('ozet',0);$('okod').textContent=ODA;$('oadi').value=opt.ad||'';$('opay').onclick=onPaylas;show('onb',1);$('onb').textContent='Ana menü';$('onb').onclick=()=>{location.href=location.pathname+(KOY?'':'?bolge='+BID)};onBak()}else{show('onb',1);$('onb').onclick=onPanel}
+  if(ODA){show('onl',1);show('ozet',0);$('okod').textContent=ODA;$('oadi').value=opt.ad||'';$('opay').onclick=onPaylas;show('onb',1);$('onb').textContent='Ana menü';$('onb').onclick=()=>{if(KOY)try{localStorage.setItem('yenikoy-son','yenikoy')}catch(e){}location.href=location.pathname+(KOY?'':'?bolge='+BID)};onBak()}else{show('onb',1);$('onb').onclick=onPanel}
 }
 function girisOnce(){// oyuna girmeden önce: online'da isim gerekir
   if(!ODA)return true;const a=$('oadi').value.trim();if(!a){$('oadi').focus();$('odur').textContent='Önce adını yaz, odadakiler seni tanısın.';return false}opt.ad=a.slice(0,16);opt.oda=ODA;if(HK.on)opt.hoda=ODA;save();return true}

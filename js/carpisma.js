@@ -23,7 +23,7 @@ function arabaCarp(c){
     const ry=k.x-c.x,rz=k.z-c.z;c.kw=clamp((c.kw||0)+(rz*ax-ry*az)*.32*Math.min(1,3000/ma),-2.2,2.2);const g=-rel;
     if(o&&o.al)o.al(-j/mb*k.nx,-j/mb*k.nz,k);if(g>.7&&T0-(c.cz||-9)>.12){c.cz=T0;snd.carp(g);if(c==pl.car){pl.sars=Math.min(.5,(pl.sars||0)+g*.022);if(touch)navigator.vibrate?.(Math.min(120,g*9))}}};
   const hiz=arHiz;
-  for(const k of cars){if(k==c||Math.abs((k.y||0)-(c.y||0))>2.5)continue;const uz=!!k.uz;
+  for(const k of cars){if(k==c||k.koyde||Math.abs((k.y||0)-(c.y||0))>2.5)continue;const uz=!!k.uz;
     vur(kutu(k),kutle(k),hiz(k),k.kind,uz?null:{it:k,al:(ix,iz,t)=>arIt(k,ix,iz,t)});
     if(k.T)vur(treyKutu(k.T),k.T.m,[-Math.sin(k.T.yaw)*(k.v||0),-Math.cos(k.T.yaw)*(k.v||0)],'romork',null)}
   if(c.T)treyCarp(c.T,c);

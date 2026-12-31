@@ -5,12 +5,14 @@
 //   hazir  true olunca herkese açılır; false iken yalnızca kendi bilgisayarında görünür
 //   cikis  [x, z, dışarı bakan açı]: otoban çıkışı. Yazılmazsa harita dosyasındaki kullanılır
 //   basla  [x, z, açı]: doğrudan açılışta başlangıç konumu (isteğe bağlı)
+//   varis  [x, z, açı]: araçla gelince başlangıç konumu (isteğe bağlı)
+//   gise   [x, z, dışarı bakan açı]: ikinci otoban çıkışı (isteğe bağlı)
 //   gir    çıkış ve giriş ayrı yollardaysa giriş yolunun sağa uzaklığı (m)
 //   agir   true: telefonda açılmaz, belleği yetmez
 //   otogar {ad, x, z}: şehirlerarası otobüs durağı (isteğe bağlı)
 'use strict';
 const BOLGELER={
   yenikoy:{ad:'Yeniköy',alt:'Solak, Suşehri · rakım 891 m',kod:'YK',yer:[40.1748,38.1395],harita:'world.json?v=5',hazir:true,cikis:[-6918,-4064,.71],otogar:{ad:'Suşehri Otogarı'}},
-  kocaeli:{ad:'Kocaeli',alt:'İzmit Körfezi · Akçaray · Başiskele',kod:'KC',yer:[40.7620,29.9150],harita:'bolgeler/kocaeli/harita.json',ek:'bolgeler/kocaeli/ek.js',ozel:'bolgeler/kocaeli/ozel.json',hazir:true,agir:true,gir:17,basla:[1320,-75,1.57],otogar:{ad:'İzmit Otogarı',x:4994,z:-1567}},
+  kocaeli:{ad:'Kocaeli',alt:'İzmit Körfezi · Akçaray · Başiskele',kod:'KC',yer:[40.7620,29.9150],harita:'bolgeler/kocaeli/harita.json',ek:'bolgeler/kocaeli/ek.js',ozel:'bolgeler/kocaeli/ozel.json',hazir:true,agir:true,gir:17,basla:[1320,-75,1.57],varis:[4937,-1864,2.74],gise:[4926,-1802,-.38],otogar:{ad:'İzmit Otogarı',x:4994,z:-1567}},
   ornek:{ad:'Örnek Bölge',alt:'Kopyalayıp başlamak için',kod:'OR',yer:[40.76,29.92],harita:'bolgeler/ornek/harita.json',ek:'bolgeler/ornek/ek.js',hazir:false},
 };

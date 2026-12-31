@@ -548,8 +548,8 @@ function traffic(d){
   const ekE=(x,z,r,vx=0,vz=0,oy=0)=>{let o=en[enN];if(!o)o=en[enN]={x:0,z:0,r:0,vx:0,vz:0,oy:0};o.x=x;o.z=z;o.r=r;o.vx=vx;o.vz=vz;o.oy=oy;enN++};
   if(!pl.car&&mode!='otobus')ekE(pl.x,pl.z,.4,0,0,1);// araçtaki ya da otobüsteki yaya sayılmaz
   if(ODA)for(const u of ON.p.values())if(u.y>-900&&!u.arac&&u.g.visible)ekE(u.x,u.z,.4,0,0,1);
-  for(let i=0;i<cars.length;i++){const k=cars[i],s=Math.sin(k.yaw),c=Math.cos(k.yaw),a=Math.max(0,k.L*.5-k.Wd*.5),v=k.v||0,oy=k==pl.car||k.uz?1:0;ekE(k.x-s*a,k.z-c*a,k.Wd*.5,-s*v,-c*v,oy);ekE(k.x+s*a,k.z+c*a,k.Wd*.5,-s*v,-c*v,oy)}
-  for(let i=0;i<TREY.length;i++){const T=TREY[i],s=Math.sin(T.yaw),c=Math.cos(T.yaw),m1=T.on-T.kp-1.5,m2=(T.on+T.son)*.5,m3=T.son-.8;ekE(T.x+s*m1,T.z+c*m1,1.25);ekE(T.x+s*m2,T.z+c*m2,1.25);ekE(T.x+s*m3,T.z+c*m3,1.25)}
+  for(let i=0;i<cars.length;i++){const k=cars[i];if(k.koyde)continue;const s=Math.sin(k.yaw),c=Math.cos(k.yaw),a=Math.max(0,k.L*.5-k.Wd*.5),v=k.v||0,oy=k==pl.car||k.uz?1:0;ekE(k.x-s*a,k.z-c*a,k.Wd*.5,-s*v,-c*v,oy);ekE(k.x+s*a,k.z+c*a,k.Wd*.5,-s*v,-c*v,oy)}
+  for(let i=0;i<TREY.length;i++){const T=TREY[i];if(!T.g.visible)continue;const s=Math.sin(T.yaw),c=Math.cos(T.yaw),m1=T.on-T.kp-1.5,m2=(T.on+T.son)*.5,m3=T.son-.8;ekE(T.x+s*m1,T.z+c*m1,1.25);ekE(T.x+s*m2,T.z+c*m2,1.25);ekE(T.x+s*m3,T.z+c*m3,1.25)}
   if(OTO.b&&OTO.b.visible&&OTO.v>.5){const B=OTO.b,s=Math.sin(B.rotation.y),c=Math.cos(B.rotation.y);ekE(B.position.x-s*2.1,B.position.z-c*2.1,1.4);ekE(B.position.x+s*2.1,B.position.z+c*2.1,1.4)}
 
   // araç doğurma: en yakınlar önce; merkezin 250 m içinde 130 m sıklık; göbek içinde doğma yok

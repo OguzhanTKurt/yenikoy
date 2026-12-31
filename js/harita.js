@@ -17,7 +17,7 @@ function haritaIsaret(g,X,Y,s,w,h){
   const D=[],q=gorevde()?Q[S.q][2]():null,A=[],dur=s>.05&&!mapSel;
   // önce oyuncu, görev, araç ve durakların yerini ayır, yazılar üstüne binmesin
   D.push([X(pl.x),Y(pl.z),34,34]);if(q)D.push([X(q.x),Y(q.z)-22,46,60]);
-  if(!mapSel)cars.forEach((c,i)=>{if(c==pl.car)return;let x=X(c.x),y=Y(c.z)+30;for(let n=0;n<4&&A.some(a=>Math.hypot(a[0]-x,a[1]-y)<56);n++)x+=58;A.push([x,y,c,i]);D.push([x,y+8,56,46])});
+  if(!mapSel)cars.forEach((c,i)=>{if(c==pl.car||c.koyde)return;let x=X(c.x),y=Y(c.z)+30;for(let n=0;n<4&&A.some(a=>Math.hypot(a[0]-x,a[1]-y)<56);n++)x+=58;A.push([x,y,c,i]);D.push([x,y+8,56,46])});
   if(dur)for(const d of DUR)D.push([X(d.x),Y(d.z),18,18]);
   g.save();for(const[x,z,ad]of W.gol||[]){const b=clamp(s*330,13,30);g.font=`italic 600 ${b}px Barlow`;g.textAlign='center';g.fillStyle='#e6f4ff';g.strokeStyle='#1d4d72';g.lineWidth=4;g.lineJoin='round';const t=ad.split(' '),px=X(x),py=Y(-z);[t[0],t.slice(1).join(' ')].forEach((q,j)=>{g.strokeText(q,px,py+j*b*1.05);g.fillText(q,px,py+j*b*1.05)});D.push([px,py+b*.2,b*6.4,b*2.2])}g.restore();
   g.textAlign='center';const on=p=>(p.n=='Yeniköy'?9:0)+(p.b&&p.r>300?6:0)+(p.t=='town'?7:0)+(p.n=='Suşehri Otogarı'?5:0)+(S.seen.includes(p.n)?1:0);
@@ -25,7 +25,7 @@ function haritaIsaret(g,X,Y,s,w,h){
     let yy=null;for(const o of[0,-25,25,-50,50])if(!kes(D,x,y+o,W2+4,26)){yy=y+o;break}g.strokeStyle='#fff';g.lineWidth=1.5;g.fillStyle=re;if(yy===null){g.beginPath();g.arc(x,y,4.5,0,TAU);g.fill();g.stroke();continue}
     if(yy!=y){g.beginPath();g.moveTo(x,y);g.lineTo(x,yy);g.stroke();g.beginPath();g.arc(x,y,3.5,0,TAU);g.fill();g.stroke()}g.beginPath();g.roundRect(x-W2/2,yy-12,W2,23,5);g.fill();g.stroke();g.fillStyle='#fff';g.fillText(t,x,yy+5)}
   if(dur)for(const d of DUR){const x=X(d.x),y=Y(d.z);if(x<-9||y<-9||x>w+9||y>h+9)continue;g.fillStyle='#1c4f8f';g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.roundRect(x-8,y-8,16,16,3);g.fill();g.stroke();g.fillStyle='#fff';g.font='800 13px "Barlow Condensed"';g.fillText('D',x,y+4.5)}
-  if(mapSel)return;if(CIKIS&&hedefler().length){const x=X(CIKIS.x),y=Y(CIKIS.z);g.fillStyle='#1f7a3d';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,TAU);g.fill();g.stroke();yaziG(g,'Otoban çıkışı',x,y-15,'#fff',16)}
+  if(mapSel)return;if(hedefler().length)for(const q of[CIKIS,GISE])if(q){const x=X(q.x),y=Y(q.z);g.fillStyle='#1f7a3d';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,TAU);g.fill();g.stroke();yaziG(g,'Otoban çıkışı',x,y-15,'#fff',16)}
   if(KOY){const x=X(USTA.x),y=Y(USTA.z);g.fillStyle='#8f2b24';g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(x,y,9,0,TAU);g.fill();g.stroke();yaziG(g,'Motor ustası',x,y-15,'#fff',16)}
   for(const f of HEK)f(g,X,Y,s,w,h);
   // ekran dışında kalan hedef: kenarda ok ve uzaklık
