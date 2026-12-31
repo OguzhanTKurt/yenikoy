@@ -1619,3 +1619,8 @@ function sesTick(d,t,n){
     if((SES.bayT-=d)<=0){SES.bayT=11+Math.random()*14;_puhu()}
   }
 }
+// arka plandan dönünce ya da ilk dokunuşta duraklayan ses bağlamını uyandır
+const _acUyandir=()=>{if(AC&&AC.state!='running'&&AC.resume)try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)_acUyandir()});
+addEventListener('touchstart',_acUyandir,{passive:true,capture:true});
+addEventListener('pointerdown',_acUyandir,{passive:true,capture:true});
