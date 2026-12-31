@@ -68,7 +68,7 @@ function trKirp(p,hw,bas,kes){// göbekten önce dönmek için uçtan kısalt
   }
   return kes;
 }
-function trGobekBul(q){for(let i=0;i<GOB.length;i++){const g=GOB[i];if(Math.hypot(q[0]-g.x,q[1]-g.z)<g.R+g.w/2+2.5)return g}return null}
+function trGobekBul(q){for(let i=0;i<GOB.length;i++){const g=GOB[i],r=g.R+g.w/2+2.5,dx=q[0]-g.x,dz=q[1]-g.z;if(dx*dx+dz*dz<r*r)return g}return null}
 function trGobekYay(g,q1,q2,a1,a2){// tek şerit (dünya yarıçapı g.R), saat yönünün tersi (açı azalır)
   let da=((a2-a1)%TAU+TAU)%TAU-TAU;if(da>-.25)da-=TAU;
   const w=g.w/2,offR=trSerit(w,1),rArc=Math.max(g.ic+.4,g.R-offR),pts=[];
@@ -114,8 +114,9 @@ function trBolunmus(){
         const bp=B.p;
         for(let m=0;m<bp.length-1;m++){
           const x1=bp[m][0],z1=bp[m][1],dx=bp[m+1][0]-x1,dz=bp[m+1][1]-z1,l2=dx*dx+dz*dz;if(l2<1e-4)continue;
-          const t=clamp(((p0[0]-x1)*dx+(p0[1]-z1)*dz)/l2,0,1),d=Math.hypot(p0[0]-x1-dx*t,p0[1]-z1-dz*t);
-          if(d>=11&&d<=42){const bl=Math.sqrt(l2);if((dx*tx+dz*tz)/bl<-.65){var_=1;break}}
+          let t=((p0[0]-x1)*dx+(p0[1]-z1)*dz)/l2;if(t<0)t=0;else if(t>1)t=1;
+          const ex=p0[0]-x1-dx*t,ez=p0[1]-z1-dz*t,d2=ex*ex+ez*ez;
+          if(d2>=121&&d2<=1764){const dt=dx*tx+dz*tz;if(dt<0&&dt*dt>.4225*l2){var_=1;break}}
         }
       }
       if(var_)bol++;
@@ -139,7 +140,7 @@ function trZincirEkle(){
   };
   for(const s of parcalar){ekU(s.u0,s,0);ekU(s.u1,s,1)}
   const used=new Set(),ekler=[];
-  const tersParca=L=>{const r=[];for(let i=L.length-1;i>=0;i--){const o=L[i];r.push(o.tip=='yol'?{tip:'yol',p:[...o.p].reverse(),w:o.w,c:o.c}:{tip:'gob',g:o.g,q1:o.q2,q2:o.q1,a1:o.a2,a2:o.a1})}return r};
+  const tersParca=L=>{const r=[];for(let i=L.length-1;i>=0;i--){const o=L[i];r.push(o.tip=='yol'?{tip:'yol',p:[...o.p].reverse(),w:o.w,c:o.c,l:o.l}:{tip:'gob',g:o.g,q1:o.q2,q2:o.q1,a1:o.a2,a2:o.a1})}return r};
   const uzat=L=>{
     for(let ad=0;ad<240;ad++){
       const son=L[L.length-1],uc=son.p[son.p.length-1],tG=trUcYon(son.p,true),fx=-tG[0],fz=-tG[1];
@@ -148,13 +149,13 @@ function trZincirEkle(){
         const l=uGrid.get((ci+a)*100000+cj+b);if(!l)continue;
         for(const[seg,u]of l){
           if(used.has(seg))continue;
-          const pt=u?seg.u1:seg.u0,d=Math.hypot(pt[0]-uc[0],pt[1]-uc[1]);if(d>1.5)continue;
+          const pt=u?seg.u1:seg.u0,ex=pt[0]-uc[0],ez=pt[1]-uc[1],d2=ex*ex+ez*ez;if(d2>2.25)continue;
           const tt=u?seg.t1:seg.t0,dot=fx*tt[0]+fz*tt[1];if(dot<.25)continue;
-          const puan=dot+(seg.c==son.c?.35:0)-d*.05;
+          const puan=dot+(seg.c==son.c?.35:0)-Math.sqrt(d2)*.05;
           if(puan>ip){ip=puan;iyi=[seg,u]}
         }
       }
-      if(iyi){const[seg,u]=iyi;used.add(seg);L.push({tip:'yol',p:u?[...seg.p].reverse():[...seg.p],w:seg.w,c:seg.c});continue}
+      if(iyi){const[seg,u]=iyi;used.add(seg);L.push({tip:'yol',p:u?[...seg.p].reverse():[...seg.p],w:seg.w,c:seg.c,l:seg.l});continue}
       const g=trGobekBul(uc);if(!g)break;
       const a1=Math.atan2(uc[1]-g.z,uc[0]-g.x),gl=gMap.get(g)||[];let giyi=null,gp=-1e9;
       for(const[seg,u,a2]of gl){
@@ -166,20 +167,20 @@ function trZincirEkle(){
       }
       if(!giyi)break;
       const[seg,u,a2]=giyi;used.add(seg);
-      L.push({tip:'gob',g,q1:uc,q2:u?seg.u1:seg.u0,a1,a2},{tip:'yol',p:u?[...seg.p].reverse():[...seg.p],w:seg.w,c:seg.c});
+      L.push({tip:'gob',g,q1:uc,q2:u?seg.u1:seg.u0,a1,a2},{tip:'yol',p:u?[...seg.p].reverse():[...seg.p],w:seg.w,c:seg.c,l:seg.l});
     }
   };
   for(const s of parcalar){
     if(used.has(s))continue;used.add(s);
-    let L=[{tip:'yol',p:[...s.p],w:s.w,c:s.c}];
+    let L=[{tip:'yol',p:[...s.p],w:s.w,c:s.c,l:s.l}];
     uzat(L);L=tersParca(L);uzat(L);L=tersParca(L);
-    while(L.length>2&&L[1].tip=='gob'&&trDiz(L[0].p)[L[0].p.length-1]<16)L.splice(0,2);
-    while(L.length>2&&L[L.length-2].tip=='gob'&&trDiz(L[L.length-1].p)[L[L.length-1].p.length-1]<16)L.splice(L.length-2,2);
+    while(L.length>2&&L[1].tip=='gob'&&L[0].l<16)L.splice(0,2);
+    while(L.length>2&&L[L.length-2].tip=='gob'&&L[L.length-1].l<16)L.splice(L.length-2,2);
     let gobVar=false,l1=0,l2=0;
-    for(const o of L){if(o.tip=='gob')gobVar=true;else{const a=trDiz(o.p),l=a[a.length-1];if(o.c==1)l1+=l;else l2+=l}}
+    for(const o of L){if(o.tip=='gob')gobVar=true;else if(o.c==1)l1+=o.l;else l2+=o.l}
     const birlestir=liste=>{
       const P=[],HW=[],GB=[];let top=0;
-      const ek=(pt,hw)=>{if(P.length){const dl=Math.hypot(pt[0]-P[P.length-1][0],pt[1]-P[P.length-1][1]);if(dl<.15){HW[HW.length-1]=Math.min(HW[HW.length-1],hw);return}top+=dl}P.push(pt);HW.push(hw)};
+      const ek=(pt,hw)=>{if(P.length){const pr=P[P.length-1],ex=pt[0]-pr[0],ez=pt[1]-pr[1],dl2=ex*ex+ez*ez;if(dl2<.0225){HW[HW.length-1]=Math.min(HW[HW.length-1],hw);return}top+=Math.sqrt(dl2)}P.push(pt);HW.push(hw)};
       for(const o of liste){
         if(o.tip=='yol'){const hw=o.w/2;for(let i=0;i<o.p.length;i++)ek(o.p[i],hw)}
         else{
@@ -335,30 +336,43 @@ function parkKur(){
   if(!YOL)return;
   const RENKLER=[0x7b1f24,0x2f4a6b,0xb8bcc0,0x44604a,0xd8d4c8];
   const py=TR.parkY=yakin(parkGeo(),parkMat(),260,true);
-  const kGrid=new Map(),kEkle=(x,z,r)=>{const k=Math.floor(x/40)*1000+Math.floor(z/40);(kGrid.get(k)||kGrid.set(k,[]).get(k)).push([x,z,r])};
+  const kGrid=new Map(),kEkle=(x,z,r)=>{const k=Math.floor(x/40)*1000+Math.floor(z/40);(kGrid.get(k)||kGrid.set(k,[]).get(k)).push([x,z,r*r])};
   for(const y of YOL.yama||[])kEkle(y.x,y.z,14);
   for(const g of GOB)kEkle(g.x,g.z,g.R+g.w/2+14);
-  const kavYakin=(x,z)=>{const ci=Math.floor(x/40),cj=Math.floor(z/40);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=kGrid.get((ci+a)*1000+cj+b);if(!l)continue;for(const q of l)if(Math.hypot(x-q[0],z-q[1])<q[2])return true}return false};
-  const camiYakin=(x,z)=>{for(let i=0;i<mosques.length;i++){const m=mosques[i];if(Math.hypot(x-m.x,z-m.z)<Math.max(m.w,m.d)*.68+4.5)return true}return false};
-  const pGrid=new Map(),pYakin=(x,z,R)=>{const ci=Math.floor(x/20),cj=Math.floor(z/20);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=pGrid.get((ci+a)*1000+cj+b);if(!l)continue;for(const q of l)if(Math.hypot(x-q[0],z-q[1])<R)return true}return false};
+  const kavYakin=(x,z)=>{const ci=Math.floor(x/40),cj=Math.floor(z/40);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=kGrid.get((ci+a)*1000+cj+b);if(!l)continue;for(let i=0;i<l.length;i++){const q=l[i],dx=x-q[0],dz=z-q[1];if(dx*dx+dz*dz<q[2])return true}}return false};
+  // cami yakınlığı: sayı anahtarlı 40 m ızgarası + kare karşılaştırma
+  const mGrid=new Map();
+  for(let i=0;i<mosques.length;i++){
+    const m=mosques[i],mr=Math.max(m.w,m.d)*.68+4.5,o={x:m.x,z:m.z,r2:mr*mr};
+    for(let a=Math.floor((m.x-mr)/40);a<=Math.floor((m.x+mr)/40);a++)
+      for(let b=Math.floor((m.z-mr)/40);b<=Math.floor((m.z+mr)/40);b++){
+        const k=a*1000+b;(mGrid.get(k)||mGrid.set(k,[]).get(k)).push(o);
+      }
+  }
+  const camiYakin=(x,z)=>{const l=mGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(let i=0;i<l.length;i++){const m=l[i],dx=x-m.x,dz=z-m.z;if(dx*dx+dz*dz<m.r2)return true}return false};
+  const pGrid=new Map(),pYakin=(x,z,R)=>{const R2=R*R,ci=Math.floor(x/20),cj=Math.floor(z/20);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=pGrid.get((ci+a)*1000+cj+b);if(!l)continue;for(let i=0;i<l.length;i++){const q=l[i],dx=x-q[0],dz=z-q[1];if(dx*dx+dz*dz<R2)return true}}return false};
   const yasak=(x,z)=>{
     if(KOY){
-      if(Math.hypot(x+4436,z-1280)<65)return true;
-      if(Math.hypot(x+4804,z+62.5)<55)return true;
-      if(Math.hypot(x+4575,z-1325)<14)return true;
+      let dx=x+4436,dz=z-1280;if(dx*dx+dz*dz<4225)return true;
+      dx=x+4804;dz=z+62.5;if(dx*dx+dz*dz<3025)return true;
+      dx=x+4575;dz=z-1325;if(dx*dx+dz*dz<196)return true;
       if(x>-30&&x<30&&z>-48&&z<16)return true;
-      if(Math.hypot(x-USTA.x,z-USTA.z)<40)return true;
+      dx=x-USTA.x;dz=z-USTA.z;if(dx*dx+dz*dz<1600)return true;
     }
     return false;
   };
-  const uygun=(x,z,tx,tz,nx,nz)=>{
-    if(yasak(x,z)||kavYakin(x,z)||camiYakin(x,z))return false;
-    for(const a of[-2.05,0,2.05])for(const b of[-.85,.85]){
-      const px=x+tx*a+nx*b,pz=z+tz*a+nz*b;
-      if(roadAt(px,pz)||insideB(px,pz)||dereAt(px,pz)||lakeAt(px,pz))return false;
-    }
+  const UA=[-2.05,0,2.05],UB=[-.85,.85];
+  // 6 nokta ve eğim denetimi: sıralama sonrası yalnızca seçilecek adaylarda çalışır (sonuç birebir aynı)
+  const uygunYer=(x,z,tx,tz,nx,nz)=>{
     if(Math.abs(H(x+tx*2,z+tz*2)-H(x-tx*2,z-tz*2))>.75)return false;
     if(Math.abs(H(x+nx*.85,z+nz*.85)-H(x-nx*.85,z-nz*.85))>.45)return false;
+    for(let ia=0;ia<3;ia++){
+      const a=UA[ia],bx1=x+tx*a,bz1=z+tz*a;
+      for(let ib=0;ib<2;ib++){
+        const b=UB[ib],px=bx1+nx*b,pz=bz1+nz*b;
+        if(insideB(px,pz)||lakeAt(px,pz)||dereAt(px,pz)||roadAt(px,pz))return false;
+      }
+    }
     return true;
   };
   const eklePark=(x,z,tx,tz)=>{
@@ -371,23 +385,42 @@ function parkKur(){
     const pk=Math.floor(x/20)*1000+Math.floor(z/20);(pGrid.get(pk)||pGrid.set(pk,[]).get(pk)).push([x,z]);
     TR.parkL.push({x,z,k,box});
   };
+  // şehir merkezleri ve köyler için kare/ızgara araması
+  const merkPr2=TR.merk.map(m=>m.pr*m.pr);
+  const vGrid=new Map();
+  for(let j=0;j<TR.koy.length;j++){
+    const v=TR.koy[j],k=Math.floor(v.x/260)*10000+Math.floor(v.z/260);
+    (vGrid.get(k)||vGrid.set(k,[]).get(k)).push({x:v.x,z:v.z,j});
+  }
   const sehirA=[],koyA=TR.koy.map(()=>[]);
   for(const r of YOL.L){
     if(r.halka||r.c==0||r.c>3||r.p.length<2)continue;
     for(let i=0;i<r.p.length-1;i++){
-      const a=r.p[i],b=r.p[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L<6)continue;
-      const mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
-      let md=1e9,koyI=-1;
-      for(let j=0;j<TR.merk.length;j++){const m=TR.merk[j],d=Math.hypot(mx-m.x,mz-m.z);if(d<m.pr&&d<md)md=d}
-      if(md>=1e9)for(let j=0;j<TR.koy.length;j++){const v=TR.koy[j],d=Math.hypot(mx-v.x,mz-v.z);if(d<260){koyI=j;md=d;break}}
-      if(md>=1e9)continue;
-      const tx=(b[0]-a[0])/L,tz=(b[1]-a[1])/L,nx=-tz,nz=tx,lat=r.w/2+1.06,adim=koyI<0?9:8;
+      const a=r.p[i],b=r.p[i+1],dx0=b[0]-a[0],dz0=b[1]-a[1],l2=dx0*dx0+dz0*dz0;if(l2<36)continue;
+      const mx=(a[0]+b[0])*.5,mz=(a[1]+b[1])*.5;
+      let md2=1e18,koyI=-1;
+      for(let j=0;j<TR.merk.length;j++){const m=TR.merk[j],dx=mx-m.x,dz=mz-m.z,d2=dx*dx+dz*dz;if(d2<merkPr2[j]&&d2<md2)md2=d2}
+      if(md2>=1e18){
+        const ci=Math.floor(mx/260),cj=Math.floor(mz/260);let bestJ=1e9;
+        for(let da=-1;da<=1;da++)for(let db=-1;db<=1;db++){
+          const l=vGrid.get((ci+da)*10000+(cj+db));if(!l)continue;
+          for(let m=0;m<l.length;m++){
+            const v=l[m];if(v.j>=bestJ)continue;
+            const dx=mx-v.x,dz=mz-v.z,d2=dx*dx+dz*dz;
+            if(d2<67600){bestJ=v.j;md2=d2}
+          }
+        }
+        if(bestJ<1e9)koyI=bestJ;
+      }
+      if(md2>=1e18)continue;
+      const L=Math.sqrt(l2),md=Math.sqrt(md2);
+      const tx=dx0/L,tz=dz0/L,nx=-tz,nz=tx,lat=r.w/2+1.06,adim=koyI<0?9:8,mdOff=md/1800;
       for(let s=3+hash(Math.round(a[0]),Math.round(a[1]))*4;s<L-3;s+=adim){
         const bx0=a[0]+tx*s,bz0=a[1]+tz*s;
-        for(const yan of[-1,1]){
-          const x=bx0+nx*lat*yan,z=bz0+nz*lat*yan;
-          if(!uygun(x,z,tx,tz,nx,nz))continue;
-          const sc=hash(Math.round(x*3.7),Math.round(z*3.7))+md/1800;
+        for(let yi=0;yi<2;yi++){
+          const yan=yi?1:-1,x=bx0+nx*lat*yan,z=bz0+nz*lat*yan;
+          if(yasak(x,z)||kavYakin(x,z)||camiYakin(x,z))continue;
+          const sc=hash(Math.round(x*3.7),Math.round(z*3.7))+mdOff;
           if(koyI<0)sehirA.push([sc,x,z,tx,tz]);else koyA[koyI].push([sc,x,z,tx,tz]);
         }
       }
@@ -396,12 +429,22 @@ function parkKur(){
   sehirA.sort((a,b)=>a[0]-b[0]);
   const sHedef=KOY?160:Math.min(160,Math.max(40,TR.merk.length*60));
   let sN=0;
-  for(const[,x,z,tx,tz]of sehirA){if(sN>=sHedef)break;if(pYakin(x,z,6.8))continue;eklePark(x,z,tx,tz);sN++}
+  for(let i=0;i<sehirA.length;i++){
+    if(sN>=sHedef)break;
+    const q=sehirA[i],x=q[1],z=q[2],tx=q[3],tz=q[4];
+    if(pYakin(x,z,6.8)||!uygunYer(x,z,tx,tz,-tz,tx))continue;
+    eklePark(x,z,tx,tz);sN++;
+  }
   TR.koy.forEach((v,i)=>{
     const list=koyA[i];if(!list.length)return;
     list.sort((a,b)=>a[0]-b[0]);
     const hedef=2+Math.floor(hash(Math.round(v.x),Math.round(v.z))*3);let n=0;
-    for(const[,x,z,tx,tz]of list){if(n>=hedef)break;if(pYakin(x,z,7.2))continue;eklePark(x,z,tx,tz);n++}
+    for(let j=0;j<list.length;j++){
+      if(n>=hedef)break;
+      const q=list[j],x=q[1],z=q[2],tx=q[3],tz=q[4];
+      if(pYakin(x,z,7.2)||!uygunYer(x,z,tx,tz,-tz,tx))continue;
+      eklePark(x,z,tx,tz);n++;
+    }
   });
 }
 

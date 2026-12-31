@@ -23,9 +23,9 @@ TRAM.yakin=function(x,z,ek=0){
   if(!TRAM.hazir||!TRAM.grid.size)return false;
   const l=TRAM.grid.get(GKEY(x,z));if(!l)return false;
   for(let i=0;i<l.length;i++){
-    const s=l[i],t=clamp(((x-s.ax)*s.dx+(z-s.az)*s.dz)/s.l2,0,1);
-    const d=Math.hypot(x-s.ax-s.dx*t,z-s.az-s.dz*t);
-    if(d<s.r+ek)return true;
+    const s=l[i];let t=((x-s.ax)*s.dx+(z-s.az)*s.dz)/s.l2;if(t<0)t=0;else if(t>1)t=1;
+    const ex=x-s.ax-s.dx*t,ez=z-s.az-s.dz*t,r=s.r+ek;
+    if(ex*ex+ez*ez<r*r)return true;
   }
   return false;
 };
@@ -119,12 +119,12 @@ TRAM.zeminAt=function(x,z){
   let best=null;
   for(let n=0;n<l.length;n++){
     const ch=l[n];if(x<ch.x0||x>ch.x1||z<ch.z0||z>ch.z1)continue;
-    const k=ch.k,st=k.st;
+    const k=ch.k,st=k.st,r2=(k.hw+.6)*(k.hw+.6);
     for(let i=ch.i0;i<=ch.i1;i++){
       const A=st[i],B=st[i+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1;
       const u=((x-A.x)*dx+(z-A.z)*dz)/l2;if(u<-.06||u>1.06)continue;
-      const t=clamp(u,0,1),d=Math.hypot(x-A.x-dx*t,z-A.z-dz*t);
-      if(d<=k.hw+.6){const y=lerp(A.y,B.y,t);if(best===null||y>best)best=y}
+      const t=u<0?0:u>1?1:u,ex=x-A.x-dx*t,ez=z-A.z-dz*t;
+      if(ex*ex+ez*ez<=r2){const y=lerp(A.y,B.y,t);if(best===null||y>best)best=y}
     }
   }
   return best;
@@ -135,7 +135,7 @@ function rayKot(x,z,yOff){
   const hz=H(x,z);
   return Math.max(hz+yOff,groundT(x,z,hz)+.028);
 }
-function rayViyadukKur(B,p,hw,isTram){
+function rayViyadukKur(B,p,hw,isTram,yolSor=roadAt){
   const Ls=[0];for(let i=1;i<p.length;i++)Ls.push(Ls[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
   const tot=Ls[Ls.length-1];if(tot<12)return;
   const n=Math.max(4,Math.ceil(tot/3.5)),P=[],S=[];
@@ -150,7 +150,7 @@ function rayViyadukKur(B,p,hw,isTram){
   for(let i=1;i<n;i++){
     const g=H(P[i][0],P[i][1]),ch=lerp(h0,h1,i/n);
     if(ch-g>maxDrop)maxDrop=ch-g;
-    if(!ust&&roadAt(P[i][0],P[i][1]))ust=true;
+    if(!ust&&yolSor(P[i][0],P[i][1]))ust=true;
   }
   if(!ust&&maxDrop<2.2)return;
   const clear=ust?5.75:2.0,rLen=Math.min(34,tot*.26),yA=new Float32Array(n+1);
@@ -187,15 +187,15 @@ function rayViyadukKur(B,p,hw,isTram){
   };
   let sonP=-999;
   for(let i=0;i<n;i++){
-    const A=st[i],B2=st[i+1],key=Math.floor((A.x+B2.x)*.5/1000)+','+Math.floor((A.z+B2.z)*.5/1000);
-    let o=B.get(key);if(!o)B.set(key,o={p:[],n:[],c:[],i:[]});
+    const A=st[i],B2=st[i+1],ci=Math.floor((A.x+B2.x)*.5/1000),cj=Math.floor((A.z+B2.z)*.5/1000),key=ci*1000+cj;
+    let o=B.get(key);if(!o)B.set(key,o={p:[],n:[],c:[],i:[],ci,cj});
     const pt=(q,e,dy)=>[q.x+q.rx*e,q.y+dy,q.z+q.rz*e];
     qE(o,pt(A,-hw,0),pt(A,hw,0),pt(B2,hw,0),pt(B2,-hw,0),c1);
     qE(o,pt(A,-hw,-tD),pt(B2,-hw,-tD),pt(B2,hw,-tD),pt(A,hw,-tD),c2);
     qE(o,pt(A,hw,-tD),pt(B2,hw,-tD),pt(B2,hw,.52),pt(A,hw,.52),c3);
     qE(o,pt(B2,-hw,-tD),pt(A,-hw,-tD),pt(A,-hw,.52),pt(B2,-hw,.52),c3);
     // 22 m'de bir beton viyadük ayağı (alt yola dikilmez!)
-    if(A.s-sonP>=22&&A.y-tD-H(A.x,A.z)>1.8&&!roadAt(A.x,A.z)){
+    if(A.s-sonP>=22&&A.y-tD-H(A.x,A.z)>1.8&&!yolSor(A.x,A.z)){
       sonP=A.s;const gY=H(A.x,A.z)-1.2,yU=A.y-tD+.1,pw=.65;
       const c=[[A.x-A.tx*pw-A.rx*pw,A.z-A.tz*pw-A.rz*pw],[A.x+A.tx*pw-A.rx*pw,A.z+A.tz*pw-A.rz*pw],[A.x+A.tx*pw+A.rx*pw,A.z+A.tz*pw+A.rz*pw],[A.x-A.tx*pw+A.rx*pw,A.z-A.tz*pw+A.rz*pw]];
       for(let k=0;k<4;k++){const p0=c[k],p1=c[(k+1)%4];qE(o,[p0[0],gY,p0[1]],[p1[0],gY,p1[1]],[p1[0],yU,p1[1]],[p0[0],yU,p0[1]],c2)}
@@ -204,25 +204,34 @@ function rayViyadukKur(B,p,hw,isTram){
 }
 
 /* ---------- 3B Ray, Travers, Katener ve Durak Kurulumu ---------- */
-function seritOr(B,p,adim,yOff,yarilar,renk){
-  const K=cA.set(renk),r=K.r,g=K.g,b=K.b;
+function ornekle(p,adim){
   const pts2=[p[0]];
   for(let i=1;i<p.length;i++){
     const A=p[i-1],B2=p[i],L=Math.hypot(B2[0]-A[0],B2[1]-A[1]),n=Math.max(1,Math.ceil(L/adim));
     for(let k=1;k<=n;k++)pts2.push([lerp(A[0],B2[0],k/n),lerp(A[1],B2[1],k/n)]);
   }
+  const N=pts2.length,tx=new Float64Array(N),tz=new Float64Array(N);
+  for(let i=0;i<N;i++){
+    const a=pts2[i>0?i-1:0],bn=pts2[i<N-1?i+1:N-1];
+    const dx=bn[0]-a[0],dz=bn[1]-a[1],l=Math.hypot(dx,dz)||1;
+    tx[i]=dx/l;tz[i]=dz/l;
+  }
+  return{pts2,tx,tz};
+}
+function seritOr(B,p,adim,yOff,yarilar,renk,kotFn=rayKot,pre=null){
+  const K=cA.set(renk),r=K.r,g=K.g,b=K.b;
+  const{pts2,tx,tz}=pre||ornekle(p,adim);
   let cur=null,prev=0;const m=yarilar.length;
   for(let i=0;i<pts2.length;i++){
-    const a=pts2[Math.max(0,i-1)],bn=pts2[Math.min(pts2.length-1,i+1)];
-    let dx=bn[0]-a[0],dz=bn[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
-    const key=Math.floor(pts2[i][0]/1000)+','+Math.floor(pts2[i][1]/1000);
-    let o=B.get(key);if(!o)B.set(key,o={p:[],n:[],c:[],i:[]});
+    const px0=pts2[i][0],pz0=pts2[i][1],dx=tx[i],dz=tz[i];
+    const ci=Math.floor(px0/1000),cj=Math.floor(pz0/1000),key=ci*1000+cj;
+    let o=B.get(key);if(!o)B.set(key,o={p:[],n:[],c:[],i:[],ci,cj});
     const emit=o=>{
       const s=o.p.length/3;
       for(let j=0;j<m;j++){
         const e=yarilar[j][0],dy=yarilar[j][1];
-        const x=pts2[i][0]-dz*e,z=pts2[i][1]+dx*e;
-        const gy=rayKot(x,z,yOff);
+        const x=px0-dz*e,z=pz0+dx*e;
+        const gy=kotFn(x,z,yOff);
         o.p.push(x,gy+dy,z);o.n.push(0,1,0);o.c.push(r,g,b);
       }
       return s;
@@ -276,17 +285,80 @@ function tramvayAracGeo(){
 TRAM.kur=function(){
   if(KOY||!TRAM.hazir)return;
   const B=new Map(),telNok=[],direkL=[],travL=[];
+  // kurulum boyunca göbek ve yol hücre önbelleği (groundT ile birebir aynı sonuç)
+  const gobG=new Map();
+  for(let i=0;i<GOB.length;i++){
+    const g=GOB[i],rr=g.ic+.05,o={x:g.x,z:g.z,ic:g.ic,r2:rr*rr};
+    for(let a=Math.floor((g.x-rr)/40);a<=Math.floor((g.x+rr)/40);a++)
+      for(let b=Math.floor((g.z-rr)/40);b<=Math.floor((g.z+rr)/40);b++){
+        const k=a*1000+b;(gobG.get(k)||gobG.set(k,[]).get(k)).push(o);
+      }
+  }
+  const rCache=new Map();
+  const getRC=ck=>{
+    let a=rCache.get(ck);if(a!==undefined)return a;
+    const l=rGrid.get(ck);if(!l){rCache.set(ck,null);return null}
+    a=[];
+    for(let i=0;i<l.length;i++){
+      const s=l[i];if(s.r&&s.r._kopru)continue;
+      const dx=s[2]-s[0],dz=s[3]-s[1],l2=dx*dx+dz*dz||1,hw=s[4],c=s[5],rM=hw+SEV;
+      a.push({ax:s[0],az:s[1],dx,dz,invL2:1/l2,hw,hw2:hw*hw,c,r:s.r,rM2:rM*rM,ro:RO[c],maxH:c>0&&c<4?Math.max(RO[c],RO[0]-.03):RO[c]});
+    }
+    if(a.length>1)a.sort((x,y)=>x.c-y.c);
+    rCache.set(ck,a.length?a:null);return a.length?a:null;
+  };
+  const rayRoadAt=(x,z)=>{
+    if(KAV.hazir&&KAV.adaIc(x,z))return false;
+    const rl=getRC(GKEY(x,z));
+    if(rl)for(let i=0;i<rl.length;i++){
+      const s=rl[i],ex0=x-s.ax,ez0=z-s.az;
+      let t=(ex0*s.dx+ez0*s.dz)*s.invL2;if(t<0)t=0;else if(t>1)t=1;
+      const ex=ex0-s.dx*t,ez=ez0-s.dz*t;
+      if(ex*ex+ez*ez<s.hw2)return true;
+    }
+    return!!KAV.yol(x,z);
+  };
+  const hasGlb=!!(window.GLB&&GLB.zGrid.size),hasOto=!!(window.OTOYOL&&OTOYOL.hazir),kavH=KAV.hazir,ro0=RO[0];
+  const rayGroundT=(x,z,hz)=>{
+    if(hasGlb){const gy=GLB.zemin(x,z,hz);if(gy!==null)return gy}
+    if(hasOto){const oy=OTOYOL.zemin(x,z,hz);if(oy!==null)return oy}
+    const ck=GKEY(x,z),gl=gobG.get(ck);
+    if(gl)for(let i=0;i<gl.length;i++){const g=gl[i],dx=x-g.x,dz=z-g.z,d2=dx*dx+dz*dz;if(d2<g.r2)return hz+RO[1]+lerp(.42,.2,Math.sqrt(d2)/g.ic)}
+    const ky=kopruAt(x,z);if(ky!==null){if(hz>=ky-.38)return ky;const dr=dereAt(x,z);return dr?dr.y:hz}
+    let y=KAV.zemin(x,z);
+    if(y<ro0){
+      const rl=getRC(ck);
+      if(rl)for(let i=0;i<rl.length;i++){
+        const s=rl[i];if(s.maxH<=y)continue;
+        const ex0=x-s.ax,ez0=z-s.az;
+        let t=(ex0*s.dx+ez0*s.dz)*s.invL2;if(t<0)t=0;else if(t>1)t=1;
+        const ex=ex0-s.dx*t,ez=ez0-s.dz*t,d2=ex*ex+ez*ez;
+        if(d2>=s.rM2)continue;
+        const d=Math.sqrt(d2)-s.hw;
+        const h=s.c>0&&s.c<4&&kavH?KAV.kot(x,z,s.r):s.ro;
+        if(h>y&&d<SEV){const v=d<0?h:s.c<4?h*(1-d/SEV):0;if(v>y){y=v;if(y>=ro0)break}}
+      }
+    }
+    if(y)return hz+y;
+    const a=aprH(x,z);if(a)return hz+a;
+    const dr=dereAt(x,z);return dr?dr.y:hz;
+  };
+  const rayKotKur=(x,z,yOff)=>{
+    const ky=TRAM.zeminAt(x,z);if(ky!==null)return ky+.04;
+    const hz=H(x,z);return Math.max(hz+yOff,rayGroundT(x,z,hz)+.028);
+  };
   // Önce tramvay ve demiryolu köprü/viyadüklerini yükselt (raylar üstüne otursun)
-  for(const h of TRAM.hatlar)if(h.kop)rayViyadukKur(B,h.p,1.95,true);
-  for(const r of TRAM.raylar)if(r.kop)rayViyadukKur(B,r.p,2.35,false);
+  for(const h of TRAM.hatlar)if(h.kop)rayViyadukKur(B,h.p,1.95,true,rayRoadAt);
+  for(const r of TRAM.raylar)if(r.kop)rayViyadukKur(B,r.p,2.35,false,rayRoadAt);
   const rayCift=(p,y0,tip)=>{
     const en=tip==0?1.24:1.52,renk=tip==0?0x3a3e44:0x767066;
-    seritOr(B,p,2.4,y0,[[-en,-.03],[-en*.88,0],[0,0],[en*.88,0],[en,-.03]],renk);
+    seritOr(B,p,2.4,y0,[[-en,-.03],[-en*.88,0],[0,0],[en*.88,0],[en,-.03]],renk,rayKotKur);
     // 1435 mm standart ray açıklığı (±0.7175 m): parlak metalik ray + koyu oluk gölgesi
+    const pre22=ornekle(p,2.2);
     for(const s of[-1,1]){
       const r0=s*.7175;
-      seritOr(B,p,2.2,y0+.02,[[r0-.09,.005],[r0-.065,.01],[r0+.065,.01],[r0+.09,.005]],0x1e2226);
-      seritOr(B,p,2.2,y0+.032,[[r0-.055,0],[r0-.04,.055],[r0+.04,.055],[r0+.055,0]],0xd4dce3);
+      seritOr(B,p,2.2,y0+.02,[[r0-.09,.005],[r0-.065,.01],[r0+.065,.01],[r0+.09,.005]],0x1e2226,rayKotKur,pre22);
+      seritOr(B,p,2.2,y0+.032,[[r0-.055,0],[r0-.04,.055],[r0+.04,.055],[r0+.055,0]],0xd4dce3,rayKotKur,pre22);
     }
   };
   for(const h of TRAM.hatlar){
@@ -300,8 +372,8 @@ TRAM.kur=function(){
       if(h.tip==1){
         for(let s=trB;s<L;s+=1.25){
           const x=a[0]+ux*s,z=a[1]+uz*s;
-          if(h.kop||!roadAt(x,z)){
-            const ty=rayKot(x,z,y0);
+          if(h.kop||!rayRoadAt(x,z)){
+            const ty=rayKotKur(x,z,y0);
             travL.push({x,y:ty+.02,z,r:ry+Math.PI/2,s:[2.12,.065,.24],c:0xa8a49c});
           }
         }
@@ -310,7 +382,7 @@ TRAM.kur=function(){
       // havai katener teli
       const nTel=Math.max(1,Math.ceil(L/14));
       for(let k=0;k<=nTel;k++){
-        const x=lerp(a[0],b[0],k/nTel),z=lerp(a[1],b[1],k/nTel),ty=rayKot(x,z,y0),q=[x,ty+5.45,z];
+        const x=lerp(a[0],b[0],k/nTel),z=lerp(a[1],b[1],k/nTel),ty=rayKotKur(x,z,y0),q=[x,ty+5.45,z];
         if(sonTel)telNok.push(...sonTel,...q);sonTel=q;
       }
       // 34 m arayla katener direği
@@ -318,30 +390,31 @@ TRAM.kur=function(){
         const x=a[0]+ux*s-uz*2.15,z=a[1]+uz*s+ux*2.15;
         const ky=TRAM.zeminAt(a[0]+ux*s,a[1]+uz*s);
         if(ky!==null)direkL.push({x:a[0]+ux*s-uz*1.75,y:ky-.1,z:a[1]+uz*s+ux*1.75,r:-Math.atan2(uz,ux)+Math.PI/2,s:[1,1,1]});
-        else if(!insideB(x,z)&&!roadAt(x,z))direkL.push({x,y:H(x,z)-.1,z,r:-Math.atan2(uz,ux)+Math.PI/2,s:[1,1,1]});
+        else if(!insideB(x,z)&&!rayRoadAt(x,z))direkL.push({x,y:H(x,z)-.1,z,r:-Math.atan2(uz,ux)+Math.PI/2,s:[1,1,1]});
       }
       birik=34-((L-birik)%34);if(birik>=34)birik=0;
     }
   }
   // Ana hat demiryolu (YHT / TCDD)
   for(const r of TRAM.raylar){
-    seritOr(B,r.p,3.0,.24,[[-1.95,-.05],[-1.65,0],[0,0],[1.65,0],[1.95,-.05]],0x5e5850);
+    seritOr(B,r.p,3.0,.24,[[-1.95,-.05],[-1.65,0],[0,0],[1.65,0],[1.95,-.05]],0x5e5850,rayKotKur);
+    const pre28=ornekle(r.p,2.8);
     for(const s of[-1,1]){
       const r0=s*.7175;
-      seritOr(B,r.p,2.8,.28,[[r0-.06,0],[r0-.04,.055],[r0+.04,.055],[r0+.06,0]],0xc6cdd4);
+      seritOr(B,r.p,2.8,.28,[[r0-.06,0],[r0-.04,.055],[r0+.04,.055],[r0+.06,0]],0xc6cdd4,rayKotKur,pre28);
     }
   }
 
   // Ray ve yatak ağlarını sahneye ekle (renderOrder=2 ile saydam yol asfaltının üstünde net çizilir)
   const rMat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-10}),.35);
-  for(const[key,o]of B){
+  for(const o of B.values()){
     const g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));
     g.setAttribute('normal',new THREE.Float32BufferAttribute(o.n,3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(o.c,3));
     g.setIndex(o.i);g.computeBoundingSphere();
     const m=new THREE.Mesh(g,rMat);m.receiveShadow=true;m.renderOrder=2;m.matrixAutoUpdate=false;scene.add(m);
-    const q=key.split(',');cells.push({yol:1,I:m,x:(+q[0]+.5)*1000,z:(+q[1]+.5)*1000,min:0,far:3500});
+    cells.push({yol:1,I:m,x:(o.ci+.5)*1000,z:(o.cj+.5)*1000,min:0,far:3500});
   }
   if(travL.length)inst(gBox,new THREE.MeshLambertMaterial({color:0xffffff}),travL,{cell:600,far:260});
   if(direkL.length)inst(katenerDirekGeo(),vMat,direkL,{cell:700,far:700});
@@ -354,12 +427,12 @@ TRAM.kur=function(){
   // Tramvay durakları: peron, Akçaray turkuaz sundurma ve ışıklı isim tabelası (uzaklık kırpmalı)
   for(const d of TRAM.duraklar){
     // En yakın tramvay hattının yönünü bul
-    let ry=0,bd=1e9,nx=0,nz=1;
+    let ry=0,bd2=1e18,nx=0,nz=1;
     const l=TRAM.grid.get(GKEY(d.x,d.z));
     if(l)for(const s of l){
-      const t=clamp(((d.x-s.ax)*s.dx+(d.z-s.az)*s.dz)/s.l2,0,1);
-      const px=s.ax+s.dx*t,pz=s.az+s.dz*t,dist=Math.hypot(d.x-px,d.z-pz);
-      if(dist<bd){bd=dist;const ll=Math.sqrt(s.l2)||1;ry=Math.atan2(-s.dz/ll,s.dx/ll);nx=-s.dz/ll;nz=s.dx/ll}
+      let t=((d.x-s.ax)*s.dx+(d.z-s.az)*s.dz)/s.l2;if(t<0)t=0;else if(t>1)t=1;
+      const ex=d.x-s.ax-s.dx*t,ez=d.z-s.az-s.dz*t,d2=ex*ex+ez*ez;
+      if(d2<bd2){bd2=d2;const ll=Math.sqrt(s.l2)||1;ry=Math.atan2(-s.dz/ll,s.dx/ll);nx=-s.dz/ll;nz=s.dx/ll}
     }
     const px=d.x+nx*2.6,pz=d.z+nz*2.6,y=Math.max(H(px,pz),groundT(px,pz));
     const q=[];
@@ -390,8 +463,8 @@ TRAM.kur=function(){
       const durS=[];
       for(const d of TRAM.duraklar){
         // durağın zincir üzerindeki s konumu
-        let bs=-1,bd=18;
-        for(let s=40;s<z.tot-40;s+=15){const q=zincirNokta(z,s,_q0),dist=Math.hypot(q[0]-d.x,q[1]-d.z);if(dist<bd){bd=dist;bs=s}}
+        let bs=-1,bd2=324;
+        for(let s=40;s<z.tot-40;s+=15){const q=zincirNokta(z,s,_q0),ex=q[0]-d.x,ez=q[1]-d.z,d2=ex*ex+ez*ez;if(d2<bd2){bd2=d2;bs=s}}
         if(bs>0)durS.push(bs);
       }
       TRAM.araclar.push({z,mods,s:(i+.5)/adet*(z.tot-80)+40,dir:i%2?1:-1,v:8,bekle:0,sonDur:-999,durS,zilT:0,gor:true});

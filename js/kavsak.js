@@ -11,7 +11,9 @@ const aFark=(a,b)=>{let d=b-a;while(d<=-Math.PI)d+=TAU;while(d>Math.PI)d-=TAU;re
 const segKes=(a,b,c,d)=>{const ux=b[0]-a[0],uz=b[1]-a[1],vx=d[0]-c[0],vz=d[1]-c[1],dn=ux*vz-uz*vx;if(Math.abs(dn)<1e-8)return false;const qx=c[0]-a[0],qz=c[1]-a[1],u=(qx*vz-qz*vx)/dn,v=(qx*uz-qz*ux)/dn;return u>1e-4&&u<1-1e-4&&v>1e-4&&v<1-1e-4};
 const alan2=P=>{let s=0;for(let i=0,n=P.length;i<n;i++){const a=P[i],b=P[(i+1)%n];s+=a[0]*b[1]-b[0]*a[1]}return s*.5};
 const icinde=(x,z,P)=>{let inside=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const xi=P[i][0],zi=P[i][1],xj=P[j][0],zj=P[j][1];if((zi>z)!=(zj>z)&&x<(xj-xi)*(z-zi)/(zj-zi)+xi)inside=!inside}return inside};
-const kenarUz=(x,z,P)=>{let bd=1e9;for(let i=0,n=P.length;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t);if(d<bd)bd=d}return bd};
+const kenarE=P=>{let e=P._e;if(!e){const n=P.length;e=P._e=new Float64Array(n*5);for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,o=i*5;e[o]=a[0];e[o+1]=a[1];e[o+2]=dx;e[o+3]=dz;e[o+4]=1/l2}}return e};
+const kenarUz2=(x,z,P)=>{const e=kenarE(P);let bd=1e18;for(let o=0,m=e.length;o<m;o+=5){const ax=e[o],az=e[o+1],dx=e[o+2],dz=e[o+3];let t=((x-ax)*dx+(z-az)*dz)*e[o+4];if(t<0)t=0;else if(t>1)t=1;const ex=x-ax-dx*t,ez=z-az-dz*t,d=ex*ex+ez*ez;if(d<bd)bd=d}return bd};
+const kenarUz=(x,z,P)=>Math.sqrt(kenarUz2(x,z,P));
 function kendiKeser(P){const n=P.length;if(n<3)return true;for(let i=0;i<n;i++)if(!Number.isFinite(P[i][0])||!Number.isFinite(P[i][1]))return true;for(let i=0;i<n;i++){const a=P[i],b=P[(i+1)%n];for(let j=i+2;j<n;j++){if(i==0&&j==n-1)continue;if(segKes(a,b,P[j],P[(j+1)%n]))return true}}return false}
 KAV.kendiKeser=kendiKeser;
 
@@ -238,15 +240,31 @@ function ucgenle(P,cx,cz){
 /* ---------- 2. kümeler ve kapalı boşluk adaları ---------- */
 function kumeleriKur(dugum){
   const n=dugum.length,vis=new Uint8Array(n),kume=[];
+  // 45 m sayı anahtarlı ızgara: komşular O(1), indeks sıralanarak sıra korunur
+  const gAll=new Map(),g0=new Map(),SZ=45,R2=2025;
+  for(let i=0;i<n;i++){
+    const d=dugum[i],k=Math.floor(d.x/SZ)*100000+Math.floor(d.z/SZ);
+    let a=gAll.get(k);if(!a)gAll.set(k,a=[]);a.push(i);
+    if(d.c==0){let b=g0.get(k);if(!b)g0.set(k,b=[]);b.push(i)}
+  }
+  const nbr=[];
   for(let i=0;i<n;i++){
     if(vis[i])continue;
     const q=[i],grp=[];vis[i]=1;
     while(q.length){
       const u=q.pop(),du=dugum[u];grp.push(du);
-      for(let j=0;j<n;j++){
-        if(vis[j])continue;const dv=dugum[j];
-        if((du.c==0||dv.c==0)&&Math.hypot(du.x-dv.x,du.z-dv.z)<45){vis[j]=1;q.push(j)}
+      const G=du.c==0?gAll:g0,ci=Math.floor(du.x/SZ),cj=Math.floor(du.z/SZ);
+      nbr.length=0;
+      for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
+        const l=G.get((ci+a)*100000+(cj+b));if(!l)continue;
+        for(let m=0;m<l.length;m++){
+          const j=l[m];if(vis[j])continue;
+          const dv=dugum[j],dx=du.x-dv.x,dz=du.z-dv.z;
+          if(dx*dx+dz*dz<R2){vis[j]=1;nbr.push(j)}
+        }
       }
+      if(nbr.length>1)nbr.sort((a,b)=>a-b);
+      for(let m=0;m<nbr.length;m++)q.push(nbr[m]);
     }
     const ki=kume.length;let sx=0,sz=0,c=9,has0=false,has12=false;
     for(const d of grp){d.kume=ki;sx+=d.x;sz+=d.z;c=Math.min(c,d.c);for(const k of d.kol){if(k.c==0)has0=true;if(k.c==1||k.c==2)has12=true}}
@@ -297,8 +315,10 @@ function adaSinir(hucre,icte,W,x0,z0,S){
 function adalariBul(kume){
   const adalar=[],S=.65,G=new Map();
   for(const r of YOL.L)for(let i=1;i<r.p.length;i++){
-    const a=r.p[i-1],b=r.p[i],o={ax:a[0],az:a[1],dx:b[0]-a[0],dz:b[1]-a[1],hw:r.w*.5+(r.c<4?.35:.2),c:r.c},u=o.hw+1;
-    gPut(G,Math.min(a[0],b[0])-u,Math.max(a[0],b[0])+u,Math.min(a[1],b[1])-u,Math.max(a[1],b[1])+u,o,80);
+    const a=r.p[i-1],b=r.p[i],dx=b[0]-a[0],dz=b[1]-a[1],hw=r.w*.5+(r.c<4?.35:.2),l2=dx*dx+dz*dz||1;
+    const x0=Math.min(a[0],b[0])-hw,x1=Math.max(a[0],b[0])+hw,z0=Math.min(a[1],b[1])-hw,z1=Math.max(a[1],b[1])+hw;
+    const o={ax:a[0],az:a[1],dx,dz,invL2:1/l2,l:Math.sqrt(l2),hw,h2:hw*hw,c:r.c,x0,x1,z0,z1};
+    gPut(G,x0-1,x1+1,z0-1,z1+1,o,80);
   }
   for(const km of kume){
     if(km.c!=0)continue;
@@ -306,11 +326,27 @@ function adalariBul(kume){
     x0=Math.floor(x0-27);z0=Math.floor(z0-27);x1+=27;z1+=27;
     const W=Math.ceil((x1-x0)/S),Hh=Math.ceil((z1-z0)/S),N=W*Hh,yol=new Uint8Array(N),dis=new Uint8Array(N),ad=new Uint8Array(N);
     // yol hücreleri: 2 ana yol, 1 diğer
-    const boya=(ax,bx2,az,bz2,fn)=>{const i0=Math.max(0,Math.floor((ax-x0)/S)),i1=Math.min(W-1,Math.ceil((bx2-x0)/S)),j0=Math.max(0,Math.floor((az-z0)/S)),j1=Math.min(Hh-1,Math.ceil((bz2-z0)/S));for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)fn(j*W+i,x0+(i+.5)*S,z0+(j+.5)*S)};
-    const segler=new Set();for(let i=Math.floor(x0/80);i<=Math.floor(x1/80);i++)for(let j=Math.floor(z0/80);j<=Math.floor(z1/80);j++)for(const o of G.get(i*1000+j)||[])segler.add(o);
-    for(const o of segler){const l2=o.dx*o.dx+o.dz*o.dz||1,h2=o.hw*o.hw,v=o.c==0?2:1;
-      boya(Math.min(o.ax,o.ax+o.dx)-o.hw,Math.max(o.ax,o.ax+o.dx)+o.hw,Math.min(o.az,o.az+o.dz)-o.hw,Math.max(o.az,o.az+o.dz)+o.hw,(c,x,z)=>{if(yol[c]>=v)return;const t=clamp(((x-o.ax)*o.dx+(z-o.az)*o.dz)/l2,0,1),ex=x-o.ax-o.dx*t,ez=z-o.az-o.dz*t;if(ex*ex+ez*ez<h2)yol[c]=v})}
-    for(const d of KAV.dugum)if(d.x1>x0&&d.x0<x1&&d.z1>z0&&d.z0<z1){
+    const segler=new Set(),gi0=Math.floor(x0/80),gi1=Math.floor(x1/80),gj0=Math.floor(z0/80),gj1=Math.floor(z1/80);
+    for(let i=gi0;i<=gi1;i++)for(let j=gj0;j<=gj1;j++){const l=G.get(i*1000+j);if(l)for(let m=0;m<l.length;m++)segler.add(l[m])}
+    for(const o of segler){
+      const i0=Math.max(0,Math.floor((o.x0-x0)/S)),i1=Math.min(W-1,Math.ceil((o.x1-x0)/S));
+      const j0=Math.max(0,Math.floor((o.z0-z0)/S)),j1=Math.min(Hh-1,Math.ceil((o.z1-z0)/S));
+      if(i0>i1||j0>j1)continue;
+      const v=o.c==0?2:1,ax=o.ax,az=o.az,dx=o.dx,dz=o.dz,invL2=o.invL2,h2=o.h2;
+      for(let j=j0;j<=j1;j++){
+        const ez0=z0+(j+.5)*S-az,row=j*W;
+        for(let i=i0;i<=i1;i++){
+          const c=row+i;if(yol[c]>=v)continue;
+          const ex0=x0+(i+.5)*S-ax;
+          let t=(ex0*dx+ez0*dz)*invL2;if(t<0)t=0;else if(t>1)t=1;
+          const ex=ex0-dx*t,ez=ez0-dz*t;
+          if(ex*ex+ez*ez<h2)yol[c]=v;
+        }
+      }
+    }
+    const dugSet=new Set();
+    for(let i=gi0;i<=gi1;i++)for(let j=gj0;j<=gj1;j++){const l=KAV.aGrid.get(i*1000+j);if(l)for(let m=0;m<l.length;m++)dugSet.add(l[m])}
+    for(const d of dugSet)if(d.x1>x0&&d.x0<x1&&d.z1>z0&&d.z0<z1){
       const P=d.poly,j1=Math.min(Hh-1,Math.ceil((d.z1-z0)/S));
       for(let j=Math.max(0,Math.floor((d.z0-z0)/S));j<=j1;j++){
         const z=z0+(j+.5)*S,X=[];for(let i=0,k=P.length-1;i<P.length;k=i++){const a=P[i],b=P[k];if((a[1]>z)!=(b[1]>z))X.push(a[0]+(b[0]-a[0])*(z-a[1])/(b[1]-a[1]))}
@@ -326,28 +362,34 @@ function adalariBul(kume){
     const isin=(i,j,dx,dz)=>{for(let t=2;t<=25;t+=2){const a=Math.round(i+dx*t),b=Math.round(j+dz*t);if(a<0||b<0||a>=W||b>=Hh)return 99;if(yol[b*W+a]==2)return t*S}return 99};
     // 8 hücrelik kaba süzgeç: yakınında ana yol olmayan hücreden ışın atılmaz
     const KB=8*S,KW=(W>>3)+2,yakinA=new Uint8Array(KW*((Hh>>3)+1));
-    for(const o of segler)if(o.c==0){const l=Math.hypot(o.dx,o.dz),n=Math.ceil(l/4)||1,u=o.hw+12;for(let t=0;t<=n;t++){const x=o.ax+o.dx*t/n,z=o.az+o.dz*t/n;for(let j=Math.max(0,Math.floor((z-u-z0)/KB));j<=Math.min(Hh>>3,Math.floor((z+u-z0)/KB));j++)for(let i=Math.max(0,Math.floor((x-u-x0)/KB));i<=Math.min(W>>3,Math.floor((x+u-x0)/KB));i++)yakinA[j*KW+i]=1}}
+    for(const o of segler)if(o.c==0){const n=Math.ceil(o.l/4)||1,u=o.hw+12;for(let t=0;t<=n;t++){const x=o.ax+o.dx*t/n,z=o.az+o.dz*t/n;for(let j=Math.max(0,Math.floor((z-u-z0)/KB));j<=Math.min(Hh>>3,Math.floor((z+u-z0)/KB));j++)for(let i=Math.max(0,Math.floor((x-u-x0)/KB));i<=Math.min(W>>3,Math.floor((x+u-x0)/KB));i++)yakinA[j*KW+i]=1}}
     for(const d of km.dugum){
       const R2=(d.R+25)**2,i1=Math.min(W-2,Math.ceil((d.x1+25-x0)/S)),j1=Math.min(Hh-2,Math.ceil((d.z1+25-z0)/S));
       for(let j=Math.max(0,Math.floor((d.z0-25-z0)/S))&~1;j<=j1;j+=2)for(let i=Math.max(0,Math.floor((d.x0-25-x0)/S))&~1;i<=i1;i+=2){
         const c=j*W+i;if(yol[c]||dis[c]!=1||ad[c]||!yakinA[(j>>3)*KW+(i>>3)])continue;// 2: daha önce sınandı, tutmadı
         const x=x0+(i+1)*S,z=z0+(j+1)*S;if((x-d.x)**2+(z-d.z)**2>R2)continue;
-        let tut=false;for(const[ux,uz]of yon){const a=isin(i,j,-uz,ux);if(a<99&&a+isin(i,j,uz,-ux)<=20){tut=true;if(icinde(x,z,d.poly)||kenarUz(x,z,d.poly)<=25)for(const o of[0,1,W,W+1])if(!yol[c+o])ad[c+o]=1;break}}if(!tut)dis[c]=2;
+        let tut=false;for(const[ux,uz]of yon){const a=isin(i,j,-uz,ux);if(a<99&&a+isin(i,j,uz,-ux)<=20){tut=true;if(icinde(x,z,d.poly)||kenarUz2(x,z,d.poly)<=625){if(!yol[c])ad[c]=1;if(!yol[c+1])ad[c+1]=1;if(!yol[c+W])ad[c+W]=1;if(!yol[c+W+1])ad[c+W+1]=1}break}}if(!tut)dis[c]=2;
       }
     }
     for(let c=0;c<N;c++)if(!yol[c]&&!dis[c])ad[c]=1;
-    // komşu kümenin adası olan yer yeniden ada olmaz
-    for(const a of adalar)if(a.x1>x0&&a.x0<x1&&a.z1>z0&&a.z0<z1)boya(a.x0-1,a.x1+1,a.z0-1,a.z1+1,(c,x,z)=>{if(ad[c]&&(icinde(x,z,a.poly)||kenarUz(x,z,a.poly)<1))ad[c]=0});
-    // açma işlemi: ince kıymıklar gider, köşeler yuvarlanır
-    const disk=[];for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(i*i+j*j<=2)disk.push(j*W+i);
+    // komşu kümenin adası olan yer yeniden ada olmaz (dGrid üzerinden)
+    const adaSet=new Set();
+    for(let i=gi0;i<=gi1;i++)for(let j=gj0;j<=gj1;j++){const l=KAV.dGrid.get(i*1000+j);if(l)for(let m=0;m<l.length;m++)adaSet.add(l[m])}
+    for(const a of adaSet)if(a.x1>x0&&a.x0<x1&&a.z1>z0&&a.z0<z1){
+      const i0=Math.max(0,Math.floor((a.x0-1-x0)/S)),i1=Math.min(W-1,Math.ceil((a.x1+1-x0)/S));
+      const j0=Math.max(0,Math.floor((a.z0-1-z0)/S)),j1=Math.min(Hh-1,Math.ceil((a.z1+1-z0)/S));
+      for(let j=j0;j<=j1;j++){const z=z0+(j+.5)*S,row=j*W;for(let i=i0;i<=i1;i++){const c=row+i;if(ad[c]){const x=x0+(i+.5)*S;if(icinde(x,z,a.poly)||kenarUz2(x,z,a.poly)<1)ad[c]=0}}}
+    }
+    // açma işlemi: ince kıymıklar gider, köşeler yuvarlanır (3x3 disk)
     const ic=new Uint8Array(N),son=new Uint8Array(N);
-    for(let c=2*W+2,u=N-2*W-2,m=disk.length;c<u;c++){if(!ad[c])continue;let t=0;while(t<m&&ad[c+disk[t]])t++;if(t==m)ic[c]=1}
-    for(let c=0;c<N;c++)if(ic[c])for(let t=0;t<disk.length;t++)son[c+disk[t]]=1;
+    for(let c=2*W+2,u=N-2*W-2;c<u;c++){if(ad[c]&&ad[c-W-1]&&ad[c-W]&&ad[c-W+1]&&ad[c-1]&&ad[c+1]&&ad[c+W-1]&&ad[c+W]&&ad[c+W+1])ic[c]=1}
+    for(let c=0;c<N;c++)if(ic[c]){son[c-W-1]=1;son[c-W]=1;son[c-W+1]=1;son[c-1]=1;son[c]=1;son[c+1]=1;son[c+W-1]=1;son[c+W]=1;son[c+W+1]=1}
     for(let c=0;c<N;c++){
       if(son[c]!=1)continue;
-      const L=[c];son[c]=2;for(let q=0;q<L.length;q++){const u=L[q];for(const v of[u-1,u+1,u-W,u+W])if(son[v]==1){son[v]=2;L.push(v)}}
-      const alan=L.length*S*S;if(alan<6||alan>500)continue;
-      const kumeH=new Set(L),P=adaSinir(L,v=>kumeH.has(v),W,x0,z0,S);
+      const L=[c];son[c]=3;for(let q=0;q<L.length;q++){const u=L[q];if(son[u-1]==1){son[u-1]=3;L.push(u-1)}if(son[u+1]==1){son[u+1]=3;L.push(u+1)}if(son[u-W]==1){son[u-W]=3;L.push(u-W)}if(son[u+W]==1){son[u+W]=3;L.push(u+W)}}
+      const alan=L.length*S*S;if(alan<6||alan>500){for(let q=0;q<L.length;q++)son[L[q]]=2;continue}
+      const P=adaSinir(L,v=>son[v]==3,W,x0,z0,S);
+      for(let q=0;q<L.length;q++)son[L[q]]=2;
       if(!P||P.length<6||kendiKeser(P))continue;
       let cx=0,cz=0,a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
       for(const q of P){cx+=q[0];cz+=q[1];a0=Math.min(a0,q[0]);a1=Math.max(a1,q[0]);b0=Math.min(b0,q[1]);b1=Math.max(b1,q[1])}
@@ -420,7 +462,7 @@ KAV.zemin=function(x,z){
     const d=al[i];if(x<d.x0-SEV||x>d.x1+SEV||z<d.z0-SEV||z>d.z1+SEV)continue;
     const h=RO[d.c]+.012;
     if(icinde(x,z,d.poly))y=Math.max(y,h);
-    else{const u=kenarUz(x,z,d.poly);if(u<SEV)y=Math.max(y,h*(1-u/SEV))}
+    else{const u2=kenarUz2(x,z,d.poly);if(u2<SEV*SEV)y=Math.max(y,h*(1-Math.sqrt(u2)/SEV))}
   }
   const yl=KAV.yGrid.get(gKey(x,z,80));
   if(yl)for(let i=0;i<yl.length;i++){
@@ -435,14 +477,14 @@ KAV.seritKes=function(x,z,r){
   const al=KAV.aGrid.get(gKey(x,z,80));
   if(al)for(let i=0;i<al.length;i++){
     const d=al[i];if(x<d.x0-2||x>d.x1+2||z<d.z0-2||z>d.z1+2)continue;
-    if(icinde(x,z,d.poly)||kenarUz(x,z,d.poly)<1.4)return 1;
+    if(icinde(x,z,d.poly)||kenarUz2(x,z,d.poly)<1.96)return 1;
   }
   if(r.c==0){
     const kl=KAV.kGrid.get(gKey(x,z,80));
     if(kl)for(let i=0;i<kl.length;i++){
       const d=kl[i];if(d.c>0)continue;
-      const dist=Math.hypot(x-d.x,z-d.z);
-      if(dist<d.R+42)return 2;
+      const dx=x-d.x,dz=z-d.z,rr=d.R+42;
+      if(dx*dx+dz*dz<rr*rr)return 2;
     }
   }
   return 0;
@@ -454,8 +496,8 @@ KAV.kot=function(x,z,r){
   let y=b;
   for(let i=0;i<al.length;i++){
     const d=al[i];if(d.c>=r.c||x<d.x0-9||x>d.x1+9||z<d.z0-9||z>d.z1+9)continue;
-    const u=icinde(x,z,d.poly)?0:kenarUz(x,z,d.poly);
-    if(u<8.5)y=Math.max(y,lerp(RO[d.c]-.03,b,sm(0,8.5,u)));// kavşak asfaltının hemen altında: üstüne taşmasın
+    const u2=icinde(x,z,d.poly)?0:kenarUz2(x,z,d.poly);
+    if(u2<72.25)y=Math.max(y,lerp(RO[d.c]-.03,b,sm(0,8.5,Math.sqrt(u2))));// kavşak asfaltının hemen altında: üstüne taşmasın
   }
   return y;
 };
@@ -532,6 +574,7 @@ function gecisEkle(B,chunk){
 
 /* ---------- kavsakHazirla: yolHazirla()'dan hemen sonra ---------- */
 KAV._hazirla=function(){
+  tekMap.clear();tyGrid=null;binaG=null;
   const{dugum,sg}=dugumBul();KAV.dugum=dugum;
   for(const d of KAV.dugum)cokgenKur(d);
   KAV.kume=kumeleriKur(KAV.dugum);
@@ -656,7 +699,7 @@ function adaCiz(M,ada,levhaY){
   const[b1]=uzak(ada.cx,ada.cz),[b2,bd2]=uzak(P[b1][0],P[b1][1]);
   for(const bi of bd2>8?[b1,b2]:[b1]){
     const p=P[bi],dx=ada.cx-p[0],dz=ada.cz-p[1],l=Math.hypot(dx,dz)||1;
-    for(let u=.7;u<3&&u<l;u+=.4){const px=p[0]+dx/l*u,pz=p[1]+dz/l*u;if(icinde(px,pz,P)&&kenarUz(px,pz,P)>.3&&!binada(px,pz)){levhaY.ekle(px,H(px,pz)+ht,pz,Math.atan2(-dx,-dz),[1,1,1]);KAV.dikili.push({x:px,z:pz});break}}
+    for(let u=.7;u<3&&u<l;u+=.4){const px=p[0]+dx/l*u,pz=p[1]+dz/l*u;if(icinde(px,pz,P)&&kenarUz2(px,pz,P)>.09&&!binada(px,pz,KOY?.3:2.2,!KOY)&&(KOY||!asfaltIcinde(px,pz))){levhaY.ekle(px,H(px,pz)+ht,pz,Math.atan2(-dx,-dz),[1,1,1]);KAV.dikili.push({x:px,z:pz});break}}
   }
 }
 
@@ -707,25 +750,41 @@ function durCizgisi(cM,k,tek){
 }
 // 0. sınıf yol tek yönlü mü: yanında ters yöne çizilmiş eşi varsa ya da bağlantı koluysa evet, gidiş yönü nokta sırasıdır
 const tekMap=new Map();
+let tyGrid=null;
 function tekYon(r){
   if(tekMap.has(r))return tekMap.get(r);
+  if(r.w<6.5){tekMap.set(r,true);return true}
+  if(!tyGrid){
+    tyGrid=new Map();
+    for(const o of YOL.L){
+      if(o.c!=0||!o._L)continue;
+      const p=o.p;
+      for(let i=0;i<p.length-1;i++){
+        const a=p[i],c=p[i+1],dx=c[0]-a[0],dz=c[1]-a[1],l2=dx*dx+dz*dz;if(l2<1e-4)continue;
+        const invL=1/Math.sqrt(l2),s={o,ax:a[0],az:a[1],dx,dz,invL2:1/l2,ux:dx*invL,uz:dz*invL};
+        const i0=Math.floor(Math.min(a[0],c[0])/50),i1=Math.floor(Math.max(a[0],c[0])/50);
+        const j0=Math.floor(Math.min(a[1],c[1])/50),j1=Math.floor(Math.max(a[1],c[1])/50);
+        for(let ci=i0;ci<=i1;ci++)for(let cj=j0;cj<=j1;cj++){const k=ci*100000+cj;(tyGrid.get(k)||tyGrid.set(k,[]).get(k)).push(s)}
+      }
+    }
+  }
   let top=0,bul=0;const adim=Math.max(8,Math.min(30,r._tot/4));
   for(let s=Math.min(adim*.5,r._tot*.5);s<r._tot;s+=adim){
-    const q=yolNokta(r,s);let v=0;top++;
-    for(const o of YOL.L){
-      if(o==r||o.c!=0||!o._L)continue;
-      const b=o._kt||(o._kt=[Math.min(...o.p.map(p=>p[0])),Math.max(...o.p.map(p=>p[0])),Math.min(...o.p.map(p=>p[1])),Math.max(...o.p.map(p=>p[1]))]);
-      if(q[0]<b[0]-48||q[0]>b[1]+48||q[1]<b[2]-48||q[1]>b[3]+48)continue;
-      for(let i=0;i<o.p.length-1&&!v;i++){
-        const a=o.p[i],c=o.p[i+1],dx=c[0]-a[0],dz=c[1]-a[1],l2=dx*dx+dz*dz;if(l2<1e-4)continue;
-        const t=clamp(((q[0]-a[0])*dx+(q[1]-a[1])*dz)/l2,0,1),m=Math.hypot(q[0]-a[0]-dx*t,q[1]-a[1]-dz*t);
-        if(m>=8&&m<=48&&(dx*q[2]+dz*q[3])/Math.sqrt(l2)<-.65)v=1;
+    const q=yolNokta(r,s),qx=q[0],qz=q[1],qtx=q[2],qtz=q[3];let v=0;top++;
+    const ci=Math.floor(qx/50),cj=Math.floor(qz/50);
+    for(let a=-1;a<=1&&!v;a++)for(let b=-1;b<=1&&!v;b++){
+      const l=tyGrid.get((ci+a)*100000+(cj+b));if(!l)continue;
+      for(let i=0;i<l.length;i++){
+        const o=l[i];if(o.o===r)continue;
+        if(o.ux*qtx+o.uz*qtz>=-.65)continue;
+        let t=((qx-o.ax)*o.dx+(qz-o.az)*o.dz)*o.invL2;if(t<0)t=0;else if(t>1)t=1;
+        const ex=qx-o.ax-o.dx*t,ez=qz-o.az-o.dz*t,m2=ex*ex+ez*ez;
+        if(m2>=64&&m2<=2304){v=1;break}
       }
-      if(v)break;
     }
     bul+=v;
   }
-  const tek=r.w<6.5||top>0&&bul/top>.4;tekMap.set(r,tek);return tek;
+  const tek=top>0&&bul/top>.4;tekMap.set(r,tek);return tek;
 }
 // duble yolun öbür şeridi: 4-34 m yanda, paralel. yan: (tx,tz) yönüne göre +1 sağda, -1 solda
 function esYol(r,px,pz,tx,tz,kendi){
@@ -774,13 +833,65 @@ function yonLevhaYap(x,z,txt,ry){
 
 /* ---------- 5. çelik oto korkuluklar ve yansıtıcı dikmeler ---------- */
 let binaG=null;
-function binada(x,z,pay=.3){
-  if(!binaG){binaG=new Map();for(const b of W.b){const R=b[4]*Math.PI/180,o={x:b[0],z:-b[1],w:b[2]/2,d:b[3]/2,c:Math.cos(R),s:Math.sin(R)},u=Math.hypot(o.w,o.d)+2;gPut(binaG,o.x-u,o.x+u,o.z-u,o.z+u,o,40)}}
-  const l=binaG.get(gKey(x,z,40));if(l)for(const o of l){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w+pay&&Math.abs(dx*o.s+dz*o.c)<o.d+pay)return true}
+function binada(x,z,pay=.3,dik=false){
+  if(!binaG){
+    binaG=new Map();
+    for(const b of W.b){
+      const bx0=b[0],bz0=-b[1],bw=b[2]/2,bd=b[3]/2,R=b[4]*Math.PI/180,c=Math.cos(R),s=Math.sin(R);
+      let ek=0;
+      if(!KOY&&!b[8]&&b[6]!=4&&b[7]!=4&&b[7]!=6){
+        // köy tipi evlerde sonradan eklenen merdiven ve odunluk taşma payı
+        let hy=-1e9,ly=1e9;
+        for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]]){const q=H(bx0+u*bw*c+v*bd*s,bz0-u*bw*s+v*bd*c);if(q>hy)hy=q;if(q<ly)ly=q}
+        for(const[u,v]of[[0,bd+3.5],[bw+3.5,0],[0,-bd-3.5],[-bw-3.5,0]]){const q=H(bx0+u*c+v*s,bz0-u*s+v*c);if(q<ly)ly=q}
+        ek=hy-ly>.35?Math.min(7.5,2.2+(hy-ly)*2.2):2.2;
+      }
+      const o={x:bx0,z:bz0,w:bw,d:bd,c,s,ek},u=Math.hypot(bw,bd)+(KOY?2:Math.max(4,ek+2));
+      gPut(binaG,bx0-u,bx0+u,bz0-u,bz0+u,o,40);
+      if(!KOY&&b[8]==7){
+        // cami minaresi kaidesi
+        const mx=bw+1.15,mz=-bd+1.4,mo={x:bx0+mx*c+mz*s,z:bz0-mx*s+mz*c,w:1.35,d:1.35,c,s,ek:0};
+        gPut(binaG,mo.x-5,mo.x+5,mo.z-5,mo.z+5,mo,40);
+      }
+    }
+  }
+  const l=binaG.get(gKey(x,z,40));
+  if(l)for(let i=0;i<l.length;i++){
+    const o=l[i],p=dik&&!KOY&&o.ek>pay?o.ek:pay,dx=x-o.x,dz=z-o.z;
+    if(Math.abs(dx*o.c-dz*o.s)<o.w+p&&Math.abs(dx*o.s+dz*o.c)<o.d+p)return true;
+  }
+  if(dik&&!KOY&&window.OTOYOL&&OTOYOL.hazir){
+    for(let i=0;i<OTOYOL.giseler.length;i++){
+      const gs=OTOYOL.giseler[i],dx=x-gs.x,dz=z-gs.z,cs=Math.cos(gs.aci),sn=Math.sin(gs.aci);
+      if(Math.abs(dx*cs-dz*sn)<clamp(gs.en,20,58)*.5+2&&Math.abs(dx*sn+dz*cs)<7)return true;
+    }
+    const kl=OTOYOL.kGrid.get(gKey(x,z,40));
+    if(kl)for(let n=0;n<kl.length;n++){
+      const ch=kl[n],k=ch.k;if(k.rampa||k.dolgu||x<ch.x0-2||x>ch.x1+2||z<ch.z0-2||z>ch.z1+2)continue;
+      const st=k.st,r2=(k.hb+2.2)*(k.hb+2.2);
+      for(let m=ch.i0;m<=ch.i1;m++){
+        const A=st[m],B=st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1;
+        let t=((x-A.x)*dx+(z-A.z)*dz)/l2;if(t<0)t=0;else if(t>1)t=1;
+        const ex=x-A.x-dx*t,ez=z-A.z-dz*t;if(ex*ex+ez*ez<r2)return true;
+      }
+    }
+  }
   const k=insideB(x,z);return!!k&&!k.bar;
 }
 // levha ve direk yeri: yolun, suyun, binanın dışında; gerekirse biraz daha sağa
 function bosYer(x,z,rx,rz){for(let u=0;u<=2;u+=.5){const px=x+rx*u,pz=z+rz*u;if(!asfaltIcinde(px,pz)&&!lakeAt(px,pz)&&!binada(px,pz,2.2))return[px,pz]}return null}// 2,2 m: duvar dibine sonradan odun yığını gelebiliyor
+// şehirde direk/levha binaya denk gelirse yol boyunca veya öbür kenara kaydır, olmuyorsa koyma
+function direkYer(k,sBas,kenarPay,kayL,sMin=.5,sMax=k.avail-1){
+  for(const yan of[1,-1])for(let i=0;i<kayL.length;i++){
+    const s=sBas+kayL[i];if(s<sMin||s>sMax)continue;
+    const nq=yolNokta(k.r,k.s0+k.dir*s),ax=-nq[2]*k.dir,az=-nq[3]*k.dir,rx=-az*yan,rz=ax*yan;
+    for(let u=0;u<=2;u+=.5){
+      const px=nq[0]+rx*(k.hw+kenarPay+u),pz=nq[1]+rz*(k.hw+kenarPay+u);
+      if(!asfaltIcinde(px,pz)&&!lakeAt(px,pz)&&!dereAt(px,pz)&&!binada(px,pz,2.2,true))return[px,pz,Math.atan2(-ax,-az)];
+    }
+  }
+  return null;
+}
 function asfaltIcinde(x,z){
   if(roadAt(x,z))return true;
   if(KAV.yol(x,z))return true;
@@ -1115,12 +1226,20 @@ KAV._kur=function(){
           const yer=kolYeri(yanKol.k,yerler),yk=km.id+','+(ax>0?1:0)+','+(az>0?1:0);
           if(yer&&!yonKondu.has(yk)){
             yonKondu.add(yk);
-            const su=Math.min(k.avail-8,k.kes+150),lq=yolNokta(k.r,k.s0+k.dir*su);
-            const lx=-lq[2]*k.dir,lz=-lq[3]*k.dir,lrx=-lz,lrz=lx;
-            const px=lq[0]+lrx*(k.hw+1.5),pz=lq[1]+lrz*(k.hw+1.5);
-            if(!asfaltIcinde(px,pz)&&!lakeAt(px,pz)&&!dereAt(px,pz)&&!binada(px,pz,1.5)){
-              const cr=ax*yanKol.k.uz-az*yanKol.k.ux,ok=cr>0?' →':' ←';
-              KAV.dikili.push({x:px,z:pz});yonLevhaYap(px,pz,yer.n.toLocaleUpperCase('tr')+ok,Math.atan2(-lx,-lz));
+            const su=Math.min(k.avail-8,k.kes+150);
+            if(KOY){
+              const lq=yolNokta(k.r,k.s0+k.dir*su),lx=-lq[2]*k.dir,lz=-lq[3]*k.dir,lrx=-lz,lrz=lx;
+              const px=lq[0]+lrx*(k.hw+1.5),pz=lq[1]+lrz*(k.hw+1.5);
+              if(!asfaltIcinde(px,pz)&&!lakeAt(px,pz)&&!dereAt(px,pz)&&!binada(px,pz,1.5)){
+                const cr=ax*yanKol.k.uz-az*yanKol.k.ux,ok=cr>0?' →':' ←';
+                KAV.dikili.push({x:px,z:pz});yonLevhaYap(px,pz,yer.n.toLocaleUpperCase('tr')+ok,Math.atan2(-lx,-lz));
+              }
+            }else{
+              const yr=direkYer(k,su,1.5,[0,-10,10,-20,20,-35,35,-55],k.kes+15,k.avail-5);
+              if(yr){
+                const cr=ax*yanKol.k.uz-az*yanKol.k.ux,ok=cr>0?' →':' ←';
+                KAV.dikili.push({x:yr[0],z:yr[1]});yonLevhaYap(yr[0],yr[1],yer.n.toLocaleUpperCase('tr')+ok,yr[2]);
+              }
             }
           }
         }
@@ -1129,15 +1248,15 @@ KAV._kur=function(){
       // trafik ışığı direği ve TRDUR kontrol noktası
       if(km.isikli){
         if(isikKol.has(k)){
-          const yr=bosYer(nq[0]+rx*(k.hw+1.05),nq[1]+rz*(k.hw+1.05),rx,rz);
+          const yr=KOY?bosYer(nq[0]+rx*(k.hw+1.05),nq[1]+rz*(k.hw+1.05),rx,rz):direkYer(k,durS,1.05,[0,2,4,6,9,-1.5,12,16]);
           if(yr){
-            const[px,pz]=yr;KAV.dikili.push({x:px,z:pz});
+            const px=yr[0],pz=yr[1],pry=KOY?ry:yr[2];KAV.dikili.push({x:px,z:pz});
             const py=H(px,pz)+RO[k.c]*.5;
-            direkY.ekle(px,py,pz,ry,[1,1,1]);
-            const cs=Math.cos(ry),sn=Math.sin(ry),lpt=(lx,ly,lz)=>[px+lx*cs+lz*sn,py+ly,pz-lx*sn+lz*cs];
+            direkY.ekle(px,py,pz,pry,[1,1,1]);
+            const cs=Math.cos(pry),sn=Math.sin(pry),lpt=(lx,ly,lz)=>[px+lx*cs+lz*sn,py+ly,pz-lx*sn+lz*cs];
             const bas=lambaYer.length;
             for(const[lx,ly,lz,sc]of[[-2.0,4.65,.185,1],[0,2.75,.245,.86]])
-              for(const[dy,ci]of[[.32,2],[0,1],[-.32,0]])lambaYer.push({p:lpt(lx,ly+dy*sc,lz),ry,sc,ci,km,faz});
+              for(const[dy,ci]of[[.32,2],[0,1],[-.32,0]])lambaYer.push({p:lpt(lx,ly+dy*sc,lz),ry:pry,sc,ci,km,faz});
             KAV.isik.push({km,faz,x:px,z:pz,bas,n:6,son:-1});
           }
         }
@@ -1145,9 +1264,9 @@ KAV._kur=function(){
         KAV.dur.push(z);gPut(KAV.uGrid,nq[0]-42,nq[0]+42,nq[1]-42,nq[1]+42,z,80);
       }else if(k.c>km.c&&giris){
         // ışıksız tali kolda DUR ya da yol ver levhası + TRDUR yol verme
-        const yr=bosYer(nq[0]+rx*(k.hw+.95),nq[1]+rz*(k.hw+.95),rx,rz);
-        if(yr){const[px,pz]=yr;KAV.dikili.push({x:px,z:pz});
-          (km.c==0&&k.c>=2?durY:yvY).ekle(px,H(px,pz)+RO[k.c]*.5,pz,ry,[1,1,1]);
+        const yr=KOY?bosYer(nq[0]+rx*(k.hw+.95),nq[1]+rz*(k.hw+.95),rx,rz):direkYer(k,durS,.95,[0,2,4,6,9,-1.5,12,16]);
+        if(yr){const px=yr[0],pz=yr[1],pry=KOY?ry:yr[2];KAV.dikili.push({x:px,z:pz});
+          (km.c==0&&k.c>=2?durY:yvY).ekle(px,H(px,pz)+RO[k.c]*.5,pz,pry,[1,1,1]);
         }
         const z={tip:'yolVer',km,faz:1,sx:nq[0],sz:nq[1],ax,az,hw:k.hw+1.4};
         KAV.dur.push(z);gPut(KAV.uGrid,nq[0]-28,nq[0]+28,nq[1]-28,nq[1]+28,z,80);
