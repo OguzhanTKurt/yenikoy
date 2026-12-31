@@ -32,7 +32,11 @@ async function onPaylas(){const u=onAdres(ODA);if(touch&&navigator.share)try{awa
   let ok=false;try{await navigator.clipboard.writeText(u);ok=true}catch(e){const i=document.createElement('input');i.value=u;document.body.append(i);i.select();ok=document.execCommand('copy');i.remove()}const m=ok?'Link kopyalandı, kuzenine gönder.':'Link: '+u;play?toast(m,'n',5000):$('odur').textContent=m}
 /* ---------- sunucu döngüsü ---------- */
 function onBasla(){
-  ON.on=true;cars[0].key='A'+ON.id;cars[0].ts=0;cars.forEach(c=>c.uz=null);if(KOY)tp(4.4,-11.5,0);else tp(...basla());ON.ev=evDurum();ON.St=S.t;onDongu();
+  ON.on=true;cars[0].key='A'+ON.id;cars[0].ts=0;cars.forEach(c=>c.uz=null);
+  const y=!GELDI?odaYerAl():null;
+  if(y&&yerKoy(y,true)){ON.yer=y;if(!cars[0].koyde)cars[0].ts=saat()}
+  else{ON.yer=null;if(KOY)tp(4.4,-11.5,0);else tp(...basla())}
+  ON.yerP=[pl.x,pl.z];ON.ev=evDurum();ON.St=S.t;onDongu();
   addEventListener('pagehide',ONcik);toast('Oda '+ODA+'. Çağırmak için menüden linki gönder.'+(touch?'':' Yazışmak için T.'),'n',6000);sohKur();if(HK.on)toast('Görevler ortak, kim yaparsa herkes için sayılır.','n',6500);if(HK.pay)toast(`Sen yokken iş bitti, payın ayrılmış: ${HK.pay} ₺.`,'n',6500)}
 function ONcik(){if(!ON.on)return;try{fetch('oda.php',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Oda':'1'},body:JSON.stringify({o:ODA,k:'cik',id:ON.id,an:ON.an})})}catch(e){}for(const u of ON.p.values())u.pc&&u.pc.close()}
 async function onDongu(){
@@ -53,7 +57,12 @@ function onListeAl(c){
   if(ilk&&ON.p.size)toast('Köyde: '+[...ON.p.values()].map(u=>u.ad).join(', '),'k',4500)}
 const PARK=[[9.5,-15.4],[9.5,-12.6],[3.6,-15],[-2.4,-11.4],[-8.6,-10.8],[-14.6,-10.2],[-20.6,-9.8],[-8.6,-13.6],[-14.6,-13.0],[-20.6,-12.6]].map(p=>[...p,-Math.PI/2]);
 const parkYeri=s=>KOY?PARK[s]||PARK[0]:siraYer(s);
-function yerlestir(){const s=ON.slot,c=cars[0],p=GELDI&&!OTOGEL?siraYer(s):parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat();if(OTOGEL){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}else if(!pl.car&&KOY)tp(4.4+s%5*1.2,-11.5+(s/5|0)*1.2,0)}
+function yerlestir(){const s=ON.slot;if(ON.yer){if(!cars[0].koyde)cars[0].ts=saat();return}
+  const har=ON.yerP&&Math.hypot(pl.x-ON.yerP[0],pl.z-ON.yerP[1])>1.5;
+  if(OTOGEL){if(KOY&&!cars[0].koyde){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}if(!har){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}return}
+  if(GELDI){const c=surdugum();if(c&&!har)aracKoy(c,siraYer(s));else if(!c&&!cars[0].koyde&&!har)aracKoy(cars[0],siraYer(s));return}
+  if(!cars[0].koyde&&!har){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}
+  if(!pl.car&&KOY&&!har)tp(4.4+s%5*1.2,-11.5+(s/5|0)*1.2,0)}
 /* ---------- doğrudan bağlantı ---------- */
 const BUZ=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
 function pcKur(u){pcKapat(u);const pc=u.pc=new RTCPeerConnection({iceServers:BUZ}),k=u.konum=pc.createDataChannel('k',{negotiated:true,id:1,ordered:false,maxRetransmits:0}),o=u.olay=pc.createDataChannel('o',{negotiated:true,id:2});u.kur=1;
@@ -102,7 +111,7 @@ function uzakKur(id,slot,ad,a,j){const g=person({m:gomlek(slot)});g.visible=fals
   if(ON.id<id)teklif(u);
   if(j>ON.j&&sahip())setTimeout(()=>ON.p.has(id)&&olay({e:'tum',d:evDurum().map((v,i)=>[i,v]),o:DUR.map((q,i)=>[i,yuv(q.of)]).filter(([i])=>DUR[i].od!==undefined),kop:ON.kop},u),600);// en eski oyuncu yeni gelene evin ve saatin durumunu yollar
   return u}
-function uzakAraba(u){const key='A'+u.id;let i=cars.findIndex(c=>c.key==key);const e=i>=0?cars[i]:null,p=parkYeri(u.slot);if(e&&(e==pl.car||e.uz))return;const q=[opt.ar,opt.rn];opt.ar=u.a[0];opt.rn=u.a[1];const c=addCar('araba',e?e.x:p[0],e?e.z:p[1],e?e.yaw:p[2]);[opt.ar,opt.rn]=q;c.key=key;c.sah=u.ad;c.ts=e?e.ts:0;modKoy(c,u.mo);if(e){scene.remove(e.g);cars.pop();cars[i]=c}place(c,0)}
+function uzakAraba(u){const key='A'+u.id;let i=cars.findIndex(c=>c.key==key);const e=i>=0?cars[i]:null,p=parkYeri(u.slot);if(e&&(e==pl.car||e.uz))return;const q=[opt.ar,opt.rn];opt.ar=u.a[0];opt.rn=u.a[1];const c=addCar('araba',e?e.x:p[0],e?e.z:p[1],e?e.yaw:p[2]);[opt.ar,opt.rn]=q;c.key=key;c.sah=u.ad;c.ts=e?e.ts:0;modKoy(c,u.mo);if(e){scene.remove(e.g);cars.pop();cars[i]=c}if(!KOY&&(!e||e.koyde))aracGizle(c,cars.indexOf(c));else place(c,0)}
 function uzakSil(u){pcKapat(u);uzakIn(u);scene.remove(u.g,u.et);const b=bodies.findIndex(b=>b.G==u.g);if(b>=0)bodies.splice(b,1);u.et.material.map.dispose();ON.p.delete(u.id);const i=cars.findIndex(c=>c.key=='A'+u.id);if(i>=0){const c=cars[i];if(pl.car==c)leave(true);if(!c.uz){scene.remove(c.g);cars.splice(i,1)}}}
 function uzakIn(u){if(u.arac){const c=u.arac;u.arac=null;u.no=0;if(c.uz==u){c.uz=null;c.ts=saat();c.st=0}scene.add(u.g);u.g.rotation.set(0,0,0);u.g.an.mw={gez:1};u.g.an.mode='gez'}}
 function durumAl(u,s,sun){if(typeof s!='object'||!s||!isFinite(s.t)||!isFinite(s.x)||!isFinite(s.z))return;const n=performance.now();const e=u.buf[u.buf.length-1];if(e&&s.t<=e.t){if(e.t-s.t>4000)u.buf.length=0;else return}

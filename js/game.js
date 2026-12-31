@@ -8,7 +8,48 @@ if(!ODA)try{const o=JSON.parse(localStorage.getItem(KAYIT)||'null');if(o&&o.v==1
 if(!ODA&&!KOY)try{const k=JSON.parse(localStorage.getItem('yenikoy1')||'null');if(k&&k.v==1&&Number.isFinite(k.money))S.money=k.money}catch(e){}
 const opt={ses:.7,fare:1,g:-1,ar:0,ad:'',oda:''};try{Object.assign(opt,JSON.parse(localStorage.getItem('yenikoy-ayar')||'{}'))}catch(e){}
 if(!GELDI&&ARB[opt.ar]?.sakli)opt.ar=ARB[opt.arE]&&!ARB[opt.arE].sakli?opt.arE:0;// saklı araba yalnız şehir değişirken kalır
-const save=()=>{try{if(!ODA&&!noSave&&play){S.p=[pl.x,pl.y,pl.z];if(!KOY&&cars.length)S.koyde=cars.map((c,i)=>c.koyde?i:-1).filter(i=>i>=0);localStorage.setItem(KAYIT,JSON.stringify(S));localStorage.setItem('yenikoy-son',BID);if(!KOY){const r=localStorage.getItem('yenikoy1');if(r){const k=JSON.parse(r);if(k&&k.v==1){k.money=S.money;localStorage.setItem('yenikoy1',JSON.stringify(k))}}}}if(ODA)hkSakla();localStorage.setItem('yenikoy-ayar',JSON.stringify(opt))}catch(e){}};
+const YER_K='yenikoy-yer',YER_GUN=14*86400000;
+function yerim(){// son kalınan yer: tek kişilik ve oda için ortak kayıt
+  if(!play||mode=='otobus'||busy)return null;
+  const sc=surdugum(),ai=sc?cars.indexOf(sc):-1,a=ai>=0&&ai<4?ai:-1,r=v=>+v.toFixed(2),r3=v=>+v.toFixed(3);
+  let p;
+  if(a>=0)p=[r(sc.x),r(sc.y),r(sc.z),r3(sc.yaw)];
+  else if(pl.car&&pl.yolcu){const q=free(pl.x,pl.z,1.2);p=[r(q[0]),r(groundT(q[0],q[1],pl.y)),r(q[1]),r3(pl.yaw)]}
+  else p=[r(pl.x),r(pl.y),r(pl.z),r3(pl.yaw)];
+  const k=a>=0?sc:cars[0]&&!cars[0].koyde?cars[0]:null;
+  const c=k?k.T?[r(k.x),r(k.y),r(k.z),r3(k.yaw),r3(k.T.yaw)]:[r(k.x),r(k.y),r(k.z),r3(k.yaw)]:null;
+  return{p,a,c,t:r3(S.t),z:Date.now()}}
+function yayaEngel(x,y,z){
+  if(insideB(x,z,y+.5))return true;
+  const lk=lakeAt(x,z);if(lk&&groundP(x,z,y)<lk-.5)return true;
+  for(const k of cars)if(!k.koyde){const dx=x-k.x,dz=z-k.z,cs=Math.cos(k.yaw),sn=Math.sin(k.yaw);if(Math.abs(dx*cs-dz*sn)<k.Wd/2+.25&&Math.abs(dx*sn+dz*cs)<k.L/2+.2)return true}
+  return false}
+function aracEngel(c,x,z,yaw,ry){
+  if(insideB(x,z,ry+.5))return true;
+  const lk=lakeAt(x,z);if(lk&&groundT(x,z,ry)<lk-.5)return true;
+  const g={x,z,yaw,w:c.Wd/2+.25,l:c.L/2+.3};
+  for(const o of cars)if(o!=c&&!o.koyde&&kutuKes(g,kutu(o)))return true;
+  return false}
+function yerKoy(y,odaMi){// kayıtlı yere koy; engelse en yakın boş yere, yoksa false
+  if(!y||!Array.isArray(y.p)||y.p.length<3||!isFinite(y.p[0]+y.p[1]+y.p[2]))return false;
+  if(y.p[0]<X0+40||y.p[0]>X1-40||y.p[2]<Z0+40||y.p[2]>Z1-40)return false;
+  if(pl.car)leave(true);
+  const ai=Number.isInteger(y.a)&&y.a>=0&&y.a<4&&cars[y.a]?y.a:-1;
+  if(Array.isArray(y.c)&&y.c.length>=4&&isFinite(y.c[0]+y.c[1]+y.c[2]+y.c[3])){
+    const c=ai>=0?cars[ai]:cars[0];
+    if(c&&!(odaMi&&c.uz)){
+      let cx=y.c[0],cy=y.c[1],cz=y.c[2],cw=y.c[3];
+      if(aracEngel(c,cx,cz,cw,cy)){const b=bosYer(c,cx,cz,cw);if(!b){if(ai>=0)return false;cx=NaN}else{[cx,cz,cw]=b;cy=NaN}}
+      if(isFinite(cx)){aracKoy(c,[cx,cz,cw],cy);if(c.T&&isFinite(y.c[4])){c.T.yaw=y.c[4];place(c,0)}if(ai>=0){enter(c);return true}}}}
+  let px=y.p[0],py=y.p[1],pz=y.p[2],pw=isFinite(y.p[3])?y.p[3]:0;
+  if(yayaEngel(px,py,pz)){const q=free(px,pz,1.2);if(yayaEngel(q[0],py,q[1]))return false;px=q[0];pz=q[1]}
+  pl.x=px;pl.z=pz;pl.y=groundP(px,pz,py);pl.yaw=pw;pl.vy=0;pl.yuz=false;pl.der=0;pl.sit=null;
+  me.position.set(pl.x,pl.y,pl.z);me.rotation.set(0,pl.yaw,0);updTrees(pl.x,pl.z,1);return true}
+const odaYerAnahtar=()=>ODA+':'+BID;
+function odaYerOku(){try{const a=JSON.parse(localStorage.getItem(YER_K)||'{}')||{},n=Date.now();for(const k in a)if(!a[k]||n-(a[k].z||0)>YER_GUN)delete a[k];return a}catch(e){return{}}}
+function odaYerAl(){if(!ODA)return null;const y=odaYerOku()[odaYerAnahtar()];return y&&Array.isArray(y.p)?y:null}
+function odaYerYaz(){if(!ODA||!play||noSave)return;const y=yerim();if(!y)return;try{const a=odaYerOku();a[odaYerAnahtar()]=y;const ks=Object.keys(a).sort((x,b)=>(a[b].z||0)-(a[x].z||0));for(const k of ks.slice(8))delete a[k];localStorage.setItem(YER_K,JSON.stringify(a))}catch(e){}}
+const save=()=>{try{if(!ODA&&!noSave&&play){S.p=[pl.x,pl.y,pl.z];const y=yerim();if(y)S.y=y;if(!KOY&&cars.length)S.koyde=cars.map((c,i)=>c.koyde?i:-1).filter(i=>i>=0);localStorage.setItem(KAYIT,JSON.stringify(S));localStorage.setItem('yenikoy-son',BID);if(!KOY){const r=localStorage.getItem('yenikoy1');if(r){const k=JSON.parse(r);if(k&&k.v==1){k.money=S.money;localStorage.setItem('yenikoy1',JSON.stringify(k))}}}}if(ODA){hkSakla();odaYerYaz()}localStorage.setItem('yenikoy-ayar',JSON.stringify(opt))}catch(e){}};
 const K={},pl={x:0,y:0,z:-9,vy:0,yaw:0,pitch:-.03,ph:0,sp:0,gr:true,first:false,car:null,sit:null};
 let play=false,busy=false,me,cars=[],tr,npcs=[],anim=[],touch=matchMedia('(pointer:coarse)').matches,mode=null,dt=0,T0=0,places=[],timeScale=1/50;
 
@@ -519,8 +560,11 @@ async function boot(){
   if(opt.gk===undefined&&opt.g>=0)opt.gk=opt.g;const ilkG=gpu.yaz?0:opt.gk>=0?opt.gk:opt.gk<0?(touch?1:2):(opt.gb??(touch?1:2));setG(ilkG);
   setSun(S.t,S.winter,0);dereMaske(GY[0],GY[1]-14,1);updTrees(GY[0],GY[1]-14,1);updGrass(GY[0],GY[1]-14);traffic(0);await nefes();await warm();if(touch)gpuAdayKur();await nefes();gO=gpu.yaz?0:opt.gk<0?olc():ilkG;const sonG=opt.gk>=0?opt.gk:gO;if(sonG!=kal)setG(sonG);addEventListener('resize',size);uyar();
   if(glKayip)return;U.snow.value=S.winter?1:0;requestAnimationFrame(loop);B.disabled=false;B.textContent=ODA?'Odaya gir':!KOY||GELDI?'Yola devam et':S.q?'Kaldığın yerden devam':'Köye gir';girisKur();hsDurum();if(HS.cak)hsSec();
-  B.onclick=async()=>{if(play||!girisOnce())return;snd.init();play=true;if(!ODA&&!noSave)try{localStorage.setItem('yenikoy-son',BID)}catch(e){}garajBit();show('ac',0);show('hud',1);if(touch)show('dok',1);if(ODA)onBasla();else if(S.p&&!GELDI){pl.x=S.p[0];pl.z=S.p[2];pl.y=S.p[1]+.1}else if(KOY)tp(4.4,-11.5,0);if(GELDI||!KOY&&(ODA||!S.p))vardin();updTrees(pl.x,pl.z,1);lock();if(KOY&&!S.q)toast('Yeniköy. Ev hâlâ yerli yerinde.','',4500);if(touch&&tamVar()&&!tamMi())tamEkran()};
+  B.onclick=async()=>{if(play||!girisOnce())return;snd.init();play=true;if(!ODA&&!noSave)try{localStorage.setItem('yenikoy-son',BID)}catch(e){}garajBit();show('ac',0);show('hud',1);if(touch)show('dok',1);let kondu=false;if(ODA)onBasla();else if(!GELDI&&(S.y||S.p)){kondu=yerKoy(S.y||{p:[S.p[0],S.p[1],S.p[2],0],a:-1});if(!kondu&&KOY)tp(4.4,-11.5,0)}else if(KOY)tp(4.4,-11.5,0);if(GELDI||!KOY&&(ODA?!ON.yer:!kondu))vardin();updTrees(pl.x,pl.z,1);lock();if(KOY&&!S.q)toast('Yeniköy. Ev hâlâ yerli yerinde.','',4500);if(touch&&tamVar()&&!tamMi())tamEkran()};
   setInterval(()=>{if(play&&ODA)hkSakla();if(play&&!noSave&&!mode&&!ODA){S.cars=cars.map(c=>c.T?[c.x,c.z,c.yaw,c.T.yaw]:[c.x,c.z,c.yaw]);save()}},8000);
+  setInterval(()=>{if(play&&ODA&&!noSave)odaYerYaz()},3000);
+  const cikKayit=()=>{if(!play||noSave)return;if(ODA){odaYerYaz();hkSakla()}else{if(!mode&&cars.length)S.cars=cars.map(c=>c.T?[c.x,c.z,c.yaw,c.T.yaw]:[c.x,c.z,c.yaw]);save()}};
+  addEventListener('pagehide',cikKayit);document.addEventListener('visibilitychange',()=>{if(document.hidden)cikKayit()});
 }
 function uyar(){const w=/Windows/.test(navigator.userAgent);let s='';if(gpu.yaz)s='Tarayıcın ekran kartını kullanmıyor, oyun ağır çalışır. Tarayıcı ayarlarında Sistem bölümündeki donanım hızlandırmayı aç ve tarayıcıyı yeniden başlat.';else if(gpu.dahili&&w&&!touch)s='Tarayıcın dahili ekran kartını kullanıyor. Ayrı bir ekran kartın varsa: Windows Ayarlar, Sistem, Ekran, Grafikler bölümünde tarayıcını seç, Yüksek performans yap ve tarayıcıyı yeniden başlat.';$('uy').textContent=s;show('uy',!!s)}
 boot().catch(e=>{console.error(e);$('bas').textContent='Açılamadı: '+e.message});

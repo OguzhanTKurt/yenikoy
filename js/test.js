@@ -353,6 +353,25 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         return not;
       }finally{K.KeyW=K.KeyA=K.KeyD=0;if(!$('men').classList.contains('hid'))closeMenu();cikisKilit=ck0;if(eski[4])aracGizle(c,0);else{aracKoy(c,[eski[0],eski[1],eski[2]]);c.v=eski[3]}if(pl.car&&pl.car!=arac0)leave(true);if(arac0&&pl.car!=arac0)enter(arac0);if(!arac0)tp(px0,pz0,pyaw0);busy=false}
     });
+    await dene('Son kalınan yer',()=>{
+      const c=cars[0],arac0=pl.car,eski=[c.x,c.z,c.yaw,c.v,c.koyde],px0=pl.x,py0=pl.y,pz0=pl.z,pyaw0=pl.yaw;
+      try{
+        if(pl.car)leave(true);
+        const y0=roadside(P[0],P[1],2,5);tp(y0[0],y0[1],1.2);git(.1);
+        const ky=yerim();iste(ky&&ky.a==-1&&Array.isArray(ky.p),'yaya yerim() bozuk');
+        tp(y0[0]+25,y0[1]+25,0);
+        iste(yerKoy(ky),'yaya geri yükleme başarısız');
+        const dy=Math.hypot(pl.x-ky.p[0],pl.z-ky.p[2]);
+        iste(!pl.car&&dy<1,`yaya konum farkı ${dy.toFixed(2)} m`);
+        aracKoy(c,[P[0],P[1],Math.atan2(-(P2[0]-P[0]),-(P2[1]-P[1]))]);enter(c);git(.1);
+        const ka=yerim();iste(ka&&ka.a==0&&Array.isArray(ka.c),'araçta yerim() bozuk');
+        leave(true);aracKoy(c,[P[0]+25,P[1]+25,0]);tp(P[0]+30,P[1]+30,0);
+        iste(yerKoy(ka),'araçta geri yükleme başarısız');
+        const da=Math.hypot(pl.x-ka.c[0],pl.z-ka.c[2]);
+        iste(pl.car==c&&da<1,`araçta konum farkı ${da.toFixed(2)} m`);
+        return `yaya ${dy.toFixed(2)} m, araçta ${da.toFixed(2)} m`;
+      }finally{if(pl.car&&pl.car!=arac0)leave(true);if(eski[4])aracGizle(c,0);else{aracKoy(c,[eski[0],eski[1],eski[2]]);c.v=eski[3]}if(arac0&&pl.car!=arac0)enter(arac0);if(!arac0){tp(px0,pz0,pyaw0);pl.y=py0}}
+    });
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});
     await dene('Akıcılık',async()=>{const n=[];let l=performance.now();for(let i=0;i<60;i++)await new Promise(r=>{let b=0;const g=()=>{if(b++)return;const t=performance.now();n.push(t-l);l=t;r()};requestAnimationFrame(g);setTimeout(g,1000)});n.sort((a,b)=>a-b);const m=n[30];return m>40?['uyari',`saniyede ${Math.round(1000/m)} kare, düşük`]:`saniyede ${Math.round(1000/m)} kare`});
   }
