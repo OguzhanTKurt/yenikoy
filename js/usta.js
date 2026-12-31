@@ -38,8 +38,8 @@ function ustaKur(){
   g.add(mesh(l));
   const T=label('NURİ USTA MOTOR','#fff','#8f2b24'),h=1.15,p=new THREE.Mesh(new THREE.PlaneGeometry(h*T.r,h),new THREE.MeshLambertMaterial({map:T.t}));p.position.set(0,5.15,-.65);g.add(p);const q=[];for(const s of[-1,1])bx(q,.08,1.5,.08,s*h*T.r*.36,4.9,-.75,0x55595d);bx(q,h*T.r+.06,h+.06,.04,0,5.15,-.69,0x6d1f1a);g.add(mesh(q));
   const a=yaziM('MODİFİYE · TURBO · YAZILIM',.42,'#fff');a.position.set(0,4.05,-.90);g.add(a);
-  const I=USTA.isik=new THREE.PointLight(0xffe2a8,0,22,1.4);I.position.set(1,3.4,-3.5);g.add(I);
-  scene.add(g);anim.push(()=>{const u=Math.hypot(cam.position.x-x,cam.position.z-z);g.visible=u<2600;I.intensity=u<200&&U.night.value>.3?26:0});
+  const I=USTA.isik=lamba(0xffe2a8,0,22,1.4);I.position.set(1,3.4,-3.5);g.add(I);
+  scene.add(g);dondur(g);anim.push(()=>{const u=Math.hypot(cam.position.x-x,cam.position.z-z);g.visible=u<2600;I.intensity=u<200&&U.night.value>.3?26:0});
   // çarpışma: duvarlar, sütunlar, tezgâh
   const kutu=(a,b,w,d,h)=>{const o={x:x+a,z:z+b,c:1,s:0,w:w/2,d:d/2,y:y-.5,h:h+.5};for(let i=Math.floor((o.x-w/2-2)/40);i<=Math.floor((o.x+w/2+2)/40);i++)for(let j=Math.floor((o.z-d/2-2)/40);j<=Math.floor((o.z+d/2+2)/40);j++){const k=i*1000+j;if(!bGrid.has(k))bGrid.set(k,[]);bGrid.get(k).push(o)}};
   kutu(0,-8.9,16,.3,4.6);for(const s of[-1,1])kutu(s*7.9,-5,.3,8,4.6);kutu(0,-1.1,.35,.35,4.6);for(const s of[-1,1])kutu(-4+s*1.45,-5,.3,.4,3);kutu(4.4,-8.3,5.6,.8,1.05);kutu(3.4,-5.2,1.1,1.5,1.2);kutu(6.2,-5.6,.9,1.8,2.2);kutu(9.3,-2.8,1.3,1.5,.9);kutu(-9.2,-2.5,.8,2.2,1);kutu(9.6,.6,2.8,.9,1.1);kutu(-10.2,2.4,.7,.7,.65);

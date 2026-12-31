@@ -198,7 +198,7 @@ function isPanoMesh(x,z,y,ry){
   g.add(mesh(l));
   const L=label('İŞ PANOSU','#fff','#1c4f8f'),h=.32,p=new THREE.Mesh(new THREE.PlaneGeometry(h*L.r,h),new THREE.MeshLambertMaterial({map:L.t}));
   p.position.set(0,2.14,.07);g.add(p);
-  g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);
+  g.position.set(x,y,z);g.rotation.y=ry;scene.add(g);dondur(g);
   return g;
 }
 function isKuryeKur(){
@@ -209,7 +209,7 @@ function isKuryeKur(){
   it(new V3(p1[0],y1+1.3,p1[1]),'İş panosuna bak',()=>isPanoMenu(IS.panolar[0]),2.6);
   // Meydan panosunun yanına kendi pazar alıcımız
   const a1=isBosYer(p1[0]+3.8,p1[1],1);
-  {const al=[],ay=groundT(a1[0],a1[1]);bx(al,1.6,.82,.65,0,.41,-.48,0x8a5a34);bx(al,.48,.24,.36,-.42,.92,-.48,0x3f6b42);bx(al,.48,.24,.36,.38,.92,-.48,0x2f6a8a);const m=mesh(al);m.position.set(a1[0],ay,a1[1]);m.rotation.y=0;scene.add(m);
+  {const al=[],ay=groundT(a1[0],a1[1]);bx(al,1.6,.82,.65,0,.41,-.48,0x8a5a34);bx(al,.48,.24,.36,-.42,.92,-.48,0x3f6b42);bx(al,.48,.24,.36,.38,.92,-.48,0x2f6a8a);const m=mesh(al);m.position.set(a1[0],ay,a1[1]);m.rotation.y=0;scene.add(m);dondur(m);
     const n=npc('Pazarcı Osman',a1[0],a1[1],0,{m:'veysel',dur:'tezgah'},()=>[['Balık mı getirdin, madımak mı? Ne varsa alırım gardaş.'],()=>isAliciMenu()]);IS.alici={x:a1[0],z:a1[1],n,m}}
   // 2. Otogar panosu
   let ox=-4790,oz=-55,oy=0,ory=0;
@@ -352,7 +352,7 @@ function isBalikKur(){
     g.add(mesh(l));
     const p=new THREE.Mesh(new THREE.PlaneGeometry(.24*L.r,.24),matT);p.position.set(0,1.32,.025);g.add(p);
     const p2=p.clone();p2.position.z=-.025;p2.rotation.y=Math.PI;g.add(p2);
-    g.position.set(n.x,y,n.z);g.rotation.y=ry;g.visible=false;scene.add(g);
+    g.position.set(n.x,y,n.z);g.rotation.y=ry;g.visible=false;scene.add(g);dondur(g);
     n.y=y;n.ry=ry;n.g=g;
     it(new V3(n.x,y+1.1,n.z),'Olta at ('+n.ad+')',()=>isBalikBasla(n),2.8,()=>!IS.etkin&&!mode);
   }
@@ -362,7 +362,7 @@ function isBalikKur(){
   const kamis=mesh(ol);kamis.visible=false;scene.add(kamis);
   const sl=[];sp(sl,.04,.065,.04,0,.04,0,0xd83a2c);sp(sl,.04,.055,.04,0,-.02,0,0xf4f2ec);cy(sl,.006,.11,0,.10,0,0x222);
   const sam=mesh(sl);sam.visible=false;scene.add(sam);
-  const lg=new THREE.BufferGeometry().setFromPoints([new V3,new V3,new V3]);
+  const lg=new THREE.BufferGeometry().setFromPoints([new V3,new V3,new V3]);lg.userData.sk=1;
   const ip=new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xe8f0f4,transparent:true,opacity:.75}));
   ip.frustumCulled=false;ip.visible=false;scene.add(ip);
   IS.oltaG={kamis,sam,ip};
@@ -504,7 +504,7 @@ function isMadimakKur(){
     if(i%3==0)sp(l,.018,.018,.018,Math.cos(a)*(r+boy*.75),.06,Math.sin(a)*(r+boy*.75),0xf0d6dc);
   }
   const geo=merge(l),mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});
-  const im=new THREE.InstancedMesh(geo,mat,sec.length);im.frustumCulled=false;im.matrixAutoUpdate=false;scene.add(im);
+  const im=new THREE.InstancedMesh(geo,mat,sec.length);im.frustumCulled=false;scene.add(im);dondur(im);
   IS.madN=sec;IS.madM=im;
   sec.forEach((m,i)=>{
     it(new V3(m.x,m.y+.25,m.z),'Madımak topla',()=>isMadTopla(i),1.9,()=>isMadVar(i));
@@ -824,15 +824,15 @@ function isKaplicaKur(){
   gr.addColorStop(0,'rgba(245,250,252,.55)');gr.addColorStop(1,'rgba(245,250,252,0)');bg.fillStyle=gr;bg.fillRect(0,0,64,64);
   const bTex=new THREE.CanvasTexture(bc),bN=20,bPos=new Float32Array(bN*3),bDat=[];
   for(let i=0;i<bN;i++)bDat.push({x:-1.6+(hash(i,1)-.5)*5.2,z:(hash(i,2)-.5)*3.4,ph:hash(i,3)});
-  const bGeo=new THREE.BufferGeometry();bGeo.setAttribute('position',new THREE.BufferAttribute(bPos,3));
+  const bGeo=new THREE.BufferGeometry();bGeo.userData.sk=1;bGeo.setAttribute('position',new THREE.BufferAttribute(bPos,3));
   const buhar=new THREE.Points(bGeo,new THREE.PointsMaterial({map:bTex,size:1.75,transparent:true,depthWrite:false,opacity:.52,color:0xf2f8fa}));
   buhar.renderOrder=4;g.add(buhar);
   // Tabela ve gece lambası
   const L=label('AKÇAAĞIL KAPLICASI','#fff','#6d3a22'),h=.62,tp2=new THREE.Mesh(new THREE.PlaneGeometry(h*L.r,h),new THREE.MeshLambertMaterial({map:L.t,side:THREE.DoubleSide}));
   tp2.position.set(1.2,2.45,4.6);g.add(tp2);
   const tl=[];for(const s of[-1,1])cy(tl,.045,2.5,1.2+s*h*L.r*.35,1.2,4.6,0x5a3c24);g.add(mesh(tl));
-  const isik=new THREE.PointLight(0xffd699,0,18,1.4);isik.position.set(2,2.9,.5);g.add(isik);
-  scene.add(g);
+  const isik=lamba(0xffd699,0,18,1.4);isik.position.set(2,2.9,.5);g.add(isik);
+  scene.add(g);dondur(g);
   // Çarpışma kutuları: kulübe ve arka havuz duvarları
   boxCollider(x+4.2,z-1.2,3.6,4.2,0,y-.3,3);
   boxCollider(x-1.6,z-2.4,6.8,.45,0,y-.3,.9);boxCollider(x-4.8,z,0.45,4.6,0,y-.3,.9);
@@ -950,7 +950,7 @@ function isParkurKur(){
       b.rotation.y=Math.atan2(-k.tx,-k.tz)+Math.PI/2;
       grp2.add(b);fl.push(b);
     }
-    grp2.add(mesh(l));grp2.visible=k.i==0;scene.add(grp2);k.g=grp2;k.fl=fl;
+    grp2.add(mesh(l));grp2.visible=k.i==0;scene.add(grp2);dondur(grp2);k.g=grp2;k.fl=fl;
   }
   // Başlangıç panosu (Nuri Usta avlusunun girişinde, yoldan ve yapıdan temiz)
   const sp2=isBosYer(USTA.x+9.5,USTA.z+17.5,1.6),sy=groundT(sp2[0],sp2[1]);
@@ -958,7 +958,7 @@ function isParkurKur(){
   for(const s of[-.7,.7])cy(sl,.045,2.4,s,1.2,0,0x4a4f55);
   sg.add(mesh(sl));
   const L=label('BARAJIN YOLU','#fff','#b3391e'),h=.52,pm=new THREE.Mesh(new THREE.PlaneGeometry(h*L.r,h),new THREE.MeshLambertMaterial({map:L.t,side:THREE.DoubleSide}));
-  pm.position.set(0,2.15,0);sg.add(pm);sg.position.set(sp2[0],sy,sp2[1]);sg.rotation.y=-.4;scene.add(sg);
+  pm.position.set(0,2.15,0);sg.add(pm);sg.position.set(sp2[0],sy,sp2[1]);sg.rotation.y=-.4;scene.add(sg);dondur(sg);
   it(new V3(sp2[0],sy+1.3,sp2[1]),'Barajın yolu · Süre denemesi',()=>isParkurMenu(),3.2);
   IS.parkur={...R,bx:sp2[0],bz:sp2[1],by:sy,mAktif,mSon,mBek,no:0,t:0,basladi:0,px:0,pz:0};
 }

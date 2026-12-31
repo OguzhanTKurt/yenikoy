@@ -108,12 +108,12 @@ function buildHouse(){
   // merdivenler
   for(const y of[0,F1,F2]){for(let i=0;i<14;i++)bx(l,4/14+.02,.2,1.1,-1+(i+.5)*4/14,y+(i+1)*fh/14-.1,-3.78,i%2?0xb0a99b:0xa8a193);floor(-1,3,-4.4,-3.2,y+(y?0:.08),y+fh+(y==F2?.08:0));if(y){bx(l,3.7,.06,.06,1.1,y+.95,-3.18,0x6b4a30);for(let i=0;i<9;i++)bx(l,.03,.95,.03,-.7+i*.45,y+.47,-3.18,0x4a4c4f);solid(-.75,2.95,y,y+1,-3.24,-3.14,{thin:1})}}
   bx(l,.3,1.6,.5,-4.9,F3+.8,1.2,0x8d6a55);// baca
-  const body=new THREE.Mesh(merge(l),m);body.castShadow=body.receiveShadow=true;root.add(body);{const o=new THREE.Mesh(merge(ns),m);o.receiveShadow=true;root.add(o)}const gm=new THREE.Mesh(merge(gl),glassM());root.add(gm);
+  const body=new THREE.Mesh(merge(l),m);body.castShadow=body.receiveShadow=true;root.add(body);const nsM=new THREE.Mesh(merge(ns),m);nsM.receiveShadow=true;root.add(nsM);const gm=new THREE.Mesh(merge(gl),glassM());root.add(gm);
   noGrass.push([HX-6,HX+7.6,HZ-5,HZ+5.6],[-3,16,-28,-21.5],[-17.5,-2,-38,-28]);
 
   /* --- eşyalar --- */
-  const f=[],kil=(c,w,h,seed)=>{const cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);const g=cv.getContext('2d'),H2=cv.height;g.fillStyle=c[0];g.fillRect(0,0,256,H2);for(let b=0;b<3;b++){g.strokeStyle=c[1+b%2];g.lineWidth=7-b;g.strokeRect(8+b*11,8+b*11,240-b*22,H2-16-b*22)}const d=(x,y,r,k)=>{g.fillStyle=k;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.fill()};for(let x=64;x<220;x+=64)for(let y=64;y<H2-40;y+=64){d(x,y,30,c[1]);d(x,y,21,c[2]);d(x,y,12,c[3]);d(x,y,5,c[0])}for(let y=48;y<H2-40;y+=12){d(45,y,4,c[2]);d(211,y,4,c[2])}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})};
-  const rug=(w,h,x,y,z,c,rx=-Math.PI/2,ry=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),kil(c,w,h));o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;root.add(o);return o};
+  const f=[],rugs=[],kil=(c,w,h,seed)=>{const cv=document.createElement('canvas');cv.width=256;cv.height=Math.round(256*h/w);const g=cv.getContext('2d'),H2=cv.height;g.fillStyle=c[0];g.fillRect(0,0,256,H2);for(let b=0;b<3;b++){g.strokeStyle=c[1+b%2];g.lineWidth=7-b;g.strokeRect(8+b*11,8+b*11,240-b*22,H2-16-b*22)}const d=(x,y,r,k)=>{g.fillStyle=k;g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.fill()};for(let x=64;x<220;x+=64)for(let y=64;y<H2-40;y+=64){d(x,y,30,c[1]);d(x,y,21,c[2]);d(x,y,12,c[3]);d(x,y,5,c[0])}for(let y=48;y<H2-40;y+=12){d(45,y,4,c[2]);d(211,y,4,c[2])}const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return new THREE.MeshLambertMaterial({map:t,side:THREE.DoubleSide})};
+  const rug=(w,h,x,y,z,c,rx=-Math.PI/2,ry=0)=>{const o=new THREE.Mesh(new THREE.PlaneGeometry(w,h),kil(c,w,h));o.position.set(x,y,z);o.rotation.set(rx,ry,0);o.receiveShadow=true;root.add(o);rugs.push(o);return o};
   const R1=['#8f2b24','#1f3157','#d9b46a','#efe3c8'],R2=['#22395e','#a63427','#e2c27d','#f1e8d2'],R3=['#5d2a2a','#c98a3a','#27473f','#efe0bd'];
   rug(4.2,2.8,-2.1,F1+.012,1.1,R1);rug(4.15,.82,-3.2,F1+.505,3.9,R3);{const a=rug(2.6,.82,-5.15,F1+.506,1.9,R2);a.rotation.z=Math.PI/2}rug(1.6,2.4,3.6,F1+.012,.4,R2);rug(3,2,-2.2,F2+.012,.4,R2);rug(2.4,2,3.7,F2+.012,.8,R3);rug(4.6,1,-3.2,F1+.013,-2.7,R3);rug(2.2,1.5,-2.6,F2+1.7,-1.86,R1,0);
   const divan=(x,z,w,d,y,c)=>{bx(f,w,.35,d,x,y+.18,z,0x6b4a30);bx(f,w,.16,d,x,y+.42,z,c);};
@@ -148,10 +148,10 @@ function buildHouse(){
   const door=(id,x,y,z,w,col,ax='x',ang=-1.75)=>{const q=[];bx(q,w,2.06,.06,w/2,1.03,0,col);bx(q,w*.62,.75,.075,w/2,1.5,0,C(col).multiplyScalar(.8));bx(q,w*.62,.65,.075,w/2,.55,0,C(col).multiplyScalar(.8));sp(q,.035,.035,.06,w-.1,1,0,0xc9a24a);const o=mesh(q),g=new THREE.Group();g.add(o);g.position.set(x,y,z);if(ax=='z')g.rotation.y=-Math.PI/2;root.add(g);const c=ax=='x'?solid(x,x+w,y,y+2.1,z-.1,z+.1):solid(x-.1,x+.1,y,y+2.1,z,z+w);const d={o,c,open:false,a:0,ang,p:new V3(HX+x+(ax=='x'?w/2:0),HY+y+1.1,HZ+z+(ax=='z'?w/2:0))};house.doors[id]=d;return d};
   door('kapı',2.35,.08,3,1,0x5b3823,'x',1.75);door('oturma',.1,F1,-2,1,0xe8e2d2);door('mutfak',3.6,F1,-2,1,0xe8e2d2);door('balkon1',2.35,F1,3,.9,0xeeeae0);door('yatak',.1,F2,-2,1,0xe8e2d2);door('misafir',3.6,F2,-2,1,0xe8e2d2);door('balkon2',2.35,F2,3,.9,0xeeeae0);door('camasir',-5.2,F2,2.5,.9,0xeeeae0);
   // çanak anten
-  const d=[];put(d,new THREE.SphereGeometry(.62,20,8,0,TAU,0,.95),0,0,0,0xd8dadb,Math.PI/2,0,0,1,.55,1);bx(d,.03,.03,.7,0,-.28,-.1,0x8b9094,.5);cy(d,.05,.12,0,-.08,-.42,0xeceff0,Math.PI/2);const dish=new THREE.Mesh(merge(d),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));dish.castShadow=true;const dg=grp(dish);dg.position.set(2.2,F3+1.0,3.6);dish.rotation.x=.75;root.add(dg);const po=[];cy(po,.035,1,2.2,F3+.55,3.72,0x7f8589);root.add(mesh(po));house.dish=dg;dg.rotation.y=2.4;
+  const d=[];put(d,new THREE.SphereGeometry(.62,20,8,0,TAU,0,.95),0,0,0,0xd8dadb,Math.PI/2,0,0,1,.55,1);bx(d,.03,.03,.7,0,-.28,-.1,0x8b9094,.5);cy(d,.05,.12,0,-.08,-.42,0xeceff0,Math.PI/2);const dish=new THREE.Mesh(merge(d),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));dish.castShadow=true;const dg=grp(dish);dg.position.set(2.2,F3+1.0,3.6);dish.rotation.x=.75;root.add(dg);const po=[];cy(po,.035,1,2.2,F3+.55,3.72,0x7f8589);const poM=mesh(po);root.add(poM);house.dish=dg;dg.rotation.y=2.4;
   const so=[];solar(so,-.9,F3+.1,2.9);cy(so,.05,1.2,-.9,F3+2.6,2.7,0x6f767a);const sm1=mesh(so);root.add(sm1);
   // çamaşırlar
-  const cl=new THREE.Group();const tex=[0xf4f2ec,0xf4f2ec,0xece8de,0xb9473b,0xf4f2ec,0x40618c,0xf4f2ec,0xe6d7a8,0xf4f2ec];tex.forEach((c,i)=>{const g=new THREE.PlaneGeometry(.62,.95,4,5);g.translate(0,-.47,0);const o=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));o.position.set(-4.9+i*.7,F2+2.42,4.33);o.castShadow=true;o.base=g.attributes.position.array.slice();cl.add(o)});const ip=[];cy(ip,.008,6.6,-2,F2+2.44,4.33,0xdedede,0,0,Math.PI/2);root.add(cl,mesh(ip));house.wash=cl;
+  const cl=new THREE.Group();const tex=[0xf4f2ec,0xf4f2ec,0xece8de,0xb9473b,0xf4f2ec,0x40618c,0xf4f2ec,0xe6d7a8,0xf4f2ec];tex.forEach((c,i)=>{const g=new THREE.PlaneGeometry(.62,.95,4,5);g.userData.sk=1;g.translate(0,-.47,0);const o=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:c,side:THREE.DoubleSide}));o.position.set(-4.9+i*.7,F2+2.42,4.33);o.castShadow=true;o.base=g.attributes.position.array.slice();cl.add(o)});const ip=[];cy(ip,.008,6.6,-2,F2+2.44,4.33,0xdedede,0,0,Math.PI/2);const ipM=mesh(ip);root.add(cl,ipM);house.wash=cl;
   const yb=new THREE.Mesh(new THREE.PlaneGeometry(.5,.7),new THREE.MeshLambertMaterial({color:0xe9b31f,side:THREE.DoubleSide}));yb.position.set(6.6,F1+.68,5.23);root.add(yb);
   // TV ekranı
   const tc=document.createElement('canvas');tc.width=256;tc.height=192;const tt=new THREE.CanvasTexture(tc);tt.colorSpace=THREE.SRGBColorSpace;const scr=new THREE.Mesh(new THREE.PlaneGeometry(.68,.5),new THREE.MeshBasicMaterial({map:tt}));scr.position.set(1.2,F1+.92,1.2);scr.rotation.y=-Math.PI/2;root.add(scr);house.tv={c:tc,t:tt,on:false,g:tc.getContext('2d',{willReadFrequently:true}),m:scr.material};
@@ -159,8 +159,10 @@ function buildHouse(){
   const fi=new THREE.Mesh(new THREE.PlaneGeometry(.26,.18),new THREE.MeshBasicMaterial({color:0xff7a1c}));fi.position.set(S[0],F1+.38,S[2]+.265);fi.visible=false;root.add(fi);house.fire=fi;
   const te=[];cy(te,.12,.14,0,.07,0,0xb9bfc3);cy(te,.085,.12,0,.2,0,0xb9bfc3);sp(te,.02,.02,.02,0,.28,0,0x1c1c1e);cy(te,.015,.13,.13,.22,0,0xb9bfc3,0,0,-.9);cy(te,.018,.16,.17,.12,0,0xb9bfc3,0,0,-.9);const tea=mesh(te);tea.position.set(S[0],F1+.85,S[2]);root.add(tea);house.tea=tea;
   const gs=[];for(const[a,b]of[[-.2,.1],[.18,.14],[.02,-.22]]){cy(gs,.05,.008,a,.0,b,0xf3f1ea);cy(gs,.026,.075,a,.045,b,0xa3341a)}const gl2=mesh(gs);gl2.position.set(-2.1,F1+.38,1.1);gl2.visible=false;root.add(gl2);house.glasses=gl2;
-  const L1=new THREE.PointLight(0xffc27a,0,9,1.6),L2=new THREE.PointLight(0xffc27a,0,9,1.6);L1.position.set(-2,F1+2.3,1);L2.position.set(-1,F2+2.3,.2);root.add(L1,L2);house.l1=L1;house.l2=L2;
+  const L1=lamba(0xffc27a,0,9,1.6),L2=lamba(0xffc27a,0,9,1.6);L1.position.set(-2,F1+2.3,1);L2.position.set(-1,F2+2.3,.2);root.add(L1,L2);house.l1=L1;house.l2=L2;
   const bu=[];for(const[x,yy,z]of[[-2,F1+2.5,1],[3.6,F1+2.5,.4],[-1.8,F2+2.5,.2],[3.6,F2+2.5,.6],[0,2.45,1]]){cy(bu,.01,.2,x,yy+.1,z,0x333333);sp(bu,.05,.06,.05,x,yy-.04,z,0xffffff)}const bm=new THREE.MeshBasicMaterial({color:0x777777});const bo=new THREE.Mesh(merge(bu),bm);root.add(bo);house.bulb=bm;
+  root.updateMatrixWorld(true);root.matrixAutoUpdate=false;
+  for(const q of[body,nsM,gm,F,poM,sm1,ipM,yb,scr,fi,tea,gl2,bo,...rugs])dondur(q);
   oldHouse();yard();
 }
 function oldHouse(){// fotoğrafta solda görünen iki katlı eski ev
@@ -171,7 +173,7 @@ function oldHouse(){// fotoğrafta solda görünen iki katlı eski ev
   bx(l,2.6,2.5,.3,X(0),y+4.3,cz+D/2+.05,0xddd7c8);wi(0,4.3,.9,1.9);bx(l,2.4,.1,1,X(0),y+3.05,cz+D/2+.5,t);for(let i=-5;i<=5;i++)bx(l,.04,.85,.04,X(i*.23),y+3.5,cz+D/2+.95,t);bx(l,2.4,.06,.06,X(0),y+3.93,cz+D/2+.95,t);
   bx(l,1.9,2.3,.14,X(0),y+1.25,cz+D/2+.03,0x3a4a4a);for(let i=0;i<5;i++)bx(l,.04,2.3,.17,X(-.76+i*.38),y+1.25,cz+D/2+.03,t);
   const r=0x8f999e;for(const s of[-1,1])bx(l,W+1,.1,D/2+.75,cx,y+6.75,cz+s*(D/4+.12),r,s*.30);bx(l,W+1,.1,.4,cx,y+7.42,cz,0x7d878c);for(const s of[-1,1])bx(l,.12,1.1,4,X(s*W/2),y+6.3,cz,w);
-  const o=mesh(l,snowTop(new THREE.MeshLambertMaterial({vertexColors:true})));scene.add(o);boxCollider(cx,cz,W,D,0,HY,7.6);
+  const o=mesh(l,snowTop(new THREE.MeshLambertMaterial({vertexColors:true})));scene.add(o);dondur(o);boxCollider(cx,cz,W,D,0,HY,7.6);
 }
 function yard(){
   const l=[],g=(x,z)=>H(x,z);// çalı çit, bahçe kapısı, kümes, çeşme
@@ -190,7 +192,7 @@ function yard(){
   bx(l,1,.12,.3,10.4,g(10.4,-23.6)+.06,-23.6,0x7d6a52);
   // köy meydanı: çayhane masaları (caminin yanı)
   for(const[x,z]of[[-42.5,6.9],[-38.6,6.9]]){bx(l,.8,.05,.8,x,H(x,z)+.72,z,0xb9b09c);cy(l,.04,.72,x,H(x,z)+.36,z,0x4a4c4f);for(const[a,b]of[[-.8,0],[.8,0]]){bx(l,.36,.04,.36,x+a,H(x,z)+.42,z+b,0x9a6b42);for(const[p,q]of[[-.14,-.14],[.14,-.14],[.14,.14],[-.14,.14]])bx(l,.03,.42,.03,x+a+p,H(x,z)+.21,z+b+q,0x7a5434)}}
-  scene.add(mesh(l));
+  const ym=mesh(l);scene.add(ym);dondur(ym);
   // kanatlı demir kapı
   house.gate=[];for(const s of[0,1]){const q=[],w=1.45,d=s?-1:1;for(const yy of[.15,.8,1.5])bx(q,w,.05,.04,d*w/2,yy,0,0x3a4247);for(let i=0;i<=8;i++)bx(q,.025,1.5,.025,d*w*i/8,.85,0,0x3a4247);bx(q,w,.6,.02,d*w/2,.45,0,0x4c5a60);const o=mesh(q);o.position.set(s?6.05:3.15,H(4.6,-21)-.02,-21);scene.add(o);house.gate.push(o)}
   const c={x0:3.1,x1:6.1,z0:-21.1,z1:-20.9,y0:HY-3,y1:HY+1.6,on:true,thin:1};solids.push(c);house.gc=c;house.gOpen=false;house.gA=0;

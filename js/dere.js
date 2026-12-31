@@ -343,8 +343,8 @@ function dereKur(){
     gb.setAttribute('position',new THREE.Float32BufferAttribute(ob.p,3));gb.setAttribute('normal',new THREE.Float32BufferAttribute(ob.n,3));gb.setAttribute('uv',new THREE.Float32BufferAttribute(ob.u,2));gb.setIndex(ob.i);gb.computeBoundingSphere();
     gw.setAttribute('position',new THREE.Float32BufferAttribute(ow.p,3));gw.setAttribute('uv',new THREE.Float32BufferAttribute(ow.u,2));gw.setAttribute('dat',new THREE.Float32BufferAttribute(ow.d,4));gw.setAttribute('gol',new THREE.Float32BufferAttribute(ow.g,1));gw.setIndex(ow.i);gw.computeBoundingSphere();
     const mb=new THREE.Mesh(gb,ym),mw=new THREE.Mesh(gw,sm_);
-    mb.receiveShadow=true;mb.matrixAutoUpdate=mw.matrixAutoUpdate=false;mb.visible=mw.visible=false;mw.renderOrder=1;
-    scene.add(mb,mw);
+    mb.receiveShadow=true;mb.visible=mw.visible=false;mw.renderOrder=1;
+    scene.add(mb,mw);dondur(mb);dondur(mw);
     DERE.yChunks.push({b:mb,w:mw,x0:Math.min(ob.x0,ow.x0),x1:Math.max(ob.x1,ow.x1),z0:Math.min(ob.z0,ow.z0),z1:Math.max(ob.z1,ow.z1)});
   }
 
@@ -497,7 +497,7 @@ function kopruKur(){
   for(const o of chMap.values()){
     if(!o.l.length)continue;
     const g=merge(o.l);g.computeBoundingSphere();
-    const m=new THREE.Mesh(g,bm);m.castShadow=m.receiveShadow=true;m.matrixAutoUpdate=false;m.visible=false;scene.add(m);
+    const m=new THREE.Mesh(g,bm);m.castShadow=m.receiveShadow=true;m.visible=false;scene.add(m);dondur(m);
     DERE.kChunks.push({m,x:o.x,z:o.z});
   }
 }
