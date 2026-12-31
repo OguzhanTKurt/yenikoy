@@ -966,6 +966,8 @@ OTOYOL.rampaPay=function(x,z){
   return f;
 };
 
+// Araba 2 m'ye kadar alttan tabliyeye çıkabiliyor: o yolun önüne de korkuluk konmaz
+const ayniKot=(yol,y)=>y-yol<2.2&&yol-y<1.6;
 // Nokta, aynı kottaki başka bir yolun üstünde mi? (ayrılan ve birleşen kolların korkuluğu öbür yolu kesmesin)
 function baskaYolIci(x,z,y,own,pay=.35,karsi=false){
   const l=OTOYOL.kGrid.get(GKEY(x,z,40));
@@ -976,11 +978,11 @@ function baskaYolIci(x,z,y,own,pay=.35,karsi=false){
       const A=st[m],B=st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,u=((x-A.x)*dx+(z-A.z)*dz)/l2;
       if(u<-.02||u>1.02)continue;
       const t=clamp(u,0,1);
-      if(Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<(karsi?2.6:k.hw+pay)&&Math.abs(lerp(A.y,B.y,t)-y)<1.6)return true;
+      if(Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<(karsi?2.6:k.hw+pay)&&ayniKot(lerp(A.y,B.y,t),y))return true;
     }
   }
   const g=rGrid.get(GKEY(x,z,40));
-  if(g&&Math.abs(zeminH(x,z)-y)<1.6)for(let i=0;i<g.length;i++){
+  if(g&&(ayniKot(zeminH(x,z),y)||ayniKot(H(x,z)+.1,y)))for(let i=0;i<g.length;i++){
     const s=g[i];if(s[5]>3||s.r&&s.r._kopru)continue;
     const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1);
     if(Math.hypot(x-s[0]-dx*t,z-s[1]-dz*t)<s[4]+pay)return true;
@@ -1249,9 +1251,9 @@ OTOYOL.kur=function(){
       if(segL>.2){
         for(const s of[-1,1]){
           const kr=karsiKol(A,s,k)||karsiKol(B,s,k);let bE=hb;
-          if(kr){if(kr.lat<k.hw+kr.k.hw||tumKop.indexOf(k)>tumKop.indexOf(kr.k))continue;bE=kr.lat*.5+.2}// karşı yönle tek orta bariyer
+          if(kr){if(kr.lat<k.hw+kr.k.hw||tumKop.indexOf(k)>tumKop.indexOf(kr.k))continue;bE=(kr.lat+k.hw-kr.k.hw)*.5+.2}// iki asfaltın sınırı: dar kol yüzünden geniş şeride girmesin
           const kapa=q=>baskaYolIci(q.x+q.rx*s*(bE-.2),q.z+q.rz*s*(bE-.2),q.y,k,.35,!!kr);
-          if(kapa(A)||kapa(B))continue;
+          if(kapa(A)||kapa(B)||kapa({x:(A.x+B.x)/2,z:(A.z+B.z)/2,y:(A.y+B.y)/2,rx:A.rx,rz:A.rz}))continue;
           const e0=s*(bE-.34),e1=s*(bE-.05);
           const a0=pt(A,e0,-.02),a1=pt(A,e1,-.02),a2=pt(A,e1,.90),a3=pt(A,e0+s*.12,.90);
           const b0=pt(B,e0,-.02),b1=pt(B,e1,-.02),b2=pt(B,e1,.90),b3=pt(B,e0+s*.12,.90);
