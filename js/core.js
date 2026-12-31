@@ -157,13 +157,13 @@ function makeFar(far,fm){
 }
 /* ---------- maske dokuları ---------- */
 function masks(){
-  const c=document.createElement('canvas');c.width=4096;c.height=2304;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,4096,2304);{const k=4096/GX,q=2304/GZ;g.setTransform(k,0,0,q,-X0*k,-Z0*q)}g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
+  const c=document.createElement('canvas');c.width=touch?2048:4096;c.height=touch?1152:2304;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);{const k=c.width/GX,q=c.height/GZ;g.setTransform(k,0,0,q,-X0*k,-Z0*q)}g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
   for(const w of W.wat){g.strokeStyle='rgba(0,110,0,1)';for(const k of[60,28]){g.lineWidth=k+w[0]*2;line(g,w,1);}}
   for(const p of W.res){poly(g,p);g.fillStyle='#a00000';g.fill();g.strokeStyle='#500000';g.lineWidth=30;g.stroke()}
   for(const p of W.cem){poly(g,p);g.fillStyle='#0000ff';g.fill()}
-  const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;U.mask.value=t;
+  const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;t.onUpdate=()=>{c.width=c.height=1;t.onUpdate=null};U.mask.value=t;
   // köyün ayrıntılı zemini (uydu görüntüsünden ölçülen tarlalar)
-  const v=document.createElement('canvas');v.width=2048;v.height=1365;const q=v.getContext('2d'),s=2048/960;q.setTransform(s,0,0,s,480*s,320*s);
+  const v=document.createElement('canvas');v.width=2048;v.height=1365;const q=v.getContext('2d'),s=v.width/960;q.setTransform(s,0,0,s,480*s,320*s);
   q.fillStyle='rgba(112,118,62,.8)';q.fillRect(-480,-320,960,640);
   const col={W:'#cbb07a',G:'#5b7a36',D:'#8b745a',T:'#6d9078',S:'#ac9a70',O:'#4d6c34'},alt={W:'#bfa06a',G:'#4e6d2d',D:'#7d6750',T:'#5b7f64',S:'#a08e66',O:'#5d7a3e'};
   for(const[t,p]of W.fields){q.save();q.beginPath();p.forEach((a,i)=>i?q.lineTo(a[0],-a[1]):q.moveTo(a[0],-a[1]));q.closePath();q.fillStyle=col[t];q.fill();q.strokeStyle='#4c5f2c';q.lineWidth=2.4;q.stroke();q.clip();
@@ -174,7 +174,7 @@ function masks(){
   for(const b of W.b)if(Math.abs(b[0])<460&&Math.abs(b[1])<300){q.save();q.translate(b[0],-b[1]);q.rotate(-b[4]*Math.PI/180);q.fillStyle='rgba(158,143,116,.75)';q.fillRect(-b[2]/2-3,-b[3]/2-3,b[2]+6,b[3]+6);q.restore()}
   for(const[w,c]of[[7,'#9c8d72'],[4,'#b0a083']]){dirt([[-28,-13],[-10,-13.5],[12,-14.5],[24,-19],[30,-21],[32,-10]],w,c);dirt([[28,-19],[18,-33],[13,-48],[6,-60],[-2,-70]],w-1,c);dirt([[34,1],[30,-4],[27,12],[28,30],[20,50],[-10,52],[-22,50]],w,c);dirt([[28,52],[46,58],[48,78],[40,95]],w,c);dirt([[29,-22],[33,-60],[28,-86]],w,c)}
   q.fillStyle='rgba(120,128,70,.9)';q.fillRect(-20,-28,34,7);q.fillStyle='rgba(165,150,120,.95)';q.fillRect(-3,-28,18,9);
-  const vt=new THREE.CanvasTexture(v);vt.flipY=false;vt.anisotropy=8;U.vil.value=vt;
+  const vt=new THREE.CanvasTexture(v);vt.flipY=false;vt.anisotropy=8;vt.onUpdate=()=>{v.width=v.height=1;vt.onUpdate=null};U.vil.value=vt;
   if(zoneM&&zoneW&&zoneH){
     const d=new Uint8Array(zoneW*zoneH*4);
     for(let i=0;i<zoneW*zoneH;i++){const z=zoneM[i];d[i*4]=z==3?255:z==2?140:0;d[i*4+1]=z==5?255:0;d[i*4+2]=z==4?255:0;d[i*4+3]=z==1?255:0}

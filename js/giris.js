@@ -1,10 +1,15 @@
 // Giriş ekranı, araba seçimi, telefon kontrolleri ve tam ekran
 'use strict';
 /* ---------- araba seçimi ---------- */
-const GAR={on:true,a:.6,sr:null};
+const GAR={on:true,a:.6,sr:null,acik:!!(GELDI&&ARB[opt.ar]?.sakli)};
 function arabaKur(tip,renk){// ilk aracı seçilenle değiştir
   const e=cars[0],c=addCar('araba',e.x,e.z,e.yaw);cars.pop();c.key=e.key;c.ts=e.ts;c.gar=e.gar;scene.remove(e.g);e.g.traverse(o=>{if(o.geometry&&![gBox,gSph,gCyl,gCone,gCyl24].includes(o.geometry))o.geometry.dispose()});cars[0]=c;modKoy(c,modlu(c.tip));place(c,0);return c}
-function arabaSec(tip,renk){const n=ARB.length;opt.ar=(tip+n)%n;opt.rn=renk;arabaKur();arabaYaz();save()}
+function arabaSec(tip,renk){const n=ARB.length,es=opt.ar||0,yon=tip<es?-1:1;let i=(tip%n+n)%n;for(let k=0;k<n&&ARB[i].sakli&&!GAR.acik;k++)i=(i+yon+n)%n;if(!ARB[es]?.sakli)opt.arE=es;opt.ar=i;if(!ARB[i].sakli)opt.arE=i;opt.rn=renk;arabaKur();arabaYaz();save()}
+{// giriş ekranında gizli kelime yazılınca saklı araba açılır
+  let yz='',zt=0;const kutu=e=>!!(e&&e.nodeType==1&&(e.isContentEditable||/^(INPUT|TEXTAREA)$/.test(e.tagName)));
+  addEventListener('keydown',e=>{if(play||!cars[0]||e.repeat||e.ctrlKey||e.altKey||e.metaKey||kutu(e.target)||kutu(document.activeElement)||!e.key||e.key.length!=1)return;
+    const t=performance.now(),h=/^[iIİı]$/.test(e.key)?'i':e.key.toLowerCase();yz=((t-zt>2000?'':yz)+h).slice(-7);zt=t;
+    if(yz=='skyline'){yz='';GAR.acik=true;arabaSec(8);if(e.isTrusted)snd.init();if(AC){if(AC.state=='suspended')AC.resume().catch(()=>{});snd.gaz()}}})}
 function arabaYaz(){const o=ARB[opt.ar||0],r=opt.rn??o.rk;$('arad').textContent=o.ad;$('arat').textContent=o.tanim;const m=modlu(opt.ar||0),h=MODH[opt.ar||0];$('aro').textContent=`${m?modBg(o):o.bg} bg · ${m?h[0]:o.hiz} km/sa · 0-100 ${String(m?h[1]:o.yuz).replace('.',',')} sn${m?' · modifiyeli':''}`;[...$('renk').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==r))}
 // giriş ekranında seçili araba evin önünde yavaşça döner
 let GY=[2.9,-6.2];

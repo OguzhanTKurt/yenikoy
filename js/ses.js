@@ -14,6 +14,7 @@ const KORNA={
   5:{f:[455,570],w:[1,.85],p:[1050,2200],lp:3100,g:.34,sat:0,tr:8,am:.02,dt2:7},// 1.0 Hatchback
   6:{f:[415,523],w:[1,.95],p:[1000,2350],lp:3200,g:.35,sat:0,tr:6,am:.02,dt2:6},// Hibrit
   7:{f:[505],w:[1],p:[1350,2800],lp:4600,g:.30,sat:1,tr:9},// Naked 250
+  8:{f:[400,504],w:[1,.95],p:[1180,2480],lp:2900,g:.36,sat:1,tr:7.5,am:.025,st:.005,dt2:10},// Efsane kupe
   taksi:{f:[450,568],w:[1,.95],p:[1300,2750],lp:3400,g:.36,sat:2,tr:9,am:.035,st:.004,dt2:18,at:.009,rl:.028},
   sari:{f:[450,568],w:[1,.95],p:[1300,2750],lp:3400,g:.36,sat:2,tr:9,am:.035,st:.004,dt2:18,at:.009,rl:.028},
   kamyonet:{f:[392,470],w:[1,.95],p:[780,1750],lp:4200,g:.37,sat:1,tr:7,st:.006},
@@ -34,6 +35,7 @@ const MPROF={
   5:{cyl:3,lp:[350,1650],pk:310,pkG:3,sat:0,kn:0,gn:.33,ro:.018,hp:85,sub:.667},// 1.0 Hatchback
   6:{cyl:4,lp:[240,900],pk:150,pkG:2.5,sat:0,kn:0,gn:.28,ro:.006,hib:1},// Hibrit
   7:{cyl:1,lp:[420,2300],pk:205,pkG:5,sat:2,kn:[1500,3.5,.05],gn:.40,ro:.022,hp:55,sub:1,inF:620,kes:10000},// Naked 250
+  8:{cyl:6,lp:[420,2350],pk:155,pkG:5.5,sat:1,kn:0,gn:.46,ro:.014,bur:1,inF:520,trb:[1500,3800,.032],kes:7600},// Efsane kupe
   traktor:{cyl:3,lp:[150,340],pk:78,pkG:5,sat:2,kn:[980,4.5,.24],kn2:[1880,5,.14],gn:.46,ro:.028,wh:[220,560,.05]},
   tir:{cyl:6,lp:[175,520],pk:72,pkG:6,sat:1,kn:[840,4.2,.12],gn:.46,ro:.014,trb:[1150,3100,.045],jake:1},
   oto:{cyl:6,lp:[190,560],pk:88,pkG:4.5,sat:1,kn:[920,4,.10],gn:.40,ro:.012},
@@ -1506,7 +1508,7 @@ function sesTick(d,t,n){
       const fren=(typeof K=='object'&&(K.KeyS||K.Space))&&V>1.5||(dv<-2.8&&V>2);
       _motorSur(eng,pKey,!!c.mod,rpm,V,gas?1:0,c.ara||0,!!c.ev,fren,1,1,t);
       // Spor kupe ve modifiyelide gaz kesince egzoz patırtısı
-      if((c.mod||c.tip==3)&&!c.ev&&V>6&&((SES.prevGas&&!gas&&rpm>2500)||(dv<-2.2&&!gas))){
+      if((c.mod||c.tip==3||c.tip==8)&&!c.ev&&V>6&&((SES.prevGas&&!gas&&rpm>2500)||(dv<-2.2&&!gas))){
         if((SES.patT-=d)<=0){
           SES.patT=.09+Math.random()*.15;
           const gv=c.mod?.34:.16;
@@ -1617,3 +1619,8 @@ function sesTick(d,t,n){
     if((SES.bayT-=d)<=0){SES.bayT=11+Math.random()*14;_puhu()}
   }
 }
+// arka plandan dönünce ya da ilk dokunuşta duraklayan ses bağlamını uyandır
+const _acUyandir=()=>{if(AC&&AC.state!='running'&&AC.resume)try{const p=AC.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)_acUyandir()});
+addEventListener('touchstart',_acUyandir,{passive:true,capture:true});
+addEventListener('pointerdown',_acUyandir,{passive:true,capture:true});

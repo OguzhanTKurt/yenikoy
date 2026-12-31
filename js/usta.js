@@ -3,8 +3,8 @@
 'use strict';
 const USTA={x:8015.6,z:2856.5,y:852,ad:'Nuri Usta',g:null,is:0};
 // guc: beygir kaç katına çıkar, dis: vites oranları kaça bölünür (son hız), tut: lastik. Steyşının tarifi ayrı, en hızlısı o.
-const MODF=O=>O.ad=='Steyşın'?{guc:9.6,dis:2.15,tut:1.85}:{guc:3,dis:1.42,tut:(O.mot.tut||1)*1.3};
-const MODH=[[362,3.7],[273,5.2],[290,5.2],[341,4.4],[233,6.2],[205,9.1],[256,4.9],[220,6]];// ölçülen son hız (km/sa) ve 0-100 (sn), araba sırasıyla
+const MODF=O=>O.ad=='Steyşın'?{guc:9.6,dis:2.15,tut:1.85}:O.sakli?{guc:3,dis:1.22,tut:(O.mot.tut||1)*1.12}:{guc:3,dis:1.42,tut:(O.mot.tut||1)*1.3};
+const MODH=[[362,3.7],[273,5.2],[290,5.2],[341,4.4],[233,6.2],[205,9.1],[256,4.9],[220,6],[330,3.9]];// ölçülen son hız (km/sa) ve 0-100 (sn), araba sırasıyla
 const modlu=tip=>Array.isArray(opt.mod)&&opt.mod.includes(tip),modBg=O=>Math.round(O.bg*MODF(O).guc/5)*5;
 /* ---------- dükkânın yeri: baraj gölünün güneybatı kıyısındaki düzlük ---------- */
 function ustaDuzle(){// harita yükseklikleri çözülür çözülmez, yollar kurulmadan önce
