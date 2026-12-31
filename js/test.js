@@ -279,6 +279,28 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
       return `${KAV.dugum.length} kavşak, ${KAV.kume.length} küme, ${KAV.ada.length} ada, ${KAV.isik.length} ışık, ${KAV.barKutu.length} bariyer`;
     });
     await dene('Menü ve harita',()=>{pause();iste($('men').querySelectorAll('button').length>4,'menü boş');closeMenu();mapToggle();mapToggle();busy=false});
+    await dene('Şehirler arası',()=>{
+      const sh=sehirHedef();if(!sh.length)return['atla','hedef şehir yok'];
+      const k=sh[0],h=BOLGELER[k],para0=S.money,arac0=pl.car;
+      try{
+        iste(DUR.length&&DUR[0],'otogar durağı yok');
+        const p=free(DUR[0].sx,DUR[0].sz,1.2);
+        iste(isFinite(p[0]+p[1])&&!insideB(p[0],p[1]),'otogar varış yeri yapı içinde');
+        const fi=biletFiyat(k),bn=benzin(cars[0],k);
+        iste(fi>0&&bn>0,`fiyat bozuk: bilet ${fi}, benzin ${bn}`);
+        if(pl.car)leave(true);
+        if(cars[2]&&cars[2].kind=='bisiklet'){enter(cars[2]);iste(!cikisTeklif(),'bisikletle şehirlerarası çıkış açılıyor');leave(true)}
+        KOY?otoMenu(DUR[0]):sehirMenu(DUR[0]);
+        const b1=[...$('men').querySelectorAll('button')].map(q=>q.textContent);closeMenu();
+        iste(b1.some(t=>t.includes(h.ad)&&t.includes(`bilet ${fi} ₺`)),'otobüs menüsünde bilet yazısı yok');
+        enter(cars[0]);yolMenu();
+        const b2=[...$('men').querySelectorAll('button')].map(q=>q.textContent);closeMenu();leave(true);
+        iste(b2.some(t=>t.includes(h.ad)&&t.includes(`benzin ${bn} ₺`)),'yol menüsünde benzin yazısı yok');
+        S.money=bn+100;iste(!benzinOde(bn)&&S.money==100,'parası yeten benzin düşümü yanlış');
+        S.money=Math.max(0,bn-50);iste(benzinOde(bn)&&S.money==0,'parası yetmeyen benzin düşümü yanlış');
+        return `${h.ad}: bilet ${fi} ₺, benzin ${bn} ₺`;
+      }finally{if(!$('men').classList.contains('hid'))closeMenu();if(pl.car&&pl.car!=arac0)leave(true);if(arac0&&pl.car!=arac0)enter(arac0);S.money=para0;busy=false}
+    });
     await dene('Gece, kış',()=>{const t=S.t,w=S.winter;S.t=23;S.winter=true;git(.3);ciz();S.t=t;S.winter=w;git(.3);ciz()});
     await dene('Akıcılık',async()=>{const n=[];let l=performance.now();for(let i=0;i<60;i++)await new Promise(r=>{let b=0;const g=()=>{if(b++)return;const t=performance.now();n.push(t-l);l=t;r()};requestAnimationFrame(g);setTimeout(g,1000)});n.sort((a,b)=>a-b);const m=n[30];return m>40?['uyari',`saniyede ${Math.round(1000/m)} kare, düşük`]:`saniyede ${Math.round(1000/m)} kare`});
   }

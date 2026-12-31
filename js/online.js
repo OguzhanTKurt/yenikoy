@@ -53,7 +53,7 @@ function onListeAl(c){
   if(ilk&&ON.p.size)toast('Köyde: '+[...ON.p.values()].map(u=>u.ad).join(', '),'k',4500)}
 const PARK=[[9.5,-15.4],[9.5,-12.6],[3.6,-15],[-2.4,-11.4],[-8.6,-10.8],[-14.6,-10.2],[-20.6,-9.8],[-8.6,-13.6],[-14.6,-13.0],[-20.6,-12.6]].map(p=>[...p,-Math.PI/2]);
 const parkYeri=s=>KOY?PARK[s]||PARK[0]:siraYer(s);
-function yerlestir(){const s=ON.slot,c=cars[0],p=GELDI?siraYer(s):parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat();if(!pl.car&&KOY)tp(4.4+s%5*1.2,-11.5+(s/5|0)*1.2,0)}
+function yerlestir(){const s=ON.slot,c=cars[0],p=GELDI&&!OTOGEL?siraYer(s):parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat();if(OTOGEL){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}else if(!pl.car&&KOY)tp(4.4+s%5*1.2,-11.5+(s/5|0)*1.2,0)}
 /* ---------- doğrudan bağlantı ---------- */
 const BUZ=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']}];
 function pcKur(u){pcKapat(u);const pc=u.pc=new RTCPeerConnection({iceServers:BUZ}),k=u.konum=pc.createDataChannel('k',{negotiated:true,id:1,ordered:false,maxRetransmits:0}),o=u.olay=pc.createDataChannel('o',{negotiated:true,id:2});u.kur=1;
