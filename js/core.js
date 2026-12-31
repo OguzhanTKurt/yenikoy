@@ -589,6 +589,7 @@ function setGrass(n,R=0){// n: yakındaki kare sayısı, R: uzak çimenin bitti�
 const gM=new THREE.Matrix4;
 function cimYok(x,z){
   const zc=zoneAt(x,z);if(zc==3||zc==4)return true;
+  if(!KOY&&window.OTOYOL&&OTOYOL.hazir){const h=H(x,z),k=OTOYOL.zemin(x,z,h+.6);if(k!==null&&k-h<1.4)return true}// alçak rampanın asfaltından ot çıkmasın
   if(wGrid.has(Math.floor(x/2)*10000+Math.floor(z/2))||roadAt(x,z)||KAV.adaIc(x,z)||insideB(x,z)||lakeAt(x,z)||aprH(x,z)||window.TRAM&&TRAM.hazir&&TRAM.yakin(x,z,2.2)||window.GLB&&GLB.liste.length&&GLB.kesCimen(x,z))return true;
   for(let i=0;i<noGrass.length;i++){const q=noGrass[i];if(x>q[0]&&x<q[1]&&z>q[2]&&z<q[3])return true}
   return false;

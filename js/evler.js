@@ -218,7 +218,17 @@ function makeBuildings(){
     if(no%2){const g=yer(a*.34,d*.22);Y.cnk.ekle(g[0],bic=='d'?y+ht+.8:lerp(y+ht,tepe,.45)+.75,g[1],2.6,[1,1,1])}
     if(f<3&&h>.35&&h<.75){const q=(yz+1)%4,[u0,v0,ry]=yan[q],g=yer(u0+[0,1,0,-1][q]*.75,v0+[1,0,-1,0][q]*.75);if(!roadAt(g[0],g[1])&&!insideB(g[0],g[1])){Y.odn.ekle(g[0],H(g[0],g[1])-.03,g[1],R+ry,[1,1,1]);boxCollider(g[0],g[1],2.4,1.1,R+ry,H(g[0],g[1]),1)}}
   }
-  W.b.forEach((b,i)=>{if(!inB(b))return;const[x,n,a,d,r,f,rf,wl,k]=b;if(k==9||k==8||wl==6)return;if(window.GLB&&GLB.kesBina(x,-n,a,d))return;const R=r*Math.PI/180;
+  // harita kutusu yolun üstüne binen bina, yolun dışında kalan en geniş parçasına küçülür; parça kalmıyorsa konmaz
+  const yoldanCek=b=>{
+    const[x,n,a,d,r]=b,z=-n,R=r*Math.PI/180,c=Math.cos(R),s=Math.sin(R),Q=Math.hypot(a,d)/2+8,gor=new Set(),P=[];let ic=false,orta=false;
+    for(let i=Math.floor((x-Q)/40);i<=Math.floor((x+Q)/40);i++)for(let j=Math.floor((z-Q)/40);j<=Math.floor((z+Q)/40);j++)for(const q of rGrid.get(i*1000+j)||[]){
+      if(q[5]>3||q.r&&q.r._kopru||gor.has(q))continue;gor.add(q);const L=Math.hypot(q[2]-q[0],q[3]-q[1]),N=Math.max(1,Math.ceil(L/3));
+      for(let k=0;k<=N;k++){const X=lerp(q[0],q[2],k/N)-x,Z=lerp(q[1],q[3],k/N)-z,u=X*c-Z*s,v=X*s+Z*c,w=q[4]+.4,e=Math.max(Math.abs(u)-a/2,Math.abs(v)-d/2);if(e<w){P.push([u,v,w]);if(e<-.4)orta=true;if(e<q[4]-.5)ic=true}}}
+    if(!ic)return b;let K=[-a/2,a/2,-d/2,d/2];
+    for(let t=0;t<40;t++){const p=P.find(([u,v,w])=>u+w>K[0]+.01&&u-w<K[1]-.01&&v+w>K[2]+.01&&v-w<K[3]-.01);if(!p)break;const[u,v,w]=p,al=k=>Math.max(0,k[1]-k[0])*Math.max(0,k[3]-k[2]);K=[[u+w,K[1],K[2],K[3]],[K[0],u-w,K[2],K[3]],[K[0],K[1],v+w,K[3]],[K[0],K[1],K[2],v-w]].sort((p,q)=>al(q)-al(p))[0]}
+    const A=K[1]-K[0],D=K[3]-K[2];if(A<3.2||D<3.2||P.some(([u,v,w])=>u+w>K[0]+.01&&u-w<K[1]-.01&&v+w>K[2]+.01&&v-w<K[3]-.01))return null;
+    const u=(K[0]+K[1])/2,v=(K[2]+K[3])/2,y=[...b];y[0]=x+u*c+v*s;y[1]=-(z-u*s+v*c);y[2]=A;y[3]=D;return y};
+  W.b.forEach((b,i)=>{if(!inB(b))return;if(!KOY){if(b[8]==7){const m=[...b];m[2]+=5;if(!(b=yoldanCek(m)))return;b=[...b];b[2]=Math.max(6,b[2]-5)}else if(!(b=yoldanCek(b)))return}const[x,n,a,d,r,f,rf,wl,k]=b;if(k==9||k==8||wl==6)return;if(window.GLB&&GLB.kesBina(x,-n,a,d))return;const R=r*Math.PI/180;
     if(k==7){let hy=-1e9;for(const[u,v]of[[-1,-1],[1,-1],[1,1],[-1,1],[0,0]])hy=Math.max(hy,H(x+(u*a*Math.cos(R)+v*d*Math.sin(R))/2,-n+(-u*a*Math.sin(R)+v*d*Math.cos(R))/2));mosques.push({x,z:-n,w:a,d,r:R,y:hy,hero:KOY&&i==2});boxCollider(x,-n,a,d,R,hy,9);return}
     ev(i,x,-n,a,d,r,f,rf,wl,null,k||0)});
   if(KOY)for(const e of EK)ev(-1,e.x,e.z,e.a,e.d,e.r,1,1,1,e);
