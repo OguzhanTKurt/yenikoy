@@ -76,7 +76,15 @@ function _kabaDiz(grid,p,w){
 
 /* ---------- arazide delik maskesi (640x640 m, 1024x1024 px, 0,625 m/px) ---------- */
 function dereMaske(x,z,force){
-  if(!DERE.list.length)return;
+  const glbVar=!!(window.GLB&&GLB.araziKesVar);
+  if(!DERE.list.length&&!glbVar)return;
+  if(!DERE.cv){
+    const cv=DERE.cv=document.createElement('canvas');cv.width=cv.height=1024;
+    DERE.ctx=cv.getContext('2d');DERE.ctx.fillStyle='#000';DERE.ctx.fillRect(0,0,1024,1024);
+    const tx=DERE.tex=new THREE.CanvasTexture(cv);
+    tx.generateMipmaps=false;tx.minFilter=tx.magFilter=THREE.LinearFilter;tx.flipY=false;tx.colorSpace=THREE.NoColorSpace;tx.needsUpdate=true;
+    U.derM.value=tx;
+  }
   if(force||Math.hypot(x-DERE.kx,z-DERE.kz)>40){
     DERE.kx=x;DERE.kz=z;const k=U.uzak||1;
     for(let i=0;i<DERE.kChunks.length;i++){const c=DERE.kChunks[i];c.m.visible=Math.hypot(c.x-x,c.z-z)<1600*k}
@@ -112,6 +120,8 @@ function dereMaske(x,z,force){
     for(let m=st.length-1;m>=0;m--){const q=st[m];g.lineTo(q.x+q.rx*w,q.z+q.rz*w)}
     g.closePath();g.clip();ciz(DERE.mDere,'#fff',k.x0,k.x1,k.z0,k.z1);g.restore();
   }
+  // GLB boolean arazi kesim poligonlarını beyaza boya (terrain shader discard eder)
+  if(window.GLB&&GLB.maskeCiz)GLB.maskeCiz(g,x0,x1,z0,z1);
   DERE.tex.needsUpdate=true;U.derO.value.set(mx,mz,640,1);
   const wx0=mx-306,wx1=mx+306,wz0=mz-306,wz1=mz+306;
   for(let i=0;i<DERE.yChunks.length;i++){
@@ -350,7 +360,7 @@ function dereKur(){
 
   // maske için yolları kaba ızgaraya diz ve 1024x1024 maske tuvalini kur
   if(YOL){
-    for(const r of YOL.L)_kabaDiz(DERE.mYol,r.p,r.c<4?r.w+2*SEV:r.w);
+    for(const r of YOL.L)if(!r._kopru)_kabaDiz(DERE.mYol,r.p,r.c<4?r.w+2*SEV:r.w);
     DERE.mYama=YOL.yama||[];
   }
   const cv=DERE.cv=document.createElement('canvas');cv.width=cv.height=1024;
@@ -392,7 +402,7 @@ function kopruKur(){
   if(!YOL||!DERE.list.length)return;
   const aday=[];
   for(let ri=0;ri<YOL.L.length;ri++){
-    const r=YOL.L[ri],p=r.p;
+    const r=YOL.L[ri],p=r.p;if(r._kopru||r.br<0)continue;
     for(let j=0;j<p.length-1;j++){
       const ax=p[j][0],az=p[j][1],bx2=p[j+1][0],bz2=p[j+1][1],rdx=bx2-ax,rdz=bz2-az,rl=Math.hypot(rdx,rdz);if(rl<.2)continue;
       const x0=Math.min(ax,bx2)-2,x1=Math.max(ax,bx2)+2,z0=Math.min(az,bz2)-2,z1=Math.max(az,bz2)+2,seen=new Set();

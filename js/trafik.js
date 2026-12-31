@@ -712,8 +712,8 @@ function traffic(d){
     const camD=Math.hypot(x-cxCam,z-czCam),shOn=camD<260;
     if(shOn!==c.sh){c.sh=shOn;const sm_=c.g.shM;if(sm_)for(let j=0;j<sm_.length;j++)sm_[j].castShadow=shOn}
     if(shOn||(c.gt-=d)<=0){
-      c.gt=shOn?0:.35;c.gy=groundT(x,z);
-      c.gpi=Math.atan2(groundT(x+c.fx*2,z+c.fz*2)-groundT(x-c.fx*2,z-c.fz*2),4);
+      c.gt=shOn?0:.35;c.gy=groundT(x,z,c.gy);
+      c.gpi=Math.atan2(groundT(x+c.fx*2,z+c.fz*2,c.gy)-groundT(x-c.fx*2,z-c.fz*2,c.gy),4);
     }
     c.g.position.set(x,c.gy,z);c.g.rotation.set(c.gpi,nh2+c.or,0,'YXZ');
     if(shOn&&c.v>.01){const wh=c.g.wh;for(let j=0;j<wh.length;j++)wh[j].w.rotation.x-=c.v*d/wh[j].R}
