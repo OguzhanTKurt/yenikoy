@@ -8,7 +8,7 @@ function kopYer(c){
   if(c.kind=='tir'){const d=kopDolu(c),u={ust:c.g,k:c.key,gir:[1.9,0,-1.2],sc:.8};return!d.has(1)?{...u,no:'f',p:[.62,1.93,-1.20],ry:0,ad:'muavin koltuğuna kuruldu'}:!d.has(2)?{...u,no:'y',p:[-.1,1.95,-.72],ry:0,ad:'yatağa kuruldu'}:null}
   const O=ARB[c.tip],lf=O.yuk||0,d=kopDolu(c),u={ust:c.g,k:c.key};
   if(!O.dek&&O.ZB>1.9&&!O.egik){const a=Math.min(.86,O.ZB-.62)+.34;return{...u,no:'b',p:[0,.47+lf,(a+O.ZB-.16)/2-.10],ry:Math.PI,ad:'bagaja atladı',gir:[0,0,O.ZB+1],sc:c.tip==4?.80:.74}}
-  const z=Math.min(.86,(O.dek||O.ZB)-.62)-.06,y=.41+(O.otur||0)*.6,sc=c.tip==3?.66:.72;
+  const z=Math.min(.86,(O.dek||O.ZB)-.62)-.06,y=.41+(O.otur||0)*.6,sc=c.tip==3||c.tip==8?.66:.72;
   if(!d.has(2)&&!d.has(3))return{...u,no:'o',p:[0,y,z],ry:0,ad:'arka koltuğa kuruldu',gir:[1.6,0,.6],sc};
   if(!d.has(3))return{...u,no:'l',p:[-.38,y,z],ry:.22,ad:'arka koltuğa kuruldu',gir:[-1.6,0,.6],sc};
   if(!d.has(2))return{...u,no:'g',p:[.38,y,z],ry:-.22,ad:'arka koltuğa kuruldu',gir:[1.6,0,.6],sc};

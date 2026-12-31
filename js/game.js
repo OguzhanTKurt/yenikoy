@@ -6,6 +6,7 @@ const ODA=(new URLSearchParams(location.search).get('oda')||'').toUpperCase().re
 if(ODA||!KOY)Object.assign(S,{q:23,t:10,money:5000,eggs:5,lambs:3,bales:6,f:{ant:1,tv:1,dem:1,cay:1,yem:1,hat:1,memis:1,kuzu:1,hasat:1,ekmek:1,halay:1}});
 if(!ODA)try{const o=JSON.parse(localStorage.getItem(KAYIT)||'null');if(o&&o.v==1)Object.assign(S,o)}catch(e){}
 const opt={ses:.7,fare:1,g:-1,ar:0,ad:'',oda:''};try{Object.assign(opt,JSON.parse(localStorage.getItem('yenikoy-ayar')||'{}'))}catch(e){}
+if(!GELDI&&ARB[opt.ar]?.sakli)opt.ar=ARB[opt.arE]&&!ARB[opt.arE].sakli?opt.arE:0;// saklı araba yalnız şehir değişirken kalır
 const save=()=>{try{if(!ODA&&!noSave&&play){S.p=[pl.x,pl.y,pl.z];localStorage.setItem(KAYIT,JSON.stringify(S))}if(ODA)hkSakla();localStorage.setItem('yenikoy-ayar',JSON.stringify(opt))}catch(e){}};
 const K={},pl={x:0,y:0,z:-9,vy:0,yaw:0,pitch:-.03,ph:0,sp:0,gr:true,first:false,car:null,sit:null};
 let play=false,busy=false,me,cars=[],tr,npcs=[],anim=[],touch=matchMedia('(pointer:coarse)').matches,mode=null,dt=0,T0=0,places=[],timeScale=1/50;
@@ -176,7 +177,7 @@ function motor(c,f,d,yol){
   if(!c.ara){if(dev(c.vit)>M.kes&&c.vit<M.or.length-1){c.vit++;if(c.mod&&c==pl.car)snd.cuf();c.ara=M.hib?0:M.vs||(M.t>200&&M.m<1300?.22:.38)}else if(c.vit&&dev(c.vit)<(f>0?2500:1500)*ks&&dev(c.vit-1)<4600*ks){c.vit--;c.ara=M.hib?0:.12}}if(M.hib)c.ev=V<(c.ev?9.5:7)||!(f>0)&&V<21;
   const n=Math.max(M.rol||1000,dev(c.vit));c.dev=lerp(c.dev||900,f>0||V>2?n:M.rol||850,1-Math.exp(-d*9));
   const nk=n/ks,tq=M.t*(1-.42*((nk-3400)/2600)**2)*(nk>5900?0:1),ar=M.arazi||1,yy=[[.12,0],[.30*ar,.045*ar],[.62*ar,.125*ar]][yol];// yuvarlanma: asfalt, toprak yol, tarla
-  const eg=-Math.sin(c.pi)*9.81*(on2(c,f)?1:0),tu=M.tut||1,cek=M.cek?M.cek+Math.max(0,-eg):[3.6*tu*(M.t>200?1.25:1),3.1*(M.arazi?1.2:1),2.9*(M.arazi?1.25:1)][yol];let a=0;if(f>0&&c.v>-.5)a=c.ara?0:Math.min(cek,tq*M.or[c.vit]*.88/M.r/M.m)*f;else if(f<0)a=c.v>.4?-8*tu*-f:c.v>-(M.geri?M.geri[1]:6)?-(M.geri?M.geri[0]+Math.max(0,eg):2.4)*-f:0;else if(c.v<-.4&&f>0)a=6*tu;if(M.sinir&&a>0&&c.v>M.sinir)a=0;
+  const eg=-Math.sin(c.pi)*9.81*(on2(c,f)?1:0),tu=M.tut||1,cek=M.cek?M.cek+Math.max(0,-eg):[3.6*tu*(M.t>200?1.25:1)*(M.dort?1.25:1),3.1*(M.arazi||M.dort?1.2:1),2.9*(M.arazi||M.dort?1.25:1)][yol];let a=0;if(f>0&&c.v>-.5)a=c.ara?0:Math.min(cek,tq*M.or[c.vit]*.88/M.r/M.m)*f;else if(f<0)a=c.v>.4?-8*tu*-f:c.v>-(M.geri?M.geri[1]:6)?-(M.geri?M.geri[0]+Math.max(0,eg):2.4)*-f:0;else if(c.v<-.4&&f>0)a=6*tu;if(M.sinir&&a>0&&c.v>M.sinir)a=0;
   const di=(yy[0]+yy[1]*V+M.hava*V*V+(f?0:.35));c.v+=(a+eg)*d;const dv=Math.min(V,di*d);c.v-=Math.sign(c.v)*dv;if(!f&&Math.abs(c.v)<.25&&Math.abs(c.pi)<.2)c.v=0}
 const on2=(c,f)=>f||Math.abs(c.v)>.4||Math.abs(c.pi)>.2;
 function drive(c,d,on){const n=c.motor?Math.ceil(Math.abs(c.v)*d/.55):1;for(let i=0;i<n-1;i++)sur(c,d/n,on);sur(c,d/Math.max(1,n),on)}

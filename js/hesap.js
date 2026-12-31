@@ -6,14 +6,14 @@ const hsYaz=()=>{try{HS.h?localStorage.setItem('yenikoy-hesap',JSON.stringify(HS
 async function hsSor(q,keep){const r=await fetch('kayit.php',{method:'POST',keepalive:!!keep,headers:{'Content-Type':'application/json','X-Oda':'1'},body:JSON.stringify(q),cache:'no-store'});if(!r.ok)throw Error('sunucu '+r.status);return r.json()}
 /* ---------- kayıt paketi: hikâye, araba ve ad, hikâyeli odalardaki pay ---------- */
 const hsHik=()=>{try{const s=JSON.parse(localStorage.getItem('yenikoy1')||'null');return s&&s.v==1?s:null}catch(e){return null}};
-const hsPaket=()=>JSON.stringify({s:hsHik(),a:{ad:opt.ad,ar:opt.ar,rn:opt.rn,hoda:opt.hoda,mod:opt.mod},hk:hkOku()});
+const hsPaket=()=>JSON.stringify({s:hsHik(),a:{ad:opt.ad,ar:ARB[opt.ar]?.sakli?opt.arE||0:opt.ar,rn:opt.rn,hoda:opt.hoda,mod:opt.mod},hk:hkOku()});
 const hsCoz=c=>{try{const p=JSON.parse(c.s);return p&&typeof p=='object'?p:null}catch(e){return null}};
 const hsBosmu=s=>!s||!s.q&&!Object.keys(s.f||{}).length&&(s.seen||[]).length<2;
 function hsUygula(c,hikaye=true){// sunucudakini bu cihaza yaz; üstüne yazılan ilerleme yedekte kalır
   const p=hsCoz(c);if(!p)return false;const es=hsHik();
   try{if(hikaye){if(es&&!hsBosmu(es)&&JSON.stringify(es)!=JSON.stringify(p.s))localStorage.setItem(YEDEK,JSON.stringify({z:Date.now(),s:es}));if(p.s&&p.s.v==1)localStorage.setItem('yenikoy1',JSON.stringify(p.s));else localStorage.removeItem('yenikoy1')}
     const a=hkOku(),b=p.hk&&typeof p.hk=='object'?p.hk:{};for(const k in b)if(/^[A-Z0-9]{4,8}$/.test(k)&&b[k]&&(!a[k]||b[k].z>a[k].z))a[k]=b[k];localStorage.setItem('yenikoy-hk',JSON.stringify(a));
-    const q=p.a||{};if(typeof q.ad=='string'&&q.ad)opt.ad=q.ad.slice(0,16);if(Number.isInteger(q.ar)&&ARB[q.ar])opt.ar=q.ar;opt.rn=Number.isInteger(q.rn)&&RENK[q.rn]?q.rn:undefined;if(/^[A-Z0-9]{4,8}$/.test(q.hoda||''))opt.hoda=q.hoda;opt.mod=Array.isArray(q.mod)?q.mod.filter(i=>ARB[i]):undefined;localStorage.setItem('yenikoy-ayar',JSON.stringify(opt))}catch(e){return false}
+    const q=p.a||{};if(typeof q.ad=='string'&&q.ad)opt.ad=q.ad.slice(0,16);if(Number.isInteger(q.ar)&&ARB[q.ar]&&!ARB[q.ar].sakli)opt.ar=q.ar;opt.rn=Number.isInteger(q.rn)&&RENK[q.rn]?q.rn:undefined;if(/^[A-Z0-9]{4,8}$/.test(q.hoda||''))opt.hoda=q.hoda;opt.mod=Array.isArray(q.mod)?q.mod.filter(i=>ARB[i]):undefined;localStorage.setItem('yenikoy-ayar',JSON.stringify(opt))}catch(e){return false}
   const h=HS.h;h.n=c.n;h.r=c.r;h.d=0;h.z=Date.now();HS.gid=hsPaket();hsYaz();return true}
 const hsYenile=()=>{noSave=true;$('kar').style.opacity=1;location.reload()};
 /* ---------- gönderme ---------- */
