@@ -316,8 +316,8 @@ function interact(){if(pl.sit){kalk();return}if(cur){if(cur.p&&!pl.car&&!cur.l?.
 
 /* ---------- harita ---------- */
 let baseMap,mv={x:0,z:0,s:.12};
-function makeMap(){const c=document.createElement('canvas');c.width=4096;c.height=2304;const w=NX-1,q=NZ-1,g=c.getContext('2d'),im=g.createImageData(w,q);for(let j=0;j<q;j++)for(let i=0;i<w;i++){const k=j*NX+i,h=HH[k],s=clamp(.78+(HH[k+1]-h)*-.018+(HH[k+NX]-h)*-.018,.35,1.2),m=lakeM[k]&&h<W.L[lakeM[k]-1]+1,t=clamp((h-840)/600,0,1),o=(j*w+i)*4;const a=m?[92,140,170]:[lerp(168,196,t)*s,lerp(180,172,t)*s,lerp(122,130,t)*s];im.data.set([...a,255],o)}
-  const t=document.createElement('canvas');t.width=w;t.height=q;t.getContext('2d').putImageData(im,0,0);g.imageSmoothingQuality='high';g.drawImage(t,0,0,4096,2304);const k=4096/GX;g.setTransform(k,0,0,k,-X0*k,-Z0*k);g.lineCap=g.lineJoin='round';for(const p of W.res){poly(g,p);g.fillStyle='#c98f6a88';g.fill()}g.fillStyle='#7a3f2e';for(const b of W.b)if(inB(b))g.fillRect(b[0]-7,-b[1]-7,14,14);g.strokeStyle='#4f86a6';for(const w of W.wat){g.lineWidth=Math.max(10,w[0]);line(g,w,1)}
+function makeMap(){const c=document.createElement('canvas'),W2=touch?2048:4096,H2=touch?1152:2304;c.width=W2;c.height=H2;const w=NX-1,q=NZ-1,g=c.getContext('2d'),im=g.createImageData(w,q);for(let j=0;j<q;j++)for(let i=0;i<w;i++){const k=j*NX+i,h=HH[k],s=clamp(.78+(HH[k+1]-h)*-.018+(HH[k+NX]-h)*-.018,.35,1.2),m=lakeM[k]&&h<W.L[lakeM[k]-1]+1,t=clamp((h-840)/600,0,1),o=(j*w+i)*4;const a=m?[92,140,170]:[lerp(168,196,t)*s,lerp(180,172,t)*s,lerp(122,130,t)*s];im.data.set([...a,255],o)}
+  const t=document.createElement('canvas');t.width=w;t.height=q;t.getContext('2d').putImageData(im,0,0);g.imageSmoothingQuality='high';g.drawImage(t,0,0,W2,H2);t.width=t.height=1;const kx=W2/GX,ky=H2/GZ;g.setTransform(kx,0,0,ky,-X0*kx,-Z0*ky);g.lineCap=g.lineJoin='round';for(const p of W.res){poly(g,p);g.fillStyle='#c98f6a88';g.fill()}g.fillStyle='#7a3f2e';for(const b of W.b)if(inB(b))g.fillRect(b[0]-7,-b[1]-7,14,14);g.strokeStyle='#4f86a6';for(const w of W.wat){g.lineWidth=Math.max(10,w[0]);line(g,w,1)}
   for(const[cl,w,co]of[[5,6,'#8a7a5a'],[4,7,'#8f7f60'],[3,10,'#f4efe2'],[2,12,'#fff'],[1,20,'#ffe9a8'],[0,36,'#d9542f']]){g.strokeStyle=co;g.lineWidth=w;for(const r of W.roads)if(r[0]==cl)line(g,r,3)}baseMap=c}
 function mapToggle(){const o=$('har').classList.contains('hid');show('har',o);busy=o;if(!o)mapSel=null;if(o){document.exitPointerLock?.();mv.x=pl.x;mv.z=pl.z;$('har').querySelector('p').textContent=haritaYazi();drawMap()}else lock()}
 $('hk').onclick=mapToggle;
@@ -414,38 +414,80 @@ function gpuBak(){try{const x=document.createElement('canvas').getContext('webgl
   const m=s.match(/ANGLE \([^,]*, (.*?)(?: \(0x| Direct3D| Vulkan|, |\)$)/);gpu.ad=(m?m[1]:s).replace(/^ANGLE Metal Renderer: /,'');gpu.yaz=/swiftshader|llvmpipe|basic render|software/i.test(s);gpu.dahili=/intel(?!.*arc)|radeon(\(tm\))? (graphics|vega|[67]\d0m|8\d0m)|mali|adreno|powervr/i.test(s)}catch(e){}}
 function setG(i){kal=i;const q=KAL[i];const m=opt.ciz||1;U.kes=Math.min(q.cut*m,300);U.cut.value=U.kes;U.near.value=q.near*clamp(m,.7,1.3);U.uzak=q.uz*m;U.det=q.det;setGrass(Math.min(GM,Math.round(q.gr*Math.sqrt(m)/2)*2),Math.min(280,q.cu*m));// m: çizim mesafesi ayarı
   const s=sun.shadow;if(q.sh&&s.mapSize.x!=q.sh){s.mapSize.set(q.sh,q.sh);if(s.map){s.map.dispose();s.map=null}}sun.castShadow=q.sh>0;ren.shadowMap.needsUpdate=true;tcx=celX=araX=DERE.kx=1e9;size()}
-function size(){const w=innerWidth,h=innerHeight,q=KAL[kal];ren.setPixelRatio(Math.min(devicePixelRatio||1,q.pr,Math.sqrt(q.mp*1e6/(w*h)))*auto);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!$('har').classList.contains('hid'))drawMap()}
+let glKayip=false,gpuAday=[],gpuT=0;
+function glKoptu(e){// ekran kartı bağlantısı kopunca ilerlemeyi sakla, çizimi durdur
+  e.preventDefault();if(glKayip)return;glKayip=true;
+  try{if(play&&!noSave&&!mode&&!ODA&&cars.length)S.cars=cars.map(c=>c.T?[c.x,c.z,c.yaw,c.T.yaw]:[c.x,c.z,c.yaw]);save();if(typeof hsGonder=='function')hsGonder(true)}catch(x){}
+  document.exitPointerLock?.();
+  let oto=false;
+  if(!document.hidden)try{const k='yenikoy-gl',now=Date.now(),son=+sessionStorage.getItem(k)||0;if(now-son>60000){sessionStorage.setItem(k,String(now));oto=true}}catch(x){}
+  if(oto){noSave=true;location.reload();return}
+  $('kar').style.opacity=0;
+  const p=document.createElement('div');p.className='per';p.style.zIndex='40';
+  p.innerHTML='<div class="kut"><h2>Görüntü durdu</h2><div class="d"><p>Ekran kartı bağlantısı koptu. İlerlemen kaydedildi.</p><button class="ana" type="button">Yeniden aç</button></div></div>';
+  p.querySelector('button').onclick=()=>{noSave=true;location.reload()};
+  document.body.append(p);
+}
+const gorunurMu=o=>{let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent}return false};
+function gpuAdayKur(){// açılışta bir kez: durağan ve 20 KB üstü geometriler
+  gpuAday=[];const haric=new Set([...cars.map(c=>c.g),...TREY.map(t=>t.g),...traf.map(c=>c.g),...Object.values(TRH).flat(),OTO.b,IS.yolda&&IS.yolda.g].filter(Boolean));
+  const haricMi=o=>{for(let p=o;p;p=p.parent)if(haric.has(p))return true;return false};
+  const kul=new Map(),sec=new Set();
+  scene.traverse(o=>{if(!o.isMesh||!o.geometry)return;const p=o.geometry.attributes.position;if(!p||!p.array||p.array.byteLength<=20480)return;
+    let l=kul.get(o.geometry);if(!l)kul.set(o.geometry,l=[]);l.push(o);
+    if(!o.isInstancedMesh&&!o.isSkinnedMesh&&!haricMi(o))sec.add(o.geometry)});
+  for(const g of sec)gpuAday.push({g,m:kul.get(g),t:-1,d:false});
+}
+function gpuBosalt(now=performance.now()/1000){// 8 sn görünmeyen büyük geometrilerin GPU belleğini bırak
+  for(let i=0;i<gpuAday.length;i++){const a=gpuAday[i];let v=false;
+    for(let j=0;j<a.m.length;j++)if(gorunurMu(a.m[j])){v=true;break}
+    if(v){a.t=-1;a.d=false}else if(!a.d){if(a.t<0)a.t=now;else if(now-a.t>=8){a.g.dispose();a.d=true}}}
+}
+function size(){if(glKayip)return;const w=innerWidth,h=innerHeight,q=KAL[kal];ren.setPixelRatio(Math.min(devicePixelRatio||1,q.pr,Math.sqrt(q.mp*1e6/(w*h)))*auto);ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();if(!$('har').classList.contains('hid'))drawMap()}
 // sayaç elle artırılır: gölge çizilmeyen karede de iskelet ve ağaç listeleri güncellensin
-const ciz=()=>{ren.info.render.frame++;ren.render(scene,cam)};
+const ciz=()=>{if(glKayip)return;ren.info.render.frame++;ren.render(scene,cam)};
 let last=0,slow=1/60,sT=0,fc=0;
-function loop(ts){requestAnimationFrame(loop);const raw=(ts-last)/1000;last=ts;dt=clamp(raw,.001,.05);
+function loop(ts){if(glKayip)return;requestAnimationFrame(loop);const raw=(ts-last)/1000;last=ts;dt=clamp(raw,.001,.05);
   // akıcı değilse önce çözünürlük, sonra ayrıntı düşer
   if(play&&raw>0&&raw<1&&!document.hidden){slow=lerp(slow,raw,.05);if(!(opt.gk>=0)){sT=slow>1/42?sT+raw:0;if(sT>1.5){sT=0;slow=1/50;if(auto>.8){auto=.8;size()}else if(kal){auto=1;gO=kal-1;setG(gO);if(opt.gk===undefined){opt.gb=gO;save()}}else if(auto>.65){auto*=.8;size()}}}}
-  frame(dt);if(fc++%KAL[kal].hz==0)ren.shadowMap.needsUpdate=true;ciz()}
+  frame(dt);if(fc++%KAL[kal].hz==0)ren.shadowMap.needsUpdate=true;ciz();
+  if(touch&&gpuAday.length&&ts-gpuT>2500){gpuT=ts;gpuBosalt(ts/1000)}}
 function olc(){// açılışta birkaç kare çizip süresine göre ayar seç
   if(gpu.yaz)return 0;const x=ren.getContext(),px=new Uint8Array(4),t0=performance.now();let b=1e9;for(let i=0;i<9&&performance.now()-t0<450;i++){const a=performance.now();frame(.001);ren.shadowMap.needsUpdate=true;ciz();x.readPixels(0,0,1,1,x.RGBA,x.UNSIGNED_BYTE,px);b=Math.min(b,performance.now()-a)}
   gpu.ms=b;const k=b<7?3:b<14?2:b<28?1:0;return touch?Math.min(k,1):gpu.dahili?Math.min(k,2):k}
 function warm(){// her şeyi baştan ekran kartına yükle ki dönünce takılmasın
-  const ch=[],vs=[],pc=[];scene.traverse(o=>{if(o.frustumCulled&&(o.isMesh||o.isLine||o.isPoints)){ch.push(o);o.frustumCulled=false}if(!o.visible){vs.push(o);o.visible=true}});for(const p of pools)for(const o of[p.L,p.T,p.l,p.t,p.s,p.r])if(o){pc.push([o,o.count]);o.count=1}for(const c of cells)if(!c.yol)c.I.count=1;
+  const ch=[],pc=[];
+  if(!touch){
+    const vs=[];scene.traverse(o=>{if(o.frustumCulled&&(o.isMesh||o.isLine||o.isPoints)){ch.push(o);o.frustumCulled=false}if(!o.visible){vs.push(o);o.visible=true}});for(const p of pools)for(const o of[p.L,p.T,p.l,p.t,p.s,p.r])if(o){pc.push([o,o.count]);o.count=1}for(const c of cells)if(!c.yol)c.I.count=1;
+    cam.position.set(-20,H(-20,30)+3,30);cam.lookAt(0,H(0,-30)+3,-30);cam.updateMatrixWorld();sun.position.set(0,H(0,-25)+300,-25);sun.target.position.set(0,H(0,-25),-26);sun.target.updateMatrixWorld();ren.setSize(64,64,false);ren.compile(scene,cam);
+    for(const L of[0,1,2]){for(const b of bodies)b.G.lod(L);for(const c of cells)if(c.lod&&c.lod[L])c.I.geometry=c.lod[L][1];ren.shadowMap.needsUpdate=true;ciz()}ren.getContext().finish();
+    for(const o of ch)o.frustumCulled=true;for(const o of vs)o.visible=false;for(const[o,n]of pc)o.count=n;celX=1e9;tv0=null;size();return}
+  // dokunmatikte her gölgelendirici bileşimi için tek nesne görünür olsun, uzak geometriler yüklenmesin
+  const seen=new Set(),tut=new Set(),vis=new Map(),setV=(o,v)=>{if(!vis.has(o))vis.set(o,o.visible);o.visible=v};
+  const anahtar=o=>{const m=Array.isArray(o.material)?o.material.map(x=>x.id).join(','):(o.material?o.material.id:''),g=o.geometry?Object.keys(o.geometry.attributes).sort().join(','):'';return m+'|'+g+'|'+(o.isInstancedMesh?'I'+(o.instanceColor?1:0):o.isSkinnedMesh?'S':o.isPoints?'P':o.isLine?'L':'M')+'|'+(o.geometry.morphAttributes&&Object.keys(o.geometry.morphAttributes).length?1:0)+'|'+(o.receiveShadow?1:0)+'|'+(o.castShadow?1:0)};
+  scene.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints)&&o.geometry&&o.material){const k=anahtar(o);if(!seen.has(k)){seen.add(k);tut.add(o)}}});
+  scene.traverse(o=>{if((o.isMesh||o.isLine||o.isPoints||o.isLOD)&&!tut.has(o))setV(o,false)});
+  for(const o of tut){if(o.frustumCulled){ch.push(o);o.frustumCulled=false}setV(o,true);for(let p=o.parent;p&&p!==scene;p=p.parent)setV(p,true);if(o.isInstancedMesh&&o.instanceMatrix.count>0){pc.push([o,o.count]);o.count=1}}
   cam.position.set(-20,H(-20,30)+3,30);cam.lookAt(0,H(0,-30)+3,-30);cam.updateMatrixWorld();sun.position.set(0,H(0,-25)+300,-25);sun.target.position.set(0,H(0,-25),-26);sun.target.updateMatrixWorld();ren.setSize(64,64,false);ren.compile(scene,cam);
-  for(const L of[0,1,2]){for(const b of bodies)b.G.lod(L);for(const c of cells)if(c.lod&&c.lod[L])c.I.geometry=c.lod[L][1];ren.shadowMap.needsUpdate=true;ciz()}ren.getContext().finish();
-  for(const o of ch)o.frustumCulled=true;for(const o of vs)o.visible=false;for(const[o,n]of pc)o.count=n;celX=1e9;tv0=null;size()}
+  for(const L of[0,1,2]){for(const b of bodies)if(tut.has(b.o))b.G.lod(L);for(const c of cells)if(c.lod&&c.lod[L]&&tut.has(c.I))c.I.geometry=c.lod[L][1];ren.shadowMap.needsUpdate=true;ciz()}ren.getContext().finish();
+  for(const o of ch)o.frustumCulled=true;for(const[o,v]of vis)o.visible=v;for(const[o,n]of pc)o.count=n;celX=1e9;tv0=null;size()}
 
+const nefes=()=>new Promise(r=>setTimeout(r,0));
 async function boot(){
   const B=$('bas');
   const r=await fetch(BOLGE.harita);if(!r.ok)throw Error('Harita dosyası alınamadı');W=await r.json();if(document.readyState=='loading')await new Promise(r=>document.addEventListener('DOMContentLoaded',r));await hsBasla();bolgeHazir();B.textContent='Dağlar yükseliyor';await new Promise(r=>setTimeout(r,20));
   HH=undelta(await inflate(W.near),NX,NZ,10);if(KOY){ustaDuzle();meydanDuzle();islerDuzle()}const far=undelta(await inflate(W.far),151,151,5);lakeM=await inflate(W.m);const fm=await inflate(W.fm);
   try{await Promise.race([Promise.all([document.fonts.load('700 64px "Barlow Condensed"'),document.fonts.load('800 100px "Barlow Condensed"')]),new Promise(r=>setTimeout(r,2500))])}catch(e){}
   gpuBak();const zayif=gpu.yaz||gpu.dahili||touch;if(zayif)THREE.ShaderChunk.shadowmap_pars_fragment=THREE.ShaderChunk.shadowmap_pars_fragment.replace(/(uv -= f \* texelSize;)[\s\S]*?(#elif defined\( SHADOWMAP_TYPE_VSM \))/,'$1\nshadow=mix(mix(texture2DCompare(shadowMap,uv,shadowCoord.z),texture2DCompare(shadowMap,uv+vec2(dx,0.),shadowCoord.z),f.x),mix(texture2DCompare(shadowMap,uv+vec2(0.,dy),shadowCoord.z),texture2DCompare(shadowMap,uv+texelSize,shadowCoord.z),f.x),f.y);\n$2');noiseTex();
-  ren=new THREE.WebGLRenderer({canvas:$('g'),antialias:!zayif,powerPreference:'high-performance'});ren.shadowMap.autoUpdate=false;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.92;
+  ren=new THREE.WebGLRenderer({canvas:$('g'),antialias:!zayif,powerPreference:'high-performance'});$('g').addEventListener('webglcontextlost',glKoptu,false);ren.shadowMap.autoUpdate=false;ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=.92;
   scene=new THREE.Scene;scene.fog=new THREE.FogExp2(0xffffff,4.2e-5);cam=new THREE.PerspectiveCamera(62,1,.12,60000);
-  sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);const sc=sun.shadow.camera;sc.left=sc.bottom=-62;sc.right=sc.top=62;sc.near=180;sc.far=470;sun.shadow.bias=-.00025;sun.shadow.normalBias=.03;hemi=new THREE.HemisphereLight(0xffffff,0x888888,1);head=new THREE.SpotLight(0xffeecb,0,90,.5,.6,1.3);scene.add(sun,sun.target,hemi,head,head.target);sun.dir=new V3(0,1,0);
+  sun=new THREE.DirectionalLight(0xffffff,3);sun.castShadow=true;{const sh=touch?1024:2048;sun.shadow.mapSize.set(sh,sh)}const sc=sun.shadow.camera;sc.left=sc.bottom=-62;sc.right=sc.top=62;sc.near=180;sc.far=470;sun.shadow.bias=-.00025;sun.shadow.normalBias=.03;hemi=new THREE.HemisphereLight(0xffffff,0x888888,1);head=new THREE.SpotLight(0xffeecb,0,90,.5,.6,1.3);scene.add(sun,sun.target,hemi,head,head.target);sun.dir=new V3(0,1,0);
   vMat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true}),.0);
-  B.textContent='Köylüler geliyor';const chP=Promise.all([loadChars(),modelYukle()]);yolHazirla();kavsakHazirla();tesviyeKur();masks();makeSky();makeTerrain();await chP;makeWater(makeFar(far,fm));B.textContent='Köy kuruluyor';await new Promise(r=>setTimeout(r,20));
-  makeRoads();tesviyeCiz(araziMat);dereKur();kavsakKur();makeBuildings();dereKiyi();trafikKur();if(KOY){meydanHazir();islerHazir()}yakKur();makeMosques();if(KOY)noGrass.push([-22.2,-4.2,2.7,7.5]);await makeTrees();makeGrass();makePower();if(KOY)makeDams();makeSnow();
+  B.textContent='Köylüler geliyor';const chP=Promise.all([loadChars(),modelYukle()]);yolHazirla();await nefes();kavsakHazirla();await nefes();tesviyeKur();await nefes();masks();await nefes();makeSky();makeTerrain();await nefes();await chP;makeWater(makeFar(far,fm));B.textContent='Köy kuruluyor';await new Promise(r=>setTimeout(r,20));
+  makeRoads();await nefes();tesviyeCiz(araziMat);await nefes();dereKur();await nefes();kavsakKur();await nefes();makeBuildings();await nefes();dereKiyi();trafikKur();await nefes();if(KOY){meydanHazir();islerHazir()}yakKur();await nefes();makeMosques();if(KOY)noGrass.push([-22.2,-4.2,2.7,7.5]);await makeTrees();await nefes();makeGrass();makePower();await nefes();if(KOY)makeDams();makeSnow();
   await hkYukle();if(!KOY)setupPlaces();const cocuk=scene.children.length;koyYok=!KOY;buildHouse();house.dish.rotation.y=S.f.ant?-174*Math.PI/180:2.2;if(KOY)setupPlaces();if(ODA&&!HK.on)S.seen=places.map(p=>p.n);setupCars();house.l1p=house.l1.position.clone();setupIT();setupPeople();setupAnimals();if(S.q>11||S.f.yem){layEggs();if(S.q>11)eggs.forEach(e=>e.visible=false);else S.eggs=0}if(S.q>7){house.fire.visible=true}if(S.q>2){house.tv.on=S.f.ant?true:false}if(S.q==3||S.q==4)house.tv.on=true;if(S.q>0){house.gOpen=true;house.gc.on=false}if(S.f.dem&&!S.f.cay)house.glasses.visible=true;hkKur();if(!KOY){koyuGizle(cocuk);koyYok=false}
-  me=person({m:'oyuncu'});scene.add(me);me.position.set(1,-999,0);esya();if(KOY){setupBus();ustaKur();meydanKur();islerKur()}makeMap();await ekYukle();B.textContent='Son hazırlık';await new Promise(r=>setTimeout(r,20));setSun(S.t,S.winter,0);dereMaske(GY[0],GY[1]-14,1);updTrees(GY[0],GY[1]-14,1);updGrass(GY[0],GY[1]-14);traffic(0);warm();if(opt.gk===undefined&&opt.g>=0)opt.gk=opt.g;gO=gpu.yaz?0:opt.gk<0?(setG(2),olc()):opt.gb??2;setG(opt.gk>=0?opt.gk:gO);addEventListener('resize',size);uyar();
-  U.snow.value=S.winter?1:0;requestAnimationFrame(loop);B.disabled=false;B.textContent=ODA?'Odaya gir':!KOY||GELDI?'Yola devam et':S.q?'Kaldığın yerden devam':'Köye gir';girisKur();hsDurum();if(HS.cak)hsSec();
+  me=person({m:'oyuncu'});scene.add(me);me.position.set(1,-999,0);esya();if(KOY){setupBus();ustaKur();meydanKur();islerKur()}await nefes();makeMap();await ekYukle();B.textContent='Son hazırlık';await new Promise(r=>setTimeout(r,20));setSun(S.t,S.winter,0);dereMaske(GY[0],GY[1]-14,1);updTrees(GY[0],GY[1]-14,1);updGrass(GY[0],GY[1]-14);traffic(0);await nefes();warm();if(touch)gpuAdayKur();await nefes();if(opt.gk===undefined&&opt.g>=0)opt.gk=opt.g;gO=gpu.yaz?0:opt.gk<0?(setG(touch?1:2),olc()):opt.gb??(touch?1:2);setG(opt.gk>=0?opt.gk:gO);addEventListener('resize',size);uyar();
+  if(glKayip)return;U.snow.value=S.winter?1:0;requestAnimationFrame(loop);B.disabled=false;B.textContent=ODA?'Odaya gir':!KOY||GELDI?'Yola devam et':S.q?'Kaldığın yerden devam':'Köye gir';girisKur();hsDurum();if(HS.cak)hsSec();
   B.onclick=async()=>{if(play||!girisOnce())return;snd.init();play=true;garajBit();show('ac',0);show('hud',1);if(touch)show('dok',1);if(ODA)onBasla();else if(S.p){pl.x=S.p[0];pl.z=S.p[2];pl.y=S.p[1]+.1}else if(KOY)tp(4.4,-11.5,0);if(GELDI||!KOY&&(ODA||!S.p))vardin();updTrees(pl.x,pl.z,1);lock();if(KOY&&!S.q)toast('Yeniköy. Ev hâlâ yerli yerinde.','',4500);if(touch&&tamVar()&&!tamMi())tamEkran()};
   setInterval(()=>{if(play&&ODA)hkSakla();if(play&&!noSave&&!mode&&!ODA){S.cars=cars.map(c=>c.T?[c.x,c.z,c.yaw,c.T.yaw]:[c.x,c.z,c.yaw]);save()}},8000);
 }

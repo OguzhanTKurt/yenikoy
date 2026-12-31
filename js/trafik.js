@@ -366,10 +366,10 @@ function parkKur(){
     const r=-Math.atan2(dz,dx),y=groundT(x,z),e=Math.atan2(H(x+dx*2,z+dz*2)-H(x-dx*2,z-dz*2),4);
     const col=RENKLER[Math.floor(hash(Math.round(x*7)+3,Math.round(z*7)+5)*5)];
     py.ekle(x,y,z,r,[1,1,1],col,e);
-    const k=Math.floor(x/80)+','+Math.floor(z/80),q=py.B.get(k),arr=q[q.length-1];
+    const k=Math.floor(x/80)+','+Math.floor(z/80);
     const box=boxCollider(x,z,4.05,1.66,r,y-.3,1.6);
     const pk=Math.floor(x/20)*1000+Math.floor(z/20);(pGrid.get(pk)||pGrid.set(pk,[]).get(pk)).push([x,z]);
-    TR.parkL.push({x,z,k,arr,box});
+    TR.parkL.push({x,z,k,box});
   };
   const sehirA=[],koyA=TR.koy.map(()=>[]);
   for(const r of YOL.L){
@@ -411,7 +411,7 @@ function parkDurakTemizle(){
     const p=TR.parkL[i];let sil=false;
     for(let j=0;j<DUR.length;j++){const d=DUR[j];if(Math.hypot(p.x-d.x,p.z-d.z)<14||d.sx!==undefined&&Math.hypot(p.x-d.sx,p.z-d.sz)<10){sil=true;break}}
     if(!sil)continue;deg=1;
-    const q=TR.parkY.B.get(p.k);if(q){const qi=q.indexOf(p.arr);if(qi>=0)q.splice(qi,1)}
+    const q=TR.parkY.B.get(p.k);if(q){const fx=Math.fround(p.x),fz=Math.fround(p.z);for(let o=0;o<q.length;o+=YP)if(q[o+12]==fx&&q[o+14]==fz){if(q.length==YP)TR.parkY.B.delete(p.k);else{const b=new Float32Array(q.length-YP);b.set(q.subarray(0,o));b.set(q.subarray(o+YP),o);TR.parkY.B.set(p.k,b)}break}}
     if(p.box&&p.box.x!==undefined){
       const R=3.5;for(let a=Math.floor((p.x-R)/40);a<=Math.floor((p.x+R)/40);a++)for(let b=Math.floor((p.z-R)/40);b<=Math.floor((p.z+R)/40);b++){
         const l=bGrid.get(a*1000+b);if(l){const bi=l.indexOf(p.box);if(bi>=0)l.splice(bi,1)}
