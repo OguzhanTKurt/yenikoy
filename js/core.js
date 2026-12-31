@@ -396,7 +396,7 @@ function makeRoads(){
     for(let k=0;k<=n;k++)for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){const key=Math.floor((lerp(a[0],b[0],k/n)+ox*6)/40)*1000+Math.floor((lerp(a[1],b[1],k/n)+oz*6)/40);if(!seen.has(key)){seen.add(key);(rGrid.get(key)||rGrid.set(key,[]).get(key)).push(s)}}}
   // yakında sık, uzakta seyrek örnekli yol; yükseltilmiş köprüler OTOYOL tarafından 3B tabliye olarak çizilir
   const Lz=L.filter(r=>!r._kopru);
-  ribbons(Lz,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(Lz.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(Lz.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,6000);ribbons(Lz.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,3200);
+  ribbons(Lz,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(Lz.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(Lz.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?6000:3400);ribbons(Lz.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?3200:1900);
   // trafik için ana yol zincirleri
   const M=L.filter(r=>r.c==0&&r.p.length>1);const st=new Map();M.forEach(r=>{const k=r.p[0].map(Math.round).join();(st.get(k)||st.set(k,[]).get(k)).push(r)});
   // her yol parçası tek zincirde: iki araç aynı şeritte üst üste binmesin. Önce başı boşta olanlardan başla

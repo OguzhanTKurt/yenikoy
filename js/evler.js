@@ -223,7 +223,8 @@ function makeBuildings(){
     ev(i,x,-n,a,d,r,f,rf,wl,null,k||0)});
   if(KOY)for(const e of EK)ev(-1,e.x,e.z,e.a,e.d,e.r,1,1,1,e);
   for(const k of KAPIL)merdiven(Y.bas,...k);
-  inst(gBox,wm,w,{kind:kd});for(const k in ct)inst(CATI[k],cm,ct[k].l,{kind:ct[k].k});inst(gBox,pm,duz);inst(CATI.ucgen,pm,uc.filter(o=>!o.m),{far:1500});
+  // büyük şehirde her bina haritanın öbür ucundan çizilmesin: önce çatı kenarları, sonra çatılar, en son duvarlar kapanır
+  const uz=KOY?[{},{},{}]:[{far:7000},{far:5000},{far:1300,cell:700}];inst(gBox,wm,w,{kind:kd,...uz[0]});for(const k in ct)inst(CATI[k],cm,ct[k].l,{kind:ct[k].k,...uz[1]});inst(gBox,pm,duz,uz[2]);inst(CATI.ucgen,pm,uc.filter(o=>!o.m),{far:1500});
   if(KOY)avlular();
 }
 /* ---------- bahçe duvarı, tel çit, müştemilat (uydu karesinden) ---------- */
@@ -314,7 +315,7 @@ function makeMosques(){
     const ust=T-4.4;G(.92,.92,ust-.12,ust,ks);mcn(l,.90,4.3,mx,ust+2.15,mz,lead);for(let i=0;i<3;i++)msp(l,.15-.03*i,.15-.03*i,.15-.03*i,mx,ust+4.35+i*.26,mz,0xc9a24a);
     if(hero)for(const[y,r]of[[10.1,.985],[10.9,.98],[11.7,.975],[12.5,.965],[16,.835],[16.8,.83],[17.6,.825],[18.4,.82],[22.2,.70],[23,.695]])G(r+.012,r+.012,y,y+.36,ko);
     const uz=buf(),g8=(r1,r2,y0,y1,c)=>mPut(uz,getC(r2,r1,y1-y0,8,true),mx,(y0+y1)/2,mz,c);mbx(uz,W,h+3,D,0,h/2-1.5,0,cr);mPut(uz,getS(12,6),0,h+.7,dz,lead,0,0,0,R,R*1.05,R);g8(1.4,.95,0,s1-1,go);g8(1.55,1.55,s1-.6,s1+.9,go);g8(.84,.79,s1+.9,s2-1,go);g8(1.4,1.4,s2-.6,s2+.9,go);g8(.70,.66,s2+.9,ust,go);mcn(uz,.9,4.3,mx,ust+2.15,mz,lead);
-    const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);dondur(o);
+    const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);dondur(o);if(!KOY)cells.push({yol:1,I:o,x:m.x,z:m.z,min:0,far:3500});
     const cx=Math.cos(m.r),sx=Math.sin(m.r);boxCollider(m.x+mx*cx+mz*sx,m.z-mx*sx+mz*cx,2.7,2.7,m.r,m.y,25);
     if(hero){// bahçedeki tuğla odunluk ve mavi demir çit (yoldan görünen)
       const q=buf(),X=-9.6,Z=17.2,y=H(X,Z);mbx(q,3.4,2.3,2.5,X,y+.95,Z,0x9a5c43);mbx(q,3.9,.08,3.1,X,y+2.2,Z,0x8f9da4,.09);mbx(q,.9,1.75,.06,X-.6,y+.85,Z-1.27,0x5b4633);boxCollider(X,Z,3.4,2.5,0,y,2.2);
