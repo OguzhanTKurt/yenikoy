@@ -343,7 +343,7 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         // (c) KOY dışında: varis ve koyde araçlar
         if(!KOY){
           if(BOLGE.varis){
-            const[vx,vz]=BOLGE.varis,m=places.find(p=>p.t=='town')||places[0];
+            const[vx,vz]=BOLGE.varis,m=places.find(p=>p.n=='İzmit')||places.find(p=>p.t=='town')||places[0];
             iste(roadAt(vx,vz),'varis yolda değil');iste(!insideB(vx,vz),'varis bina içinde');
             if(m)iste(Math.hypot(vx-m.x,vz-m.z)<6000,'varis merkeze 6 km\'den uzak');
           }

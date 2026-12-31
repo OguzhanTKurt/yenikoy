@@ -301,7 +301,8 @@ function trHam(ch,u,out,ken=0){
   out.h=Math.atan2(-(TR.qb.x-TR.qa.x),-(TR.qb.z-TR.qa.z));
   return out;
 }
-function trTipSec(ch,c,k){
+function trTipSec(ch,c,k){const y=trTipHam(ch,c,k);return!KOY&&y==11?5:y}// şehirde traktör trafiğe çıkmaz
+function trTipHam(ch,c,k){
   const h=karma(c,k+5000);
   if(ch.cl==0){if(h<.54)return Math.floor(h/.54*5);if(h<.62)return 5;if(h<.76)return h<.69?6:7;if(h<.87)return 8;return h<.94?9:10}
   if(ch.cl==1){if(h<.48)return Math.floor(h/.48*5);if(h<.59)return 5;if(h<.76)return h<.68?6:7;if(h<.86)return 8;if(h<.94&&ch.w>=6)return h<.90?9:10;return 11}

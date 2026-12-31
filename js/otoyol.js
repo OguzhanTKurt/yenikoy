@@ -293,8 +293,8 @@ OTOYOL.hazirla=function(){
       const d1x=qp.x-qn.x,d1z=qp.z-qn.z,l1=Math.hypot(d1x,d1z)||1;
       const eg=(qn.y-q0.y)/(tot||1);
       OTOYOL.agizlar.push(
-        {x:q0.x,z:q0.z,tx:d0x/l0,tz:d0z/l0,hw:hw+.6,boy:Math.min(120,a0+6),y0:q0.y,egim:eg,t},
-        {x:qn.x,z:qn.z,tx:d1x/l1,tz:d1z/l1,hw:hw+.6,boy:Math.min(120,a1+6),y0:qn.y,egim:-eg,t}
+        {x:q0.x,z:q0.z,tx:d0x/l0,tz:d0z/l0,hw:hw+.6,boy:Math.min(120,tot*.5),y0:q0.y,egim:eg,t},
+        {x:qn.x,z:qn.z,tx:d1x/l1,tz:d1z/l1,hw:hw+.6,boy:Math.min(120,tot*.5),y0:qn.y,egim:-eg,t}
       );
     }
   }
