@@ -520,18 +520,34 @@ function kotUzlas(gRoad){
   const T0_=performance.now();let N=0;for(const k of K){k._b=N;N+=k.st.length}
   const Y=new Float64Array(N),Y0=new Float64Array(N),MN=new Float64Array(N),ES=[],AR=[],SB=[],EG=[];
   for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i;Y[n]=Y0[n]=q.y;MN[n]=zeminH(q.x,q.z)+RO[k.c]+.02;if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))MN[n]=q.y;if(i)EG.push(n-1,n,Math.max(.5,q.s-k.st[i-1].s)*.068)});
+  const YA=Y0.slice(); // ilk kotlar: kesişme açıklığı bunlara göre aranır
+  // düğümler: aynı noktada biten uçlar bağlıdır. Zemin yolu da oradaysa hepsi yere iner; yoksa alçakta kalan uç yükseğe çıkar
+  const PIN=new Set(),oz=new Set();for(const k of K)if(k.oz)for(const r of k.oz)oz.add(r);
+  const zUc=new Map();for(const r of YOL.L){if(r.br!==0||r._kopru||r.c>4||r.halka||r.p.length<2)continue;for(const p of[r.p[0],r.p[r.p.length-1]]){const a=Math.round(p[0]/4)+','+Math.round(p[1]/4);(zUc.get(a)||zUc.set(a,[]).get(a)).push({p,r})}}
+  const zVar=(q,f,d)=>{const a=Math.round(q.x/4),b=Math.round(q.z/4);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const o of zUc.get((a+u)+','+(b+v))||[])if(Math.hypot(o.p[0]-q.x,o.p[1]-q.z)<d&&f(o.r))return true;return false};
+  const DG=[],DH=new Map();for(const k of K)for(const i of[0,k.st.length-1]){const q=k.st[i],a=Math.round(q.x/3),c=Math.round(q.z/3);let d;for(let u=-1;u<=1&&!d;u++)for(let v=-1;v<=1&&!d;v++)d=(DH.get((a+u)+','+(c+v))||[]).find(d=>Math.hypot(d.q.x-q.x,d.q.z-q.z)<1.2);if(!d){d={q,u:[]};DG.push(d);(DH.get(a+','+c)||DH.set(a+','+c,[]).get(a+','+c)).push(d)}d.u.push({k,i})}
+  const acik=[];for(const d of DG){
+    const yer=zVar(d.q,r=>!oz.has(r),1.5),fark=Math.max(...d.u.map(({k,i})=>Y0[k._b+i]-MN[k._b+i]));
+    if(yer&&fark<3||d.u.length<2&&fark<.5){for(const{k,i}of d.u){const n=k._b+i;Y[n]=Y0[n]=MN[n];PIN.add(n)}}else if(d.u.length>1)acik.push(d)}
+  const BAG=new Set(); // düğümde birleşen yapılar arasında açıklık aranmaz
+  for(const d of acik)for(const a of d.u)for(const b of d.u)BAG.add(a.k._b+','+b.k._b);
+  for(const d of acik){
+    let h=-1e9;for(const{k,i}of d.u){const M=k.st.length-1;h=Math.max(h,Y0[k._b+i],Y0[k._b+(i?Math.max(0,M-3):Math.min(M,3))])}
+    for(const{k,i}of d.u){if(h-Y0[k._b+i]<1.2)continue;const s=k.st[i].s;k.st.forEach((q,j)=>{const n=k._b+j,y=h-.06*Math.abs(q.s-s);if(y>Y0[n]&&!PIN.has(n))Y[n]=Y0[n]=y})}}
+  // rampa, kendi izlemediği bir zemin yolunun bağlandığı kavşaktan yerden geçer
+  for(const k of K)if(k.oz)k.st.forEach((q,i)=>{const n=k._b+i;if(Y0[n]-MN[n]<3&&zVar(q,r=>!k.oz.has(r),3))SB.push(n)});
   // yol çiftleri: paralel ve asfaltı çakışan -> eşit kot; kesişen -> aradaki açıklık korunur
   for(const k of K){let yer=[];k.st.forEach((q,i)=>{
     const n=k._b+i,l=OTOYOL.kGrid.get(GKEY(q.x,q.z,40)),gor=new Map();
     if(l)for(const ch of l){const o=ch.k;if(o===k)continue;for(let m=ch.i0;m<=ch.i1;m++){const A=o.st[m],B=o.st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,u=((q.x-A.x)*dx+(q.z-A.z)*dz)/l2;if(u<-.02||u>1.02)continue;const t=clamp(u,0,1),la=Math.hypot(q.x-A.x-dx*t,q.z-A.z-dz*t);if(la>k.hw+o.hw+.4)continue;const e=gor.get(o);if(!e||la<e.la)gor.set(o,{la,a:o._b+m,t,dot:Math.abs((dx*q.tx+dz*q.tz)/Math.sqrt(l2))})}}
-    for(const e of gor.values()){const fark=Y0[n]-lerp(Y0[e.a],Y0[e.a+1],e.t);if(e.dot>.82&&Math.abs(fark)<4.4)ES.push([n,e.a,e.t]);else if(fark>=4.4&&e.dot<=.82)AR.push([n,e.a,e.t,Math.min(fark,5.6)])}
+    for(const[o,e]of gor){const fark=Y0[n]-lerp(Y0[e.a],Y0[e.a+1],e.t);if(e.dot>.82&&Math.abs(fark)<4.4)ES.push([n,e.a,e.t]);else if(e.dot<=.82){const f=YA[n]-lerp(YA[e.a],YA[e.a+1],e.t);if(f>=4.4&&!BAG.has(k._b+','+o._b))AR.push([n,e.a,e.t,Math.min(f,5.6)])}}
     // zemin yolu: kendi izlediği yol değilse ve kol henüz ondan ayrılmamışsa zeminde kalır
     let bit=false;const g=gRoad.get(GKEY(q.x,q.z,60));if(g)for(const r of g){if(r.r._kopru||r.c>2||k.oz&&k.oz.has(r.r))continue;const dx=r.b[0]-r.a[0],dz=r.b[1]-r.a[1],l2=dx*dx+dz*dz||1,u=((q.x-r.a[0])*dx+(q.z-r.a[1])*dz)/l2;if(u<0||u>1)continue;const la=Math.hypot(q.x-r.a[0]-dx*u,q.z-r.a[1]-dz*u);if(la>k.hw+r.w/2+.2)continue;const dt=Math.abs((dx*q.tx+dz*q.tz)/Math.sqrt(l2));if(dt>.82&&la>.7)bit=true;else if(dt<=.82&&Y0[n]-MN[n]>4.2)MN[n]=Math.max(MN[n],Math.min(Y0[n],MN[n]+5.4))}
     yer.push(bit&&Y0[n]-(zeminH(q.x,q.z)+RO[k.c])<3.4)});
     // yalnız zemine değen uçtan başlayan kesintisiz çakışma
     for(const yon of[1,-1]){const M=yer.length;let i=yon>0?0:M-1;if(Y0[k._b+i]-MN[k._b+i]>.5)continue;let bos=0;for(;i>=0&&i<M;i+=yon){if(yer[i]){SB.push(k._b+i);bos=0}else if(++bos>4&&Y0[k._b+i]-MN[k._b+i]>.4)break}}}
   // uç uca gelen parçalar
-  const uc=new Map();for(const k of K)for(const i of[0,k.st.length-1]){const q=k.st[i],a=Math.round(q.x),b=Math.round(q.z);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const o of uc.get((a+u)+','+(b+v))||[]){const p=o.q;if(Math.hypot(p.x-q.x,p.z-q.z)<1.2&&Math.abs(p.y-q.y)<4.4)ES.push([k._b+i,o.n,0])}(uc.get(a+','+b)||uc.set(a+','+b,[]).get(a+','+b)).push({q,n:k._b+i})}
+  const uc=new Map();for(const k of K)for(const i of[0,k.st.length-1]){const q=k.st[i],a=Math.round(q.x),b=Math.round(q.z);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const o of uc.get((a+u)+','+(b+v))||[]){const p=o.q;if(Math.hypot(p.x-q.x,p.z-q.z)<1.2)ES.push([k._b+i,o.n,0])}(uc.get(a+','+b)||uc.set(a+','+b,[]).get(a+','+b)).push({q,n:k._b+i})}
   const ZM=new Float64Array(N);for(const k of K)k.st.forEach((q,i)=>ZM[k._b+i]=zeminH(q.x,q.z)+RO[k.c]+.02);
   const say=260;for(let it=0;it<say;it++){
     for(const n of SB)Y[n]+=(ZM[n]-Y[n])*.8;
@@ -540,7 +556,7 @@ function kotUzlas(gRoad){
     for(let i=EG.length-3;i>=0;i-=3){const a=EG[i],b=EG[i+1],h=Y[b]-Y[a],m=EG[i+2];if(h>m){const c=(h-m)/2;Y[a]+=c;Y[b]-=c}else if(h<-m){const c=(h+m)/2;Y[a]+=c;Y[b]-=c}}
     for(let i=0;i<AR.length;i++){const[n,a,t,h]=AR[i],e=h-(Y[n]-lerp(Y[a],Y[a+1],t));if(e>0){Y[n]+=e*.7;Y[a]-=e*.3*(1-t);Y[a+1]-=e*.3*t}}
     if(it<say-40)for(const k of K)for(let i=k._b+1,e=k._b+k.st.length-1;i<e;i++)Y[i]+=((Y[i-1]+Y[i+1])/2-Y[i])*.3;
-    for(let i=0;i<N;i++){const u=Math.max(MN[i],Y0[i]+1.2);if(Y[i]>u)Y[i]=u;if(Y[i]<MN[i])Y[i]=MN[i]}}
+    for(let i=0;i<N;i++){const u=PIN.has(i)?MN[i]:Math.max(MN[i],Y0[i]+1.2);if(Y[i]>u)Y[i]=u;if(Y[i]<MN[i])Y[i]=MN[i]}}
   for(const k of K){k.st.forEach((q,i)=>q.y=Y[k._b+i]);delete k._b}
   OTOYOL.uzlas={N,es:ES.length,ar:AR.length,zemin:SB.length,ms:Math.round(performance.now()-T0_)};
 }
