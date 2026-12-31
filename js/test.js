@@ -9,6 +9,25 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
   await dene('Oyun açılıyor',async()=>{const t=performance.now();while($('bas').disabled&&!/Açılamadı/.test($('bas').textContent)&&performance.now()-t<120000)await bek(200);iste(!$('bas').disabled,$('bas').textContent);return BOLGE.ad+', '+(performance.now()/1000).toFixed(1)+' sn'});
   if(!$('bas').disabled){
     await dene('Harita',()=>{iste(W.roads.length,'yol yok');iste(YOL.L.every(r=>r.p.every(p=>isFinite(p[0]+p[1]))),'yolda bozuk nokta var');let k=0;for(const r of YOL.L)for(const p of r.p)if(!isFinite(groundT(p[0],p[1])))k++;iste(!k,k+' yol noktasında yükseklik yok');return `${W.roads.length} yol, ${W.b.length} yapı, ${W.nt} ağaç, ${W.places.length} yerleşim`});
+    await dene('Gizli araba',()=>{
+      const sx=ARB.findIndex(o=>o.sakli);iste(sx==8,'saklı araba 8. sırada değil');
+      const oAr=opt.ar,oRn=opt.rn,oArE=opt.arE,oAc=GAR.acik,yaz=(s,h=window,ek={})=>{for(const k of s)h.dispatchEvent(new KeyboardEvent('keydown',{key:k,bubbles:true,...ek}))};
+      const inp=document.createElement('input'),ce=document.createElement('div');ce.contentEditable='true';
+      try{
+        GAR.acik=false;opt.ar=0;opt.rn=undefined;arabaKur();arabaYaz();
+        const acikN=ARB.filter(o=>!o.sakli).length,g1=new Set,g2=new Set;
+        for(let i=0;i<ARB.length+2;i++){$('ari').click();iste(!ARB[opt.ar].sakli,'ileri okta saklı arabaya geldi');g1.add(opt.ar)}
+        for(let i=0;i<ARB.length+2;i++){$('arg').click();iste(!ARB[opt.ar].sakli,'geri okta saklı arabaya geldi');g2.add(opt.ar)}
+        iste(g1.size==acikN&&g2.size==acikN,'oklarla tüm açık arabalar gezilmedi');
+        document.body.append(inp,ce);inp.focus();yaz('skyline',inp);iste(!GAR.acik&&opt.ar!=sx,'input içindeyken açıldı');
+        ce.focus();yaz('skyline',ce);iste(!GAR.acik&&opt.ar!=sx,'contenteditable içindeyken açıldı');
+        inp.remove();ce.remove();document.activeElement?.blur?.();
+        yaz('skyline',window,{ctrlKey:true});iste(!GAR.acik&&opt.ar!=sx,'Ctrl ile açıldı');
+        yaz('skyline');iste(GAR.acik&&opt.ar==sx&&cars[0].tip==sx,'skyline yazılınca açılmadı');
+        GAR.acik=false;opt.ar=0;arabaKur();yaz('SKYLİNE');iste(GAR.acik&&opt.ar==sx,'büyük Türkçe harfle açılmadı');
+        return ARB[sx].ad;
+      }finally{inp.remove();ce.remove();GAR.acik=oAc;opt.ar=oAr;opt.rn=oRn;if(oArE===undefined)delete opt.arE;else opt.arE=oArE;arabaKur();arabaYaz()}
+    });
     await dene('Oyuna giriş',async()=>{$('bas').onclick();await bek(300);iste(play,'oyun başlamadı');git(.5)});
     await dene('Yürüme',()=>{if(pl.car)leave(true);const y=roadside(...(KOY?[-30,8]:basla()),3,3);tp(y[0],y[1],y[2]);const x=pl.x,z=pl.z;K.KeyW=1;git(2);K.KeyW=0;const d=Math.hypot(pl.x-x,pl.z-z);iste(d>1,'karakter yürümüyor');iste(isFinite(pl.y),'yükseklik bozuk');return d.toFixed(1)+' m'});
     await dene('Dereler',()=>{if(!W.wat||!W.wat.length||!DERE.list.length)return['atla','dere yok'];if(pl.car)leave(true);let p=null;bulD:for(const r of DERE.list)for(let i=2;i<r.P.length-2;i++){const q=r.P[i];if(q[0]>X0+120&&q[0]<X1-120&&q[1]>Z0+120&&q[1]<Z1-120&&!roadAt(q[0],q[1])&&!lakeAt(q[0],q[1])){p=q;break bulD}}
