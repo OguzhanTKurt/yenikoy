@@ -4,7 +4,9 @@ const $=i=>document.getElementById(i),V3=THREE.Vector3,TAU=Math.PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,sm=(a,b,v)=>{v=clamp((v-a)/(b-a),0,1);return v*v*(3-2*v)};
 const hash=(a,b)=>{let h=Math.sin(a*127.1+b*311.7)*43758.5453;return h-Math.floor(h)};
 const C=h=>new THREE.Color(h);
-const X0=-7000,X1=25000,Z0=-11000,Z1=7000,ST=31.25,NX=1025,NZ=577,GX=X1-X0,GZ=Z1-Z0;
+// Bölge güneye uzatılmışsa (liste.js: guney) harita ona göre büyür; ötekilerde 32 x 18 km.
+const _bk=new URLSearchParams(location.search).get('bolge')||'';
+const X0=-7000,X1=25000,Z0=-11000,Z1=Object.hasOwn(BOLGELER,_bk)&&BOLGELER[_bk].guney||7000,ST=31.25,NX=1025,NZ=(Z1-Z0)/ST+1,GX=X1-X0,GZ=Z1-Z0;
 let W,HH,lakeM,zoneM=null,zoneW=0,zoneH=0,scene,cam,ren,sun,hemi,sky;
 const _zBos=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);_zBos.needsUpdate=true;
 const U={kes:135,t:{value:0},snow:{value:0},night:{value:0},mask:{value:null},vil:{value:null},zone:{value:_zBos},hasZone:{value:0},sunD:{value:new V3(0,1,0)},sunC:{value:new THREE.Color(1,1,1)},skyC:{value:new THREE.Color(.5,.7,1)},horC:{value:new THREE.Color(.8,.85,.9)},fogD:{value:4.2e-5},wind:{value:1},cloud:{value:.45},cut:{value:135},near:{value:52},gr:{value:35},noi:{value:null},fb:{value:null},tunA:{value:Array.from({length:6},()=>new THREE.Vector4())},tunB:{value:Array.from({length:6},()=>new THREE.Vector4())}};
@@ -263,10 +265,10 @@ function makeTerrain(){
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,4,true));g.setIndex(ix[0]);const cx=X0+(ci+.5)*C*ST,cz=Z0+(cj+.5)*C*ST;g.boundingSphere=new THREE.Sphere(new V3(cx,(lo+hi)/2,cz),Math.hypot(C*ST*.7072,(hi-lo)/2+et));
     const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);dondur(m);arazi.push({g,m,x:cx,z:cz,ix,l:0,b:(cj/3|0)*8+(ci/4|0)})}
   // çok uzakta 4x3 parça tek seyrek yüzey olur
-  for(let cj=0;cj<6;cj++)for(let ci=0;ci<8;ci++){const nx=16,nz=12,p=[],n=[],I=[],q=[0,0,0,0];let lo=1e9,hi=-1e9;const put=(i,j,dy)=>{const a=ci*128+i*8,b=cj*96+j*8,h=HH[b*NX+a];p.push(X0+a*ST,h-dy-4,Z0+b*ST);nr(a,b,q,0);n.push(q[0],q[1],q[2],0);lo=Math.min(lo,h);hi=Math.max(hi,h);return p.length/3-1},id=[];
+  for(let cj=0,sira=Math.ceil((NZ-1)/96);cj<sira;cj++)for(let ci=0;ci<8;ci++){const nx=16,nz=Math.min(12,(NZ-1-cj*96)/8),p=[],n=[],I=[],q=[0,0,0,0];let lo=1e9,hi=-1e9;const put=(i,j,dy)=>{const a=ci*128+i*8,b=cj*96+j*8,h=HH[b*NX+a];p.push(X0+a*ST,h-dy-4,Z0+b*ST);nr(a,b,q,0);n.push(q[0],q[1],q[2],0);lo=Math.min(lo,h);hi=Math.max(hi,h);return p.length/3-1},id=[];
     for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++)id.push(put(i,j,0));const w1=nx+1;for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const a=j*w1+i;I.push(a,a+w1,a+1,a+1,a+w1,a+w1+1)}
-    const et=(f,m)=>{let o=null;for(let k=0;k<=m;k++){const[i,j]=f(k),a=j*w1+i,b=put(i,j,ci==0||cj==0||ci==7||cj==5?250:70);if(o)I.push(o[0],a,o[1],a,b,o[1],o[0],o[1],a,a,o[1],b);o=[a,b]}};et(k=>[k,0],nx);et(k=>[k,nz],nx);et(k=>[0,k],nz);et(k=>[nx,k],nz);
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(n),4,true));g.setIndex(I);const x=X0+(ci*4+2)*1000,z=Z0+(cj*3+1.5)*1000;g.boundingSphere=new THREE.Sphere(new V3(x,(lo+hi)/2,z),Math.hypot(2500,(hi-lo)/2+250));const m=new THREE.Mesh(g,mat);m.visible=false;scene.add(m);dondur(m);buyA.push({m,x,z,on:false})}
+    const et=(f,m)=>{let o=null;for(let k=0;k<=m;k++){const[i,j]=f(k),a=j*w1+i,b=put(i,j,ci==0||cj==0||ci==7||cj==sira-1?250:70);if(o)I.push(o[0],a,o[1],a,b,o[1],o[0],o[1],a,a,o[1],b);o=[a,b]}};et(k=>[k,0],nx);et(k=>[k,nz],nx);et(k=>[0,k],nz);et(k=>[nx,k],nz);
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(n),4,true));g.setIndex(I);const x=X0+(ci*4+2)*1000,z=Z0+(cj*96+nz*4)*ST;g.boundingSphere=new THREE.Sphere(new V3(x,(lo+hi)/2,z),Math.hypot(2500,(hi-lo)/2+250));const m=new THREE.Mesh(g,mat);m.visible=false;scene.add(m);dondur(m);buyA.push({m,x,z,on:false})}
 }
 function updArazi(x,z,f){if(!f&&Math.hypot(x-araX,z-araZ)<60)return;araX=x;araZ=z;const k=clamp(U.uzak||1,.7,2);for(const b of buyA){b.on=Math.max(Math.abs(b.x-x)-2000,Math.abs(b.z-z)-1500)>8500*k;b.m.visible=b.on}for(const t of tabela)t.visible=Math.hypot(t.position.x-x,t.position.z-z)<1100;for(const a of arazi){if(a.m.visible=!buyA[a.b].on);else continue;const d=Math.max(Math.abs(a.x-x),Math.abs(a.z-z))-500,l=d<2200*k?0:d<5200*k?1:d<11000*k?2:3;if(l!=a.l){a.l=l;a.g.setIndex(a.ix[l])}}}
 function makeFar(far,fm){
@@ -282,7 +284,7 @@ function makeFar(far,fm){
 }
 /* ---------- maske dokuları ---------- */
 function masks(){
-  const c=document.createElement('canvas');c.width=touch?2048:4096;c.height=touch?1152:2304;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);{const k=c.width/GX,q=c.height/GZ;g.setTransform(k,0,0,q,-X0*k,-Z0*q)}g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
+  const c=document.createElement('canvas');c.width=touch?2048:4096;c.height=Math.round(c.width*GZ/GX);const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,c.width,c.height);{const k=c.width/GX,q=c.height/GZ;g.setTransform(k,0,0,q,-X0*k,-Z0*q)}g.globalCompositeOperation='lighter';g.lineCap=g.lineJoin='round';
   for(const w of W.wat){g.strokeStyle='rgba(0,110,0,1)';for(const k of[60,28]){g.lineWidth=k+w[0]*2;line(g,w,1);}}
   for(const p of W.res){poly(g,p);g.fillStyle='#a00000';g.fill();g.strokeStyle='#500000';g.lineWidth=30;g.stroke()}
   for(const p of W.cem){poly(g,p);g.fillStyle='#0000ff';g.fill()}

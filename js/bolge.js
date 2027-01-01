@@ -1,5 +1,5 @@
 // Bölgeler: hangi şehirde olduğumuz, otoban çıkışından başka bölgeye geçiş, varış.
-// Her bölge aynı boyda bir haritadır (32 x 18 km). Köyün evi, hikâyesi ve otobüsleri yalnızca Yeniköy'de vardır.
+// Bölge haritaları 32 x 18 km'dir; güneye uzatılanlar (liste.js: guney) daha uzundur. Köyün evi, hikâyesi ve otobüsleri yalnızca Yeniköy'de vardır.
 'use strict';
 if(!location.search)try{const k=localStorage.getItem('yenikoy-son');if(k&&k!='yenikoy'&&Object.hasOwn(BOLGELER,k)&&BOLGELER[k].hazir&&!(BOLGELER[k].agir&&matchMedia('(pointer:coarse)').matches))location.replace(location.pathname+'?bolge='+k)}catch(e){}
 const BLG=new URLSearchParams(location.search),BID=Object.hasOwn(BOLGELER,BLG.get('bolge')||'')?BLG.get('bolge'):'yenikoy',BOLGE=BOLGELER[BID],KOY=BID=='yenikoy',GELDI=BLG.has('gel'),OTOGEL=BLG.get('gel')=='oto';
