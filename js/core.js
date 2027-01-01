@@ -227,7 +227,8 @@ function araziRenk(far){return`
         if(zn.b>.01){vec3 ind=mix(S(.37,.38,.40),S(.48,.49,.48),fb(p*.05))*(.88+.20*vn(p*1.9));c=mix(c,ind,clamp(zn.b*1.12,0.,.94));}
         if(zn.g>.01){vec3 prk=mix(S(.24,.45,.18),S(.34,.53,.22),fb(p*.06))*(.92+.16*vn(p*3.1));c=mix(c,prk,clamp(zn.g*1.15,0.,.92));}
       }else if(k.r>.01)c=mix(c,mix(S(.60,.53,.41),S(.44,.47,.27),smoothstep(.4,.6,fb(p*.05))),k.r*.85);
-      c=mix(c,S(.36,.44,.22),k.b*.8);
+      ${KOY?'c=mix(c,S(.36,.44,.22),k.b*.8);':'if(k.b>.01){vec3 cim=mix(S(.31,.42,.18),S(.43,.49,.25),fb(p*.06)+(vn(p*.9)-.5)*.35),orm=mix(S(.17,.27,.11),S(.29,.40,.16),smoothstep(.35,.65,fb(p*.045)));c=mix(c,mix(cim,orm,smoothstep(.6,.92,k.b)),smoothstep(.04,.55,k.b)*.93);}'}
+      ${far&&!KOY?'float dag=smoothstep(8600.,9300.,p.y)*smoothstep(60.,150.,vP.y)*(1.-smoothstep(9000.,13000.,abs(p.x+2600.)))*smoothstep(.30,.48,fb(p*.0021)+.14);c=mix(c,mix(S(.17,.27,.11),S(.29,.40,.16),mid),dag*.92);':''}
       ${!KOY?'':'if(p.y<-7000.){float dz=-7495.-(p.x-4030.)*.2-p.y,w=mix(205.,70.,clamp(dz/290.,0.,1.));float dm=step(-20.,dz)*step(dz,290.)*smoothstep(w+8.,w-8.,abs(p.x-4030.+dz*.05)+(fine-.5)*14.);c=mix(c,mix(S(.50,.47,.43),S(.66,.62,.56),h1(floor(p*.5))*.6+fine*.4)*(.9+.14*step(.93,fract(dz/60.))),dm);}'}
       ${far||!KOY?'':`vec2 vu=vec2((p.x+480.)/960.,(p.y+320.)/640.);if(vu.x>0.&&vu.x<1.&&vu.y>0.&&vu.y<1.){vec4 v=texture2D(uVil,vu);vec3 vc=pow(v.rgb,vec3(2.2));float ed=smoothstep(0.,.05,vu.x)*smoothstep(1.,.95,vu.x)*smoothstep(0.,.05,vu.y)*smoothstep(1.,.95,vu.y);c=mix(c,vc,v.a*ed);}`}
       c*=.80+fine*.40;`}
@@ -288,6 +289,7 @@ function masks(){
   for(const w of W.wat){g.strokeStyle='rgba(0,110,0,1)';for(const k of[60,28]){g.lineWidth=k+w[0]*2;line(g,w,1);}}
   for(const p of W.res){poly(g,p);g.fillStyle='#a00000';g.fill();g.strokeStyle='#500000';g.lineWidth=30;g.stroke()}
   for(const p of W.cem){poly(g,p);g.fillStyle='#0000ff';g.fill()}
+  if(W.ormanM){const o=W.orman,k=document.createElement('canvas');k.width=o.w;k.height=o.h;const q=k.getContext('2d'),im=q.createImageData(o.w,o.h);for(let i=0;i<W.ormanM.length;i++){im.data[i*4+2]=W.ormanM[i];im.data[i*4+3]=255}q.putImageData(im,0,0);g.drawImage(k,X0,o.z0,o.w*ST,o.h*ST)}// yeşillik: çim ve orman (mavi kanal)
   const t=new THREE.CanvasTexture(c);t.flipY=false;t.anisotropy=4;t.onUpdate=()=>{c.width=c.height=1;t.onUpdate=null};U.mask.value=t;
   // köyün ayrıntılı zemini (uydu görüntüsünden ölçülen tarlalar)
   const v=document.createElement('canvas');v.width=2048;v.height=1365;const q=v.getContext('2d'),s=v.width/960;q.setTransform(s,0,0,s,480*s,320*s);
