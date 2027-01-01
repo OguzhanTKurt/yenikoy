@@ -541,10 +541,21 @@ OTOYOL.hazirla=function(){
     return y;
   };
 
+  // pay kadar koşut giden yolun asfaltına binen örneklerin oranı
+  const yanOran=(p,w,yol,dmin=.85)=>{const{p:P}=resamp(p,4);let n=0;
+    for(let i=0;i<P.length;i++){const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],ux=b[0]-a[0],uz=b[1]-a[1],ul=Math.hypot(ux,uz)||1,[x,z]=P[i];
+      if(yol(x,z).some(s=>{const dx=s.b[0]-s.a[0],dz=s.b[1]-s.a[1],l=Math.hypot(dx,dz)||1,t=clamp(((x-s.a[0])*dx+(z-s.a[1])*dz)/(l*l),0,1);
+        return Math.abs(dx*ux+dz*uz)/l/ul>dmin&&Math.hypot(x-s.a[0]-dx*t,z-s.a[1]-dz*t)<(w+s.w)/2}))n++}
+    return n/P.length;
+  };
+  // yan yana binen köprülerden biri üst katmandaysa alt katmana iner; yoksa biri ötekinin şeridinde asılı kalır
+  if(!KOY)for(const g of gruplar)if(g.br===2&&gruplar.some(h=>h!==g&&h.br===1&&yanOran(g.p,g.w,()=>h.p.slice(1).map((b,i)=>({a:h.p[i],b,w:h.w})))>.6))g.br=1;
+
   for(const grp of gruplar){
     const Lraw=polyLen(grp.p),tot=Lraw[Lraw.length-1];
     if(tot<5)continue;
     const{hits,dereVar}=kesimBul(grp.p,grp.parcalar[0]);
+    if(!KOY&&grp.c>=3&&yanOran(grp.p,grp.w,(x,z)=>(gRoad.get(Math.floor(x/60)*1000+Math.floor(z/60))||[]).filter(s=>s.c<=1))>.6)continue;
     const hA=zeminH(grp.p[0][0],grp.p[0][1])+RO[grp.c];
     const hB=zeminH(grp.p[grp.p.length-1][0],grp.p[grp.p.length-1][1])+RO[grp.c];
     let maxDrop=0;
@@ -595,6 +606,9 @@ OTOYOL.hazirla=function(){
     const catal=grp.ana.flatMap(a=>{const y=a.h.kop?tabliyeKot(a.h.kop,a.x,a.z):null;return y===null?[]:[{...a,y}]});
     const ucta=q=>catal.some(a=>Math.hypot(a.x-q[0],a.z-q[1])<4); // çataldan biten uca yaklaşım rampası gerekmez
     const basE=ucta(PB[0])?null:ucUzat(0,-1),sonE=ucta(PB[NB-1])?null:ucUzat(NB-1,1);
+
+    // altından yol geçmeyen üstgeçidin rampası kavşakta yarım kalacaksa köprü kurulmaz, yol zeminde kalır
+    if(!KOY&&ustgecit&&!vadi&&!dolgu&&!hits.length&&!catal.length&&[basE,sonE].some(e=>e&&(e.length-1)*step<minClear/.12))continue;
 
     // Baş rampa + köprü + son rampa tek kesintisiz boy kesitinde birleştirilir
     const U=[];
@@ -699,6 +713,66 @@ OTOYOL.hazirla=function(){
     kGridEkle(kop);
   }
 
+  /* Tabliyenin altında kalan ya da asfaltı ona binen zemin yolu (rampanın izlemediği devam yolu, kavşaktan geçen yol):
+     tabliyeyle aynı kottan gider, ayrıldıktan sonra en çok %10 (kısa yerde %12) ile iner */
+  const eslikRampa=()=>{
+    const ek=[];
+    for(const r of YOL.L){
+      if(r.br!==0||r.c>1||r.halka||r._kopru||r.p.length<2)continue;
+      const uclar=[r.p[0],r.p[r.p.length-1]],R=resamp(r.p,2.5),ust=new Set(),bagli=new Map();
+      // yapı, yolun bir ucundan geçiyorsa yol ona bağlıdır
+      const bagliMi=k=>{let b=bagli.get(k);if(b===undefined){b=uclar.some(([x,z])=>k.st.some((A,i)=>{const B=k.st[i+1];if(!B)return false;const dx=B.x-A.x,dz=B.z-A.z,t=clamp(((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<3}));bagli.set(k,b)}return b};
+      let kay;
+      const ara=(P,i)=>{
+        const[x,z]=P[i],a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)],ux=b[0]-a[0],uz=b[1]-a[1],ul=Math.hypot(ux,uz)||1,g=zeminH(x,z)+RO[r.c]+.02;
+        let h=null;kay=1e9; // kay: en yakın tabliye ekseninden yana uzaklık
+        for(const c of OTOYOL.kGrid.get(GKEY(x,z,40))||[]){const k=c.k;if(k.oz&&k.oz.has(r)||r.c<k.c)continue;
+          for(let m=c.i0;m<=c.i1;m++){const A=k.st[m],B=k.st[m+1],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,t=((x-A.x)*dx+(z-A.z)*dz)/(l*l);
+            const yan=Math.hypot(x-A.x-dx*t,z-A.z-dz*t);if(t<-.02||t>1.02||yan>k.hw+r.w/2-.5)continue;
+            const y=lerp(A.y,B.y,clamp(t,0,1)),dot=Math.abs(dx*ux+dz*uz)/l/ul;
+            if(y-g<1.5||dot<(bagliMi(k)?.3:.8)||y-g>6)continue;
+            if(h===null||y>h)h=y;if(yan<kay)kay=yan;ust.add(k)}}
+        return h;
+      };
+      if(!R.p.some((q,i)=>OTOYOL.kGrid.has(GKEY(q[0],q[1],40))&&ara(R.p,i)!==null))continue;
+      // iniş boyu yetsin diye iki uçtan bağlı yollara uzat
+      const oz=new Set([r]);let P=R.p.map(q=>[q[0],q[1]]);
+      for(const yon of[0,1]){
+        if(yon===0)P.reverse();
+        const a=P[P.length-2],b=P[P.length-1],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,bag=rampaYolBul(b,(b[0]-a[0])/l,(b[1]-a[1])/l,r.c,80,r);
+        if(bag){P=P.concat(resamp(bag.p,2.5).p.slice(1));for(const q of bag.yol)oz.add(q)}
+        if(yon===0)P.reverse();
+      }
+      const M=P.length,S=new Float64Array(M),g=new Float64Array(M),h=new Array(M),K=new Float64Array(M); // K: yolu ekseninde taşıyan tabliyeye eşlik gerekmez
+      for(let i=0;i<M;i++){if(i)S[i]=S[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);g[i]=zeminH(P[i][0],P[i][1])+RO[r.c]+.02;h[i]=ara(P,i);K[i]=h[i]===null?0:kay}
+      let y,acik;
+      for(const eg of[.098,.118]){
+        y=Float64Array.from(g,(v,i)=>h[i]===null?v:Math.max(v,h[i]));
+        for(let i=1;i<M;i++)y[i]=Math.max(y[i],y[i-1]-eg*(S[i]-S[i-1]));
+        for(let i=M-2;i>=0;i--)y[i]=Math.max(y[i],y[i+1]-eg*(S[i+1]-S[i]));
+        acik=[0,M-1].some(i=>y[i]-g[i]>.5&&!(h[i]!==null&&[...ust].some(k=>k.w>=r.w+2))&&![...ust].some(k=>[k.st[0],k.st[k.st.length-1]].some(q=>Math.hypot(q.x-P[i][0],q.z-P[i][1])<5)));
+        if(!acik)break;
+      }
+      if(acik)continue;
+      for(let i=0;i<M;i++){
+        if(y[i]-g[i]<.05)continue;
+        let j=i;while(j+1<M&&y[j+1]-g[j+1]>=.05)j++;
+        const i0=Math.max(0,i-1),i1=Math.min(M-1,j+1);
+        if(i1-i0>1&&K.subarray(i,j+1).some(v=>v>1.5)){
+          const hw=r.w*.5,bw=r.w+1.6,hb=bw*.5;
+          ek.push({k:{c:r.c,w:r.w,hw,bw,hb,br:1,...stOlustur(P,y,S,i0,i1,hb),rampa:true,eslik:true,oz},ust});
+        }
+        i=j;
+      }
+    }
+    for(const{k,ust}of ek){
+      for(const u of ust)if(u.oz)for(const r of u.oz)k.oz.add(r);
+      for(const u of ust){u.oz=new Set(u.oz);for(const r of k.oz)u.oz.add(r)}
+      OTOYOL.rampalar.push(k);kGridEkle(k);
+    }
+    OTOYOL.eslik=ek.length;
+  };
+
   // Yüksek dolgu seti (br=3) otoyoluna yandan bağlanan kavşak kollarını (Kandıra Kavşağı vb.) yumuşak rampayla otoyol kotuna çıkar
   const dolguList=OTOYOL.kopruler.filter(k=>k.dolgu);
   if(dolguList.length){
@@ -761,6 +835,7 @@ OTOYOL.hazirla=function(){
     }
   }
 
+  if(!KOY)eslikRampa();
   kotUzlas(gRoad);
 
   // W.otoyol ve W.ustgecit verilerini ayıkla
@@ -1520,7 +1595,7 @@ OTOYOL.kur=function(){
               kutuEkle(o,l+.4,.35,medW,refX,yBase-.22,refZ,0x6a7846,0,ry,0);
             }
             // Yüzeyde ve dolgu setinde orta New Jersey beton bariyer
-            if((h.bk===0||h.bk===3)&&!roadAt(refX,refZ)&&!baskaYolIci(refX,refZ,yBase,null)&&!baskaYolIci(refX+tx*l,refZ+tz*l,yBase,null)&&!baskaYolIci(refX-tx*l,refZ-tz*l,yBase,null)){
+            if((h.bk===0||h.bk===3)&&!roadAt(refX,refZ)&&(KOY||![-1,0,1].some(u=>asfaltta(refX+tx*l*u,refZ+tz*l*u,.3)))&&!baskaYolIci(refX,refZ,yBase,null)&&!baskaYolIci(refX+tx*l,refZ+tz*l,yBase,null)&&!baskaYolIci(refX-tx*l,refZ-tz*l,yBase,null)){
               const o=getCh(betB,refX,refZ);
               kutuEkle(o,l+.35,.86,.52,refX,yBase+.40,refZ,0xc8c7c1,0,ry,0);
               kutuEkle(o,l+.35,.16,.24,refX,yBase+.88,refZ,0xdcdbd5,0,ry,0);
