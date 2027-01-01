@@ -4,7 +4,7 @@
 'use strict';
 function bolgeKur(){
   // KOSTÜ kampüsü ve çevresi (sıra önemli; olmayan parça atlanır)
-  for(const f of['kostuKur','kostuIc','mahalleKur','kostuNpcKur'])try{window[f]?.()}catch(e){console.error(f,e)}
+  for(const f of['kostuKur','kostuIc','mahalleKur','kostuNpcKur','tavusKur'])try{window[f]?.()}catch(e){console.error(f,e)}
   const kx=111320*Math.cos(W.o[0]*Math.PI/180);
   // Başlangıç aracını İzmit merkezde tramvaya yakın temiz bir yola yerleştir
   if(!GELDI&&cars[0]){
