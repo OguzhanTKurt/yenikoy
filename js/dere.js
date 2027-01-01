@@ -472,6 +472,8 @@ function kopruKur(){
       for(const s of[-1,1]){
         for(let m=0;m<st.length;m++){
           const q=st[m],px=q.x+q.rx*lat*s,pz=q.z+q.rz*lat*s,py=q.y0+q.cs*lat*s-.03,ry=Math.atan2(-q.tz,q.tx);
+          // Kocaeli: köprüye bağlanan başka yolun ağzı korkulukla kapanmasın
+          if(!KOY){const u=st[Math.min(m+1,st.length-1)];if(asfaltta((px+u.x+u.rx*lat*s)/2,(pz+u.z+u.rz*lat*s)/2,.6)||asfaltta(px,pz,.6))continue}
           bx(l,.16,.80,.16,px,py+.40,pz,0x9f9b92,0,ry,0);
           if(m<st.length-1){
             const q2=st[m+1],px2=q2.x+q2.rx*lat*s,pz2=q2.z+q2.rz*lat*s,py2=q2.y0+q2.cs*lat*s-.03;

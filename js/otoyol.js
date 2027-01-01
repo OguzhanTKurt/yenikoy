@@ -1100,12 +1100,12 @@ function karsiKol(q,s,own){
 function altKopVar(x,z,ust,own,pay=1.6){
   const l=OTOYOL.kGrid.get(GKEY(x,z,40));if(!l)return false;
   for(let n=0;n<l.length;n++){
-    const ch=l[n],k=ch.k;if(k===own||x<ch.x0-pay||x>ch.x1+pay||z<ch.z0-pay||z>ch.z1+pay)continue;
+    const ch=l[n],k=ch.k;if(KOY&&k===own||x<ch.x0-pay||x>ch.x1+pay||z<ch.z0-pay||z>ch.z1+pay)continue;
     const st=k.st;
     for(let m=ch.i0;m<=ch.i1;m++){
       const A=st[m],B=st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,u=((x-A.x)*dx+(z-A.z)*dz)/l2;
       if(u<-.05||u>1.05)continue;const t=clamp(u,0,1);
-      if(Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<k.hw+pay&&lerp(A.y,B.y,t)<ust+.1)return true;
+      if(Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<k.hw+pay&&lerp(A.y,B.y,t)<(k===own?ust-4:ust+.1))return true;// kendi altından geçen kol da sayılır
     }
   }
   return false;
@@ -1249,6 +1249,36 @@ OTOYOL.kur=function(){
 
   /* --- A. Tüm yükseltilmiş köprüler, viyadükler ve yaklaşım rampaları --- */
   const tumKop=[...OTOYOL.kopruler,...OTOYOL.rampalar];
+
+  // Yolların gerçekte sürüldüğü kot: her yol iki yönden yürünür; korkuluk bu şeritlerin içine konmaz
+  const surus=new Map(),hucre=(x,z)=>Math.floor(x/40)*1000+Math.floor(z/40);
+  // yolun kendi tabliyesi: aynı genişlik, eksende, koşut
+  const kendi=(x,z,ux,uz,w,f)=>{let b=null;for(const c of OTOYOL.kGrid.get(hucre(x,z))||[]){const k=c.k;if(Math.abs(k.w-w)>.1)continue;
+    for(let m=c.i0;m<=c.i1;m++){const A=k.st[m],B=k.st[m+1],dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,t=((x-A.x)*dx+(z-A.z)*dz)/l/l;
+      if(t<-.05||t>1.05||Math.abs(dx*ux+dz*uz)/l<.9||Math.hypot(x-A.x-dx*t,z-A.z-dz*t)>1)continue;const y=lerp(A.y,B.y,clamp(t,0,1));
+      if(b===null||(f===null?y>b:Math.abs(y-f)<Math.abs(b-f)))b=y}}return b};
+  for(const r of YOL.L){
+    if(r.c>3||r.halka||r.p.length<2)continue;
+    for(const p of[r.p,[...r.p].reverse()]){
+      let f=null,on=null;
+      for(let i=1;i<p.length;i++){
+        const a=p[i-1],b=p[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/3)),ux=(b[0]-a[0])/(L||1),uz=(b[1]-a[1])/(L||1);
+        for(let j=0;j<n;j++){
+          const x=lerp(a[0],b[0],j/n),z=lerp(a[1],b[1],j/n);
+          if(!OTOYOL.kGrid.has(hucre(x,z))){f=on=null;continue}
+          const y=kendi(x,z,ux,uz,r.w,f)??groundT(x,z,f===null?(r.br>0?undefined:H(x,z)+.3):f+.3),q={x,z,y,hw:r.w/2};f=y;
+          if(on){const s=[on,q],k1=hucre(on.x,on.z),k2=hucre(x,z);for(const k of k1===k2?[k1]:[k1,k2])(surus.get(k)||surus.set(k,[]).get(k)).push(s)}
+          on=q;
+        }
+      }
+    }
+  }
+  const seritte=(x,z,y)=>{for(const[A,B]of surus.get(hucre(x,z))||[]){const dx=B.x-A.x,dz=B.z-A.z,t=clamp(((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1),0,1);
+    if(Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<A.hw-.3&&Math.abs(lerp(A.y,B.y,t)-y)<.7)return true}return false};
+  // Kocaeli: kendi üstüne kıvrılan tabliyede korkuluk noktası yapının öbür kolunun içinde mi
+  const kendiIci=(x,z,y,k,s0)=>{if(KOY)return false;const st=k.st;for(const c of OTOYOL.kGrid.get(Math.floor(x/40)*1000+Math.floor(z/40))||[]){if(c.k!==k)continue;
+    for(let m=c.i0;m<=c.i1;m++){const A=st[m],B=st[m+1];if(Math.abs(A.s-s0)<k.hw*2+4)continue;const dx=B.x-A.x,dz=B.z-A.z,t=clamp(((x-A.x)*dx+(z-A.z)*dz)/(dx*dx+dz*dz||1),0,1);
+      if(Math.hypot(x-A.x-dx*t,z-A.z-dz*t)<k.hw-.3&&Math.abs(lerp(A.y,B.y,t)-y)<.7)return true}}return false};
   for(const k of tumKop){
     const st=k.st,N=st.length,hw=k.hw,bw=k.bw,hb=k.hb,tK=k.c==0?1.35:.95;
     let curA=null,prevA=0;
@@ -1339,11 +1369,12 @@ OTOYOL.kur=function(){
 
       // New Jersey beton yan bariyer + kop=1 çarpışma kutusu
       const segL=Math.hypot(B.x-A.x,B.z-A.z);
-      if(segL>.2){
+      // Kocaeli: çizgi kendi üstüne kıvrılan (yönü ters dönen) parçada korkuluk yolu enine keser, konmaz
+      if(segL>.2&&(KOY||A.rx*B.rx+A.rz*B.rz>.3&&A.rx*st[i+1].rx+A.rz*st[i+1].rz>.3)){
         for(const s of[-1,1]){
           const kr=karsiKol(A,s,k)||karsiKol(B,s,k);let bE=hb;
           if(kr){if(kr.lat<k.hw+kr.k.hw||tumKop.indexOf(k)>tumKop.indexOf(kr.k))continue;bE=(kr.lat+k.hw-kr.k.hw)*.5+.2}// iki asfaltın sınırı: dar kol yüzünden geniş şeride girmesin
-          const kapa=q=>baskaYolIci(q.x+q.rx*s*(bE-.2),q.z+q.rz*s*(bE-.2),q.y,k,.35,!!kr);
+          const kapa=q=>{const x=q.x+q.rx*s*(bE-.2),z=q.z+q.rz*s*(bE-.2);return baskaYolIci(x,z,q.y,k,.35,!!kr)||q.s!==undefined&&kendiIci(x,z,q.y,k,q.s)||q.y-H(x+q.rx*s*3,z+q.rz*s*3)<3&&seritte(x,z,q.y)};
           // bitişik iki tabliye birbirine güvenip uçurum kenarını boş bırakmasın: sonra kurulan, yakında korkuluk yoksa koyar
           const acikta=q=>{const ex=q.x+q.rx*s*(hb-.2),ez=q.z+q.rz*s*(hb-.2),x=ex+q.rx*s*3,z=ez+q.rz*s*3;
             if(q.y-H(x,z)<3)return false;const y=OTOYOL.zemin(x,z,q.y+.5);if(y!==null&&q.y-y<2.4)return false;
@@ -1463,7 +1494,7 @@ OTOYOL.kur=function(){
               kutuEkle(o,l+.35,.16,.24,refX,yBase+.88,refZ,0xdcdbd5,0,ry,0);
               if(i%2==0){
                 const bx0=boxCollider(refX,refZ,l*1.9,.55,ry,yBase-.2,1.15);
-                bx0.bar=1;if(h.bk===3)bx0.kop=1;
+                bx0.bar=1;bx0.kop=1;
               }
             }
             // Her 54 m'de bir çift kollu modern otoyol LED aydınlatma direği (viyadük/dolgu kotuna tam oturur!)
@@ -1525,12 +1556,15 @@ OTOYOL.kur=function(){
     bx(l,en+2.2,.68,der+.25,0,hCat+.78,0,0x0d6e3a);// KGM yeşil alınlık
     bx(l,en+2.3,.14,der+.32,0,hCat+1.16,0,0xffcf3f);// sarı şerit
     // Gişe adaları (her 5.6 m'de bir ince ada -> arada 4.4 m rahat araç geçiş şeridi!)
-    const nPer=Math.max(3,Math.min(10,Math.floor(en/5.6)));
+    const nPer=Math.max(3,Math.min(10,Math.floor(en/5.6)));let ada=0;
     const aralik=en/nPer;
     const ry=gs.aci; // gişe genişlik ekseni açı boyunca
     const cs=Math.cos(ry),sn=Math.sin(ry);
     for(let i=0;i<=nPer;i++){
       const lx=-en*.5+i*aralik;
+      if([-4.2,-2.8,-1.4,0,1.4,2.8,4.2].some(v=>{const x=gs.x+lx*cs+v*sn,z=gs.z-lx*sn+v*cs,q=asfaltta(x,z,.5);if(!q)return false;
+        const dx=q[2]-q[0],dz=q[3]-q[1];return Math.abs(dx*cs-dz*sn)>.7*Math.hypot(dx,dz)||!!asfaltta(x,z,q[4]-2.2)}))continue;
+      ada++;
       // Dar beton çarpışma adası (genişlik 1.1 m, boy 8.2 m)
       bx(l,1.12,.92,8.4,lx,.46,0,0xc5c4be);
       bx(l,1.18,.22,1.6,lx,.48,4.5,0xf0b818);// sarı çarpışma tamponu ön
@@ -1546,6 +1580,7 @@ OTOYOL.kur=function(){
       const wx=gs.x+lx*cs,wz=gs.z-lx*sn;
       boxCollider(wx,wz,1.15,8.6,ry,y0-.2,3.2);
     }
+    if(!ada)continue;// hiç ayağı kalmayan gişe (yol boyuna dönük) kurulmaz, çatı havada durmasın
     // Her geçiş şeridinin üstüne ışıklı HGS yeşil ok levhası
     for(let i=0;i<nPer;i++){
       const lx=-en*.5+(i+.5)*aralik;

@@ -131,11 +131,14 @@ function merdiven(B,x,y,z,r,no){
   const c=Math.cos(r),s=Math.sin(r),yer=(u,v)=>[x+u*c+v*s,z-u*s+v*c],g=(u,v)=>groundT(...yer(u,v)),ust=y+.02,BY=.18,EN=.30,renk=[0xa9a49a,0x9d988e,0xb1aa9c][no%3];
   const kutu=(u,v,w,d,t)=>{let a=1e9;for(const i of[-1,1])for(const j of[-1,1])a=Math.min(a,g(u+i*w/2,v+j*d/2));const p=yer(u,v),h=Math.max(.16,t-a+.25);B.ekle(p[0],t-h/2,p[1],r,[w,h,d],renk);if(t-a<.12)return;
     const o={x:p[0],z:p[1],w:w/2+.05,d:d/2+.05,c,s,y:t};for(const k of new Set([-1,1].flatMap(i=>[-1,1].map(j=>Math.floor((p[0]+i*1.3)/20)*5000+Math.floor((p[1]+j*1.3)/20)))))(BAS.get(k)||BAS.set(k,[]).get(k)).push(o);if(t-a>.45)boxCollider(p[0],p[1],w,d,r,a,t-a)};
+  // Kocaeli: asfalta 0,5 m'den çok taşan sahanlık ve basamak konmaz
+  const yolda=(u,v,w,d)=>!KOY&&[-.5,0,.5].some(i=>[-.5,0,.5].some(j=>asfaltta(...yer(u+i*w,v+j*d),.5)));
+  if(yolda(0,.56,1.9,1.14))return;
   kutu(0,.56,1.9,1.14,ust);
   // öne, sağa ya da sola: engelsiz ve en az basamakla inen yön
   let iyi=null;for(const[m,n]of[[0,1],[1,0],[-1,0]]){const L=[];let k=0,p=0;for(;k<30;k++){const a=(n?1.13:.95)+EN*(k+.5),u=m*a,v=n?a:.56,t=ust-BY*(k+1);let yk=-1e9;for(const e of[-.5,.5])yk=Math.max(yk,g(n?u+e:u,n?v:v+e*.8));if(t<yk+.05)break;const q=yer(u,v);if(roadAt(...q)||insideB(...q)||lakeAt(...q))p+=30;L.push([u,v,t])}
-    p+=k+(n?0:2)+(k>29?60:0);if(!iyi||p<iyi.p)iyi={p,L,m,n}}
-  const{L,m,n}=iyi;for(const[u,v,t]of L)kutu(u,v,n?1.5:EN+.02,n?EN+.02:1.04,t);
+    p+=k+(n?0:2)+(k>29?60:0);if(L.some(([u,v])=>yolda(u,v,n?1.5:EN,n?EN:1.04)))p+=1e3;if(!iyi||p<iyi.p)iyi={p,L,m,n}}
+  const{L,m,n}=iyi;if(iyi.p>=1e3)return;for(const[u,v,t]of L)kutu(u,v,n?1.5:EN+.02,n?EN+.02:1.04,t);
   // yüksekse korkuluk
   const dus=ust-Math.min(g(-.95,1.1),g(.95,1.1));if(dus<.75)return;const dem=(u,v,t)=>{const p=yer(u,v);B.ekle(p[0],t+.45,p[1],r,[.045,.9,.045],0x4b5054)},ray=(u0,v0,t0,u1,v1,t1)=>{const p=yer((u0+u1)/2,(v0+v1)/2),W2=Math.hypot(u1-u0,v1-v0),a=Math.atan2(-(v1-v0),u1-u0);for(const h of[.9,.48])B.ekle(p[0],(t0+t1)/2+h,p[1],r+a,[Math.hypot(W2,t1-t0),.045,.045],0x4b5054,Math.atan2(t1-t0,W2))};
   for(const k of[-1,1])if(k!=m){dem(k*.91,.10,ust);dem(k*.91,1.08,ust);ray(k*.91,.08,ust,k*.91,1.08,ust)}
@@ -220,9 +223,9 @@ function makeBuildings(){
   }
   // harita kutusu yolun üstüne binen bina, yolun dışında kalan en geniş parçasına küçülür; parça kalmıyorsa konmaz
   const yoldanCek=b=>{
-    const[x,n,a,d,r]=b,z=-n,R=r*Math.PI/180,c=Math.cos(R),s=Math.sin(R),Q=Math.hypot(a,d)/2+8,gor=new Set(),P=[];let ic=false,orta=false;
+    const[x,n,a,d,r]=b,z=-n,R=r*Math.PI/180,c=Math.cos(R),s=Math.sin(R),taban=H(x,z),keser=(X,Z)=>{const y=OTOYOL.zemin(X,Z,taban+6);return y!==null&&y>taban-3},Q=Math.hypot(a,d)/2+8,gor=new Set(),P=[];let ic=false,orta=false;
     for(let i=Math.floor((x-Q)/40);i<=Math.floor((x+Q)/40);i++)for(let j=Math.floor((z-Q)/40);j<=Math.floor((z+Q)/40);j++)for(const q of rGrid.get(i*1000+j)||[]){
-      if(q[5]>3||q.r&&q.r._kopru||gor.has(q))continue;gor.add(q);const L=Math.hypot(q[2]-q[0],q[3]-q[1]),N=Math.max(1,Math.ceil(L/3));
+      if(q[5]>3||gor.has(q)||q.r&&q.r._kopru&&(KOY||!keser((q[0]+q[2])/2,(q[1]+q[3])/2)))continue;gor.add(q);const L=Math.hypot(q[2]-q[0],q[3]-q[1]),N=Math.max(1,Math.ceil(L/3));
       for(let k=0;k<=N;k++){const X=lerp(q[0],q[2],k/N)-x,Z=lerp(q[1],q[3],k/N)-z,u=X*c-Z*s,v=X*s+Z*c,w=q[4]+.4,e=Math.max(Math.abs(u)-a/2,Math.abs(v)-d/2);if(e<w){P.push([u,v,w]);if(e<-.4)orta=true;if(e<q[4]-.5)ic=true}}}
     if(!ic)return b;let K=[-a/2,a/2,-d/2,d/2];
     for(let t=0;t<40;t++){const p=P.find(([u,v,w])=>u+w>K[0]+.01&&u-w<K[1]-.01&&v+w>K[2]+.01&&v-w<K[3]-.01);if(!p)break;const[u,v,w]=p,al=k=>Math.max(0,k[1]-k[0])*Math.max(0,k[3]-k[2]);K=[[u+w,K[1],K[2],K[3]],[K[0],u-w,K[2],K[3]],[K[0],K[1],v+w,K[3]],[K[0],K[1],K[2],v-w]].sort((p,q)=>al(q)-al(p))[0]}
@@ -318,7 +321,9 @@ function makeMosques(){
       const a=(g,c,o=0)=>mPut(l,g,0,-.05,kz+(hero?-1:1)*o,c,0,kr);a(getK(2.5,3.35,.22),0xe4dabf);a(getK(1.9,2.95,.26),0x8d7f63);a(getK(1.56,2.72,.29),0x4b2f1c);const f=hero?-1:1;mbx(l,.05,2.0,.06,0,1.0,kz+f*.31,0x2c1a0e);for(const s of[-1,1])for(const y of[.55,1.45])mbx(l,.52,.62,.05,s*.38,y,kz+f*.31,0x6a4529);mbx(l,3.2,.18,1.5,0,-.12,kz+f*.75,0xa9a292);mbx(l,2.6,.18,1.0,0,.04,kz+f*.5,0xb4ad9c);mbx(l,2.4,.42,.05,0,3.05,kz+f*.27,0x1f5a4a)}
     if(hero){const z=D/2-ek/2;mbx(l,W,5.9,ek,0,.0,z,0xcfc2a6);const t=Math.atan2(1.25,ek+.7);mbx(l,W+.8,.12,Math.hypot(ek+.7,1.25),0,3.55,z+.2,0x7d4030,t);for(let i=0;i<18;i++)mbx(l,.10,.05,Math.hypot(ek+.7,1.25)-.05,-W/2-.2+i*(W+.4)/17,3.63,z+.2,0x92503d,t);for(const s of[-1,1])pen(l,s*W/2,1.0,z,s*Math.PI/2,.8,1.4);pen(l,-W*.25,1,D/2,0,.8,1.4);pen(l,W*.25,1,D/2,0,.8,1.4)}
     // minare: kare kaide, pabuç, çokgen gövde, mukarnaslı iki şerefe
-    const mx=W/2+1.15,mz=hero?-1:-D/2+1.4,T=hero?28.5:25,go=0xddd2b8,ko=0x7c3a31,G=(r1,r2,y0,y1,c)=>mPut(l,getC(r2,r1,y1-y0,16),mx,(y0+y1)/2,mz,c);
+    let mx=W/2+1.15,mz=hero?-1:-D/2+1.4,minare=true;
+    if(!KOY){const c=Math.cos(m.r),s=Math.sin(m.r),x1=W/2+1.15,z1=D/2-1.4,v=[[x1,-z1],[-x1,-z1],[x1,z1],[-x1,z1]].find(([u,v])=>!asfaltta(m.x+u*c+v*s,m.z-u*s+v*c,-1));if(v)[mx,mz]=v;else minare=false}
+    const T=hero?28.5:25,go=0xddd2b8,ko=0x7c3a31,G=(r1,r2,y0,y1,c)=>mPut(l,getC(r2,r1,y1-y0,16),mx,(y0+y1)/2,mz,c);
     mbx(l,2.7,h+2.4,2.7,mx,h/2-1.2,mz,cr);mbx(l,2.95,.2,2.95,mx,h+.05,mz,ks);mPut(l,CPAB,mx,h+.95,mz,go,0,Math.PI/8);
     const s1=hero?14.2:12.8,s2=hero?20.2:18;G(1.0,.94,h+1.7,s1-1,go);G(.84,.79,s1+.2,s2-1,go);G(.70,.66,s2+.2,T-4.4,go);
     for(const[y,r]of[[s1,.94],[s2,.80]]){for(let i=0;i<5;i++)G(r+i*.115,r+.08+i*.125,y-1+i*.2,y-.8+i*.2,i%2?0xe8dfc8:go);const R2=r+.66;G(R2,R2,y,y+.12,ks);for(let i=0;i<16;i++){const a=(i+.5)/16*TAU;mbx(l,R2*.40,.82,.07,mx+Math.sin(a)*(R2-.06),y+.52,mz+Math.cos(a)*(R2-.06),i%2?0xe6dcc4:0xd9cdb1,0,a)}mPut(l,getT(R2-.05,.055,5,20),mx,y+.95,mz,ks,Math.PI/2);mbx(l,.55,1.5,.1,mx,y+.85,mz+r*.86,0x2a1d14)}
@@ -326,7 +331,7 @@ function makeMosques(){
     if(hero)for(const[y,r]of[[10.1,.985],[10.9,.98],[11.7,.975],[12.5,.965],[16,.835],[16.8,.83],[17.6,.825],[18.4,.82],[22.2,.70],[23,.695]])G(r+.012,r+.012,y,y+.36,ko);
     const uz=buf(),g8=(r1,r2,y0,y1,c)=>mPut(uz,getC(r2,r1,y1-y0,8,true),mx,(y0+y1)/2,mz,c);mbx(uz,W,h+3,D,0,h/2-1.5,0,cr);mPut(uz,getS(12,6),0,h+.7,dz,lead,0,0,0,R,R*1.05,R);g8(1.4,.95,0,s1-1,go);g8(1.55,1.55,s1-.6,s1+.9,go);g8(.84,.79,s1+.9,s2-1,go);g8(1.4,1.4,s2-.6,s2+.9,go);g8(.70,.66,s2+.9,ust,go);mcn(uz,.9,4.3,mx,ust+2.15,mz,lead);
     const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);dondur(o);if(!KOY)cells.push({yol:1,I:o,x:m.x,z:m.z,min:0,far:3500});
-    const cx=Math.cos(m.r),sx=Math.sin(m.r);boxCollider(m.x+mx*cx+mz*sx,m.z-mx*sx+mz*cx,2.7,2.7,m.r,m.y,25);
+    const cx=Math.cos(m.r),sx=Math.sin(m.r);if(minare)boxCollider(m.x+mx*cx+mz*sx,m.z-mx*sx+mz*cx,2.7,2.7,m.r,m.y,25);
     if(hero){// bahçedeki tuğla odunluk ve mavi demir çit (yoldan görünen)
       const q=buf(),X=-9.6,Z=17.2,y=H(X,Z);mbx(q,3.4,2.3,2.5,X,y+.95,Z,0x9a5c43);mbx(q,3.9,.08,3.1,X,y+2.2,Z,0x8f9da4,.09);mbx(q,.9,1.75,.06,X-.6,y+.85,Z-1.27,0x5b4633);boxCollider(X,Z,3.4,2.5,0,y,2.2);
       for(let i=0;i<9;i++){const x=-24.4+i*1.15,z=14.6;if(roadAt(x,z))continue;const g=H(x,z);mbx(q,.05,1.1,.05,x,g+.5,z,0x2f6b9a);if(i<8){mbx(q,1.15,.04,.04,x+.57,g+.95,z,0x2f6b9a);mbx(q,1.15,.04,.04,x+.57,g+.35,z,0x2f6b9a);for(let k=1;k<6;k++)mbx(q,.02,.7,.02,x+k*.19,g+.62,z,0x3f7fae)}}

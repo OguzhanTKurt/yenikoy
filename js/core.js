@@ -484,6 +484,8 @@ const bGrid=new Map();let mosques=[];
 const inB=b=>b[0]>X0+15&&b[0]<X1-15&&-b[1]>Z0+15&&-b[1]<Z1-15;
 function boxCollider(x,z,w,d,r,y,h){if(koyYok)return{};const o={x,z,w:w/2,d:d/2,c:Math.cos(r),s:Math.sin(r),y,h},R=Math.hypot(w,d)/2+1;
   for(let i=Math.floor((x-R)/40);i<=Math.floor((x+R)/40);i++)for(let j=Math.floor((z-R)/40);j<=Math.floor((z+R)/40);j++){const k=i*1000+j;(bGrid.get(k)||bGrid.set(k,[]).get(k)).push(o)}return o}
+// Nokta bir araç yolunun asfaltında, kenardan ic metreden içeride mi (yolu döndürür)
+function asfaltta(x,z,ic=0){const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const q of l){if(q[5]>3||q.r&&q.r._kopru)continue;const dx=q[2]-q[0],dz=q[3]-q[1],t=clamp(((x-q[0])*dx+(z-q[1])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-q[0]-dx*t,z-q[1]-dz*t)<q[4]-ic)return q}return null}
 function pushOut(p,r,feet){// p: {x,z}
   let hit=0;const l=bGrid.get(Math.floor(p.x/40)*1000+Math.floor(p.z/40));if(l)for(const o of l){if(feet>o.y+o.h-.4||o.kop&&feet<o.y-.42||!KOY&&o.y>feet+6)continue;const dx=p.x-o.x,dz=p.z-o.z,u=dx*o.c-dz*o.s,v=dx*o.s+dz*o.c,a=o.w+r-Math.abs(u),b=o.d+r-Math.abs(v);
     if(a>0&&b>0){hit|=o.bar?2:1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
