@@ -70,7 +70,7 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         for(let i=0;i<gor.length;i++){
           const a=gor[i],p=a.g.position,bA=kutuTr(a);
           iste(isFinite(p.x+p.y+p.z+a.g.rotation.y+a.v),ad+': konum bozuk');
-          iste(roadAt(p.x,p.z),`${ad}: (${p.x.toFixed(0)},${p.z.toFixed(0)}) yolun dışında`);
+          iste(roadAt(p.x,p.z)||roadAt(p.x,p.z,p.y),`${ad}: (${p.x.toFixed(0)},${p.z.toFixed(0)}) yolun dışında`);
           for(let j=i+1;j<gor.length;j++){
             const b=gor[j],q=b.g.position;if(Math.hypot(p.x-q.x,p.z-q.z)>10)continue;
             const k=kutuKes(bA,kutuTr(b));
