@@ -315,7 +315,9 @@ function poly(g,p){g.beginPath();p.forEach((a,i)=>i?g.lineTo(a[0],-a[1]):g.moveT
 const pts=(a,o)=>{const r=[];let x=0,y=0;for(let i=o;i<a.length;i+=2){x+=a[i];y+=a[i+1];r.push([x/10,-y/10])}return r};
 
 /* ---------- yollar ve dereler ---------- */
-const RO=[.30,.28,.26,.20,.15,.12],SEV=1.2,rGrid=new Map(),wGrid=new Map(),chains=[],GOB=[];let YOL=null;// SEV: banketin eni, GOB: döner kavşaklar
+// tam sayı kümesi: komşu 32 anahtar tek girdide (çimen engeli ızgarası, Map'ten çok küçük)
+function bitKume(){const m=new Map;return{set(k){m.set(k>>5,m.get(k>>5)|1<<(k&31))},has(k){return(m.get(k>>5)&1<<(k&31))!==0}}}
+const RO=[.30,.28,.26,.20,.15,.12],SEV=1.2,rGrid=new Map(),wGrid=bitKume(),chains=[],GOB=[];let YOL=null;// SEV: banketin eni, GOB: döner kavşaklar
 const uzun=p=>{let l=0;for(let i=1;i<p.length;i++)l+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]);return l};
 function yumusat(p,w){// keskin köşeyi kısa bir yaya çevir; uçlar yerinde kalır
   if(p.length<3)return p;const r=[p[0]];for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1],u=Math.hypot(a[0]-b[0],a[1]-b[1]),v=Math.hypot(c[0]-b[0],c[1]-b[1]);if(u<.3||v<.3){r.push(b);continue}
@@ -404,6 +406,7 @@ function makeRoads(){
   const{L,yama}=YOL;
   for(const r of L)for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i],s=Object.assign([a[0],a[1],b[0],b[1],r.w/2,r.c],{r}),n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/6),seen=new Set();
     for(let k=0;k<=n;k++)for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){const key=Math.floor((lerp(a[0],b[0],k/n)+ox*6)/40)*1000+Math.floor((lerp(a[1],b[1],k/n)+oz*6)/40);if(!seen.has(key)){seen.add(key);(rGrid.get(key)||rGrid.set(key,[]).get(key)).push(s)}}}
+  for(const[k,l]of rGrid)rGrid.set(k,l.slice());// büyürken ayrılan boş yer gitsin
   // yakında sık, uzakta seyrek örnekli yol; yükseltilmiş köprüler OTOYOL tarafından 3B tabliye olarak çizilir
   const Lz=L.filter(r=>!r._kopru);
   const ak=akar()||undefined;ribbons(Lz,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama,ak);ribbons(Lz.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(Lz.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?6000:3400,null,ak);ribbons(Lz.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?3200:1900,null,ak);

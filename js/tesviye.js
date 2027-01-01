@@ -48,8 +48,8 @@ function tesviyeKur(){
       if(!v)continue;const ds=i=>Math.hypot(q.p[i][0]-q.p[i-1][0],q.p[i][1]-q.p[i-1][1])*.1;for(let i=1;i<n;i++)E[i]=Math.max(E[i],E[i-1]-ds(i));for(let i=n-2;i>=0;i--)E[i]=Math.max(E[i],E[i+1]-ds(i+1));
       q.Y2=q.Y.map((y,i)=>E[i]>0?O[i]+E[i]:y);q.K2=q.K.map((k,i)=>Math.max(k,clamp(E[i]/.25,0,1))*(E[i]>0?serbest(q.p[i][0],q.p[i][1]):1));q.var_=1}
     for(const q of R)if(q.Y2){q.Y=q.Y2;q.K=q.K2;q.Y2=null}kur()}
-  TS.R=R.filter(q=>q.var_);
-  if(akar())for(const q of TS.R){delete q.p;delete q.N;Object.setPrototypeOf(q,TS_TEMBEL)}}
+  // yalnız çizimde gerekenler kalır; K ve G tipli dizide
+  TS.R=R.filter(q=>q.var_).map(q=>{const o=Object.create(akar()?TS_TEMBEL:Object.prototype),s={no:q.no,r:q.r,hb:q.hb,K:Float64Array.from(q.K),G:Float64Array.from(q.G)};if(!akar()){s.p=q.p;s.N=q.N}return Object.assign(o,s)})}
 const TS_N=new Int32Array(16),TS_D=new Float64Array(16),TS_D2=new Float64Array(16),TS_T=new Float64Array(16),TS_S=new Int32Array(16);
 function tesviyeBul(x,z,k){// noktaya yakın her yolun en yakın parçası
   const cid=TS.b[k];if(!cid)return 0;
