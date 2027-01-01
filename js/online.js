@@ -5,6 +5,8 @@ const rasgele=(n,h='abcdefghijkmnpqrstuvwxyz23456789')=>[...crypto.getRandomValu
 const ON={id:rasgele(1,'abcdefghjkmnpqrstuvwxyz')+rasgele(7),an:rasgele(16),slot:-1,p:new Map(),al:0,cik:[],fark:0,rtt:1e9,on:false,hata:0,sp:0,ag:0,ev:null,St:null,h:null,hg:null,uyari:0};
 const ORENK=['#ff5a4d','#4da3ff','#5fd07a','#ffb13d','#c98bff','#c9d3da','#35d0c4','#ff8fc4','#d9e04a','#c08a5a'],GOMLEK=[null,[.16,.36,.78],[.13,.52,.27],[.86,.45,.10],[.47,.22,.66],[.42,.46,.50],[.05,.55,.55],[.90,.40,.62],[.70,.70,.12],[.46,.28,.14]];// en çok on kişi
 const saat=()=>Date.now()/1000+ON.fark,yuv=(v,n=2)=>+v.toFixed(n);
+// aracın yerini yalnız süren ya da iten damgalar; damga cihaz saati geride kalsa da geriye gitmez
+const damga=c=>c.ts=Math.max(saat(),(c.ts||0)+.01);
 /* ---------- gömlek rengi ---------- */
 function gomlek(s){// aynı gömleğin başka rengi
   const n='oyuncu'+s;if(!s)return'oyuncu';if(CH.insan[n])return n;const b=CH.insan.oyuncu,im=texC.oyuncu_c.image,c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const D=g.getImageData(0,0,c.width,c.height),a=D.data,k=GOMLEK[s%GOMLEK.length]||[.5,.5,.5];
@@ -106,11 +108,14 @@ function saatTick(){if(!ON.h){S.t=ON.St??S.t;return}
 const sahip=()=>[...ON.p.values()].every(u=>u.j>ON.j);
 /* ---------- kendi durumum ---------- */
 function durum(tam){const a=me.an,c=pl.car,s={t:Math.round(performance.now()),x:yuv(pl.x),y:yuv(pl.y),z:yuv(pl.z),r:yuv(c?0:me.rotation.y),v:yuv(pl.sp||0),k:yuv(a.run||0),m:mode=='otobus'?'yok':a.mode,l:yuv(a.lookY||0,1),e:yuv(a.lookX||0,1)};
-  if(c){if(pl.yolcu)s.c=[c.key,pl.yolcu.no];else{s.c=[c.key,0,yuv(c.x),yuv(c.z),yuv(c.yaw,3),yuv(c.v),yuv(c.st,3),Math.round(c.dev||900)];if(c.T)s.c.push(yuv(c.T.yaw,3));if(c.eng==1||c.eng==3)s.rd=opt.ra?radI():-1;if(c.frn)s.fr=1;c.ts=saat()}}
+  if(c){if(pl.yolcu)s.c=[c.key,pl.yolcu.no];else{s.c=[c.key,0,yuv(c.x),yuv(c.z),yuv(c.yaw,3),yuv(c.v),yuv(c.st,3),Math.round(c.dev||900)];if(c.T)s.c.push(yuv(c.T.yaw,3));if(c.eng==1||c.eng==3)s.rd=opt.ra?radI():-1;if(c.frn)s.fr=1;s.ct=yuv(damga(c),3)}}
+  // indiğim araç: son yerini de yollarım (kayıyorsa durana kadar)
+  const sur=c&&!pl.yolcu?c:null;if(ON.sur!=sur){const e=ON.sur;if(e&&!e.uz){e.itB=T0;ON.bir=e}ON.sur=sur}
+  const b=ON.bir;if(b&&b!=c&&!b.uz&&(Math.abs(b.v)>.05||b.kx||b.kz))b.itB=T0;
   const bj=onBaraj()&&BARAJ.ag();if(bj)s.bj=bj;// kayık ya da mangal başındayken
   if(a.mode=='otur'&&a.o.yuk!==undefined&&a.o.yuk!=.42)s.ot=yuv(a.o.yuk);// yerde mi sandalyede mi
-  isYoldaYaz(s);if(cars[0].mod)s.mo=1;if(KOY&&kopBenim())s.k_=kopDurum();const it=cars.filter(k=>k.itB&&T0-k.itB<4&&k!=c&&!k.uz);// ittiğim araçlar
-  if(it.length&&!tam)s.p=it.map(k=>[k.key,yuv(k.x),yuv(k.z),yuv(k.yaw),yuv(k.ts=saat(),3),...(k.T?[yuv(k.T.yaw)]:[])]);
+  isYoldaYaz(s);if(cars[0].mod)s.mo=1;if(KOY&&kopBenim())s.k_=kopDurum();const it=cars.filter(k=>k.itB&&T0-k.itB<4&&k!=c&&!k.uz);it.forEach(damga);// ittiğim ve indiğim araçlar
+  if(it.length&&!tam)s.p=it.map(k=>[k.key,yuv(k.x),yuv(k.z),yuv(k.yaw),yuv(k.ts,3),...(k.T?[yuv(k.T.yaw)]:[])]);
   if(tam){s.p=cars.filter(k=>k.ts&&!k.uz).map(k=>[k.key,yuv(k.x),yuv(k.z),yuv(k.yaw),yuv(k.ts),...(k.T?[yuv(k.T.yaw)]:[])])}return s}
 /* ---------- uzaktaki oyuncu ---------- */
 function uzakKur(id,slot,ad,a,j){const g=person({m:gomlek(slot)});g.visible=false;scene.add(g);const u={id,slot,ad,a,j,g,buf:[],off:null,x:0,y:-999,z:0,yol:'sunucu',ara:200,son:0};u.et=etiket(ad,ORENK[slot%10]);scene.add(u.et);ON.p.set(id,u);uzakAraba(u);
@@ -118,12 +123,21 @@ function uzakKur(id,slot,ad,a,j){const g=person({m:gomlek(slot)});g.visible=fals
   if(j>ON.j&&sahip())setTimeout(()=>ON.p.has(id)&&olay({e:'tum',d:evDurum().map((v,i)=>[i,v]),o:DUR.map((q,i)=>[i,yuv(q.of)]).filter(([i])=>DUR[i].od!==undefined),kop:ON.kop,bj:onBaraj()?BARAJ.tum():undefined},u),600);// en eski oyuncu yeni gelene evin ve saatin durumunu yollar
   return u}
 function uzakAraba(u){const key='A'+u.id;let i=cars.findIndex(c=>c.key==key);const e=i>=0?cars[i]:null,p=parkYeri(u.slot);if(e&&(e==pl.car||e.uz))return;const q=[opt.ar,opt.rn];opt.ar=u.a[0];opt.rn=u.a[1];const c=addCar('araba',e?e.x:p[0],e?e.z:p[1],e?e.yaw:p[2]);[opt.ar,opt.rn]=q;c.key=key;c.sah=u.ad;c.ts=e?e.ts:0;modKoy(c,u.mo);if(e){scene.remove(e.g);cars.pop();cars[i]=c}if(!KOY&&(!e||e.koyde))aracGizle(c,cars.indexOf(c));else place(c,0)}
-function uzakSil(u){pcKapat(u);uzakIn(u);scene.remove(u.g,u.et);const b=bodies.findIndex(b=>b.G==u.g);if(b>=0)bodies.splice(b,1);u.et.material.map.dispose();ON.p.delete(u.id);onBaraj()&&BARAJ.gitti(u);const i=cars.findIndex(c=>c.key=='A'+u.id);if(i>=0){const c=cars[i];if(pl.car==c)leave(true);if(!c.uz){scene.remove(c.g);cars.splice(i,1)}}}
-function uzakIn(u){if(u.arac){const c=u.arac;u.arac=null;u.no=0;if(c.uz==u){c.uz=null;c.ts=saat();c.st=0}scene.add(u.g);u.g.rotation.set(0,0,0);u.g.an.mw={gez:1};u.g.an.mode='gez'}}
+function uzakSil(u){pcKapat(u);uzakBirak(u);uzakIn(u);scene.remove(u.g,u.et);const b=bodies.findIndex(b=>b.G==u.g);if(b>=0)bodies.splice(b,1);u.et.material.map.dispose();ON.p.delete(u.id);onBaraj()&&BARAJ.gitti(u);const i=cars.findIndex(c=>c.key=='A'+u.id);if(i>=0){const c=cars[i];if(pl.car==c)leave(true);if(!c.uz){scene.remove(c.g);cars.splice(i,1)}}}
+function uzakIn(u){if(u.arac){const c=u.arac;u.arac=null;u.no=0;if(c.uz==u){c.uz=null;c.st=0}scene.add(u.g);u.g.rotation.set(0,0,0);u.g.an.mw={gez:1};u.g.an.mode='gez'}}
+// başkasının bildirdiği kesin yer; damgası eskiyse alınmaz
+function aracKon(c,x,z,r,ts,ty,kesin){
+  if(!(ts>(c.ts||0)+(kesin?-.002:.002))||!isFinite(x+z+r))return;c.ts=ts;c.itB=0;if(c.koyde&&(x>X0+200||z>Z0+200)){c.koyde=0;c.g.visible=true;if(c.T)c.T.g.visible=true}
+  if(kesin||Math.hypot(c.x-x,c.z-z)>.03||Math.abs(wrap(c.yaw-r))>.02){[c.x,c.z,c.yaw]=[x,z,r];c.v=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=isFinite(ty)?ty:r;place(c,0)}}
+function uzakBirak(u){// sürücü indi ya da koptu: araç son bildirdiği yerde kalır (gecikmeli görüntüde değil)
+  const a=u.ar;u.ar=null;if(!a)return;const c=cars.find(c=>c.key==a[0]);if(!c)return;if(u.arac==c&&!u.no)uzakIn(u);if(!c.uz&&!(c==pl.car&&!pl.yolcu))aracKon(c,...a.slice(1),true)}
 function durumAl(u,s,sun){if(typeof s!='object'||!s||!isFinite(s.t)||!isFinite(s.x)||!isFinite(s.z))return;const n=performance.now();const e=u.buf[u.buf.length-1];if(e&&s.t<=e.t){if(e.t-s.t>4000)u.buf.length=0;else return}
   const f=n-s.t;if(u.off===null||f<u.off)u.off=f;else u.off+=Math.min(2,(f-u.off)*.02);if(e)u.ara=lerp(u.ara,clamp(s.t-e.t,30,900),.15);u.gec=damp(u.gec??f-u.off,f-u.off,2,.1);s.alt=n;if(u.mo!==!!s.mo){u.mo=!!s.mo;modKoy(cars.find(c=>c.key=='A'+u.id),u.mo)}tagAl(u,s);u.yk=s.yk;u.buf.push(s);if(u.buf.length>24)u.buf.shift();u.son=n;
   if(Array.isArray(s.k_)&&!kopBenim()&&(ON.kop&&ON.p.has(ON.kop.id)?ON.kop.id==u.id:[...ON.p.values()].every(q=>q==u||q.j>u.j))){KB.ag=s.k_;KB.at=n}
-  if(s.p)for(const[k,x,z,r,ts,ty]of s.p){const c=cars.find(c=>c.key==k);if(!c||c.uz||c==pl.car&&!pl.yolcu||!(ts>(c.ts||0)+.002)||!isFinite(x+z+r))continue;c.ts=ts;if(c.koyde&&(x>X0+200||z>Z0+200)){c.koyde=0;c.g.visible=true;if(c.T)c.T.g.visible=true}if(Math.hypot(c.x-x,c.z-z)>.03||Math.abs(wrap(c.yaw-r))>.02){[c.x,c.z,c.yaw]=[x,z,r];c.v=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=isFinite(ty)?ty:r;place(c,0)}}}
+  const h=Array.isArray(s.c)&&!s.c[1]&&s.c.length>5&&isFinite(s.c[2]+s.c[3]+s.c[4])?s.c:null;if(u.ar&&(!h||h[0]!=u.ar[0]))uzakBirak(u);
+  if(h){const c=cars.find(c=>c.key==h[0]),ts=Number.isFinite(s.ct)?s.ct:saat();u.ar=null;
+    if(c&&!(c==pl.car&&!pl.yolcu)){u.ar=[h[0],h[2],h[3],h[4],ts,h[8]];if(c.uz==u)c.ts=Math.max(c.ts||0,ts);else if(!c.uz)aracKon(c,...u.ar.slice(1))}}
+  if(s.p)for(const[k,x,z,r,ts,ty]of s.p){const c=cars.find(c=>c.key==k);if(c&&!c.uz&&!(c==pl.car&&!pl.yolcu))aracKon(c,x,z,r,ts,ty)}}
 const KOLT=c=>{const r=c.rig,arka=Math.min(.86,(ARB[c.tip].dek||ARB[c.tip].ZB)-.62),f=c.rig.y-.5-(ARB[c.tip].otur||0)+(ARB[c.tip].arkaY||0);return[null,{x:.36,y:r.y,z:r.z,rec:r.rec,fx:.12,fy:r.fy,fz:r.z-.65},{x:.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46},{x:-.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46}]};
 const MODL=new Set(['gez','hava','yuz','otur','halay']);
 function uzakTick(u,d){
@@ -132,8 +146,8 @@ function uzakTick(u,d){
   const ck=!gizli&&s.c?s.c[0]:null,c=ck?cars.find(c=>c.key==ck):null;if(u.arac&&u.arac!=c)uzakIn(u);
   if(c){const no=koltukNo(c,s.c[1]|0);if(u.arac!=c||u.no!=no){u.arac=c;u.no=no;const y=no?koltukYer(c,no):{ust:c.g,x:0,z:0,ry:0};y.ust.add(g);g.position.set(y.x,0,y.z);g.rotation.set(0,y.ry,0);if(no){a.o.seat=y.o;a.mode='yolcu'}else{a.o.seat=c.rig;a.mode=c.poz||'sur'}a.mw={[a.mode]:1}}
     if(!no){// aynı aracı iki kişi tutuyorsa odada önce olan sürer
-      if(pl.car==c&&!pl.yolcu){if(u.j<ON.j){leave(true);toast(u.ad+' direksiyonda.')}}else{c.uz=u;c.ts=saat();aracAg(u,c,s,n,d)}
-      if(pl.car!=c||pl.yolcu)surucu(d,c,a,1);if(pl.car==c&&pl.yolcu&&s.rd!==undefined&&s.rd!==u.rd){u.rd=s.rd;if(s.rd>=0&&RAD.L[s.rd]){if(!opt.ra||opt.rk!=RAD.L[s.rd][0])radSec(RAD.L[s.rd][0])}else if(opt.ra)radAc(false)}}
+      if(pl.car==c&&!pl.yolcu&&u.j<ON.j){leave(true);toast(u.ad+' direksiyonda.')}
+      if(pl.car!=c||pl.yolcu){c.uz=u;aracAg(u,c,s,n,d);surucu(d,c,a,1)}if(pl.car==c&&pl.yolcu&&s.rd!==undefined&&s.rd!==u.rd){u.rd=s.rd;if(s.rd>=0&&RAD.L[s.rd]){if(!opt.ra||opt.rk!=RAD.L[s.rd][0])radSec(RAD.L[s.rd][0])}else if(opt.ra)radAc(false)}}
     else{a.shake=Math.min(1,Math.abs(c.v)/8)*(no>3?1.6:.6);a.lookY=s.l||0}
     g.visible=true;u.x=c.x;u.z=c.z;u.y=c.y;if(no>3){const p=treyNokta(tr,g.position.z);u.x=p.x+Math.cos(tr.yaw)*g.position.x;u.z=p.z-Math.sin(tr.yaw)*g.position.x;u.y=tr.g.position.y}}
   else{// yürüyüş: iki bildirimin arasını doldur

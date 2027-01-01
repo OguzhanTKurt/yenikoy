@@ -12,7 +12,7 @@ function kutuKes(a,b){// a,b: {x,z,yaw,w,l} yarım ölçüler; b'den a'ya bakan 
 const kutu=c=>({x:c.x,z:c.z,yaw:c.yaw,w:c.Wd*.5,l:c.L*.5});
 const arHiz=k=>[-Math.sin(k.yaw)*(k.v||0)+(k.kx||0),-Math.cos(k.yaw)*(k.v||0)+(k.kz||0)];
 function arIt(k,ix,iz,t){// duran ya da kendi hâlinde giden aracı it
-  const s=Math.sin(k.yaw),q=Math.cos(k.yaw),h=arHiz(k),X=h[0]+ix,Z=h[1]+iz,f=-(X*s+Z*q);k.v=f;k.kx=X+s*f;k.kz=Z+q*f;const rx=t.x-k.x,rz=t.z-k.z;k.kw=clamp((k.kw||0)+(rz*ix-rx*iz)*.32*Math.min(1,3000/kutle(k)),-2.6,2.6);k.itB=T0;if(ODA)k.ts=saat()}
+  const s=Math.sin(k.yaw),q=Math.cos(k.yaw),h=arHiz(k),X=h[0]+ix,Z=h[1]+iz,f=-(X*s+Z*q);k.v=f;k.kx=X+s*f;k.kz=Z+q*f;const rx=t.x-k.x,rz=t.z-k.z;k.kw=clamp((k.kw||0)+(rz*ix-rx*iz)*.32*Math.min(1,3000/kutle(k)),-2.6,2.6);k.itB=T0;if(ODA)damga(k)}
 function arabaCarp(c){
   const A=kutu(c),ma=kutle(c);const S=Math.sin(c.yaw),C2=Math.cos(c.yaw);
   const vur=(B,mb,vb,tip,o)=>{// vb: öbürünün hızı; dönen değer öbürüne düşen itme
