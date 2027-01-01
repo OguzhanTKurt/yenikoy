@@ -756,7 +756,7 @@ function kotUzlas(gRoad){
   const K=[...OTOYOL.kopruler,...OTOYOL.rampalar];if(!K.length)return;
   const T0_=performance.now();let N=0;for(const k of K){k._b=N;N+=k.st.length}
   const Y=new Float64Array(N),Y0=new Float64Array(N),MN=new Float64Array(N),ES=[],AR=[],SB=[],EG=[];
-  for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i;Y[n]=Y0[n]=q.y;MN[n]=zeminH(q.x,q.z)+RO[k.c]+.02;if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))MN[n]=q.y;if(i)EG.push(n-1,n,Math.max(.5,q.s-k.st[i-1].s)*.068)});
+  for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i;Y[n]=Y0[n]=q.y;MN[n]=zeminH(q.x,q.z)+RO[k.c]+.02;if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))MN[n]=q.y;if(i)EG.push(n-1,n,Math.max(.5,q.s-k.st[i-1].s)*(k.c>=2?.104:.068)/* ara yol köprüsü %12'ye kadar dikleşebilir */)});
   const YA=Y0.slice(); // ilk kotlar: kesişme açıklığı bunlara göre aranır
   // düğümler: aynı noktada biten uçlar bağlıdır. Zemin yolu da oradaysa hepsi yere iner; yoksa alçakta kalan uç yükseğe çıkar
   const PIN=new Set(),oz=new Set();for(const k of K)if(k.oz)for(const r of k.oz)oz.add(r);
@@ -792,14 +792,16 @@ function kotUzlas(gRoad){
   const UP=koni(PIN);
   for(let i=0;i<N;i++)if(!PIN.has(i))MN[i]=Math.max(ZM[i],Math.min(MN[i],UP[i]));
   tara((a,b,h)=>{const y=Math.min(MN[a]-h,UP[b]);if(!PIN.has(b)&&y>MN[b]+.001){MN[b]=y;return true}});
-  const say=260;for(let it=0;it<say;it++){
+  const coz=(say,duz)=>{for(let it=0;it<say;it++){
     for(const n of SB)Y[n]+=(ZM[n]-Y[n])*.8;
     for(let i=0;i<ES.length;i++){const[n,a,t]=ES[i],b=t>0?a+1:a,f=lerp(Y[a],Y[b],t)-Y[n],w=f*.5;Y[n]+=w;Y[a]-=w*(1-t);if(t>0)Y[b]-=w*t}
     for(let i=0;i<EG.length;i+=3){const a=EG[i],b=EG[i+1],h=Y[b]-Y[a],m=EG[i+2];if(h>m){const c=(h-m)/2;Y[a]+=c;Y[b]-=c}else if(h<-m){const c=(h+m)/2;Y[a]+=c;Y[b]-=c}}
     for(let i=EG.length-3;i>=0;i-=3){const a=EG[i],b=EG[i+1],h=Y[b]-Y[a],m=EG[i+2];if(h>m){const c=(h-m)/2;Y[a]+=c;Y[b]-=c}else if(h<-m){const c=(h+m)/2;Y[a]+=c;Y[b]-=c}}
     for(let i=0;i<AR.length;i++){const[n,a,t,h]=AR[i],e=h-(Y[n]-lerp(Y[a],Y[a+1],t));if(e>0){Y[n]+=e*.7;Y[a]-=e*.3*(1-t);Y[a+1]-=e*.3*t}}
-    if(it<say-40)for(const k of K)for(let i=k._b+1,e=k._b+k.st.length-1;i<e;i++)Y[i]+=((Y[i-1]+Y[i+1])/2-Y[i])*.3;
-    for(let i=0;i<N;i++){const u=PIN.has(i)?MN[i]:Math.max(MN[i],Math.min(Y0[i]+1.2,UP[i]));if(Y[i]>u)Y[i]=u;if(Y[i]<MN[i])Y[i]=MN[i]}}
+    if(it<say-duz)for(const k of K)for(let i=k._b+1,e=k._b+k.st.length-1;i<e;i++)Y[i]+=((Y[i-1]+Y[i+1])/2-Y[i])*.3;
+    for(let i=0;i<N;i++){const u=PIN.has(i)?MN[i]:Math.max(MN[i],Math.min(Y0[i]+1.2,UP[i]));if(Y[i]>u)Y[i]=u;if(Y[i]<MN[i])Y[i]=MN[i]}}};
+  coz(260,40);
+  if(arada(K,{Y,MN,ZM,UP,PIN,SB,ES,EG,EY,AR,tara}))coz(90,45);
   // son geçiş: kırpmanın bıraktığı basamaklar yalnız yükseltilerek %8'e indirilir
   const yuk=(n,y)=>{y=Math.min(y,Math.max(MN[n],UP[n]));if(PIN.has(n)||y<=Y[n]+.001)return false;Y[n]=y;return true};
   for(let t=0;t<6;t++){
@@ -809,6 +811,57 @@ function kotUzlas(gRoad){
   OTOYOL.uzlas={N,es:ES.length,ar:AR.length,zemin:SB.length,ms:Math.round(performance.now()-T0_)};
 }
 
+
+/* Altından yol geçen ama arabanın sığmadığı yerler: eğim yetiyorsa tabliye 4,6 m açılır, yetmiyorsa o noktada hemzemin olur */
+function arada(K,{Y,MN,ZM,UP,PIN,SB,ES,EG,EY,AR,tara}){
+  const N=Y.length,AC=4.65,G=new Map(),hucre=(x,z)=>Math.floor(x/40)*1000+Math.floor(z/40);
+  for(const r of YOL.L){if(r._kopru||r.c>3||r.p.length<2)continue;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];
+    for(let u=Math.floor(Math.min(a[0],b[0])/40);u<=Math.floor(Math.max(a[0],b[0])/40);u++)for(let v=Math.floor(Math.min(a[1],b[1])/40);v<=Math.floor(Math.max(a[1],b[1])/40);v++){const h=u*1000+v;(G.get(h)||G.set(h,[]).get(h)).push({r,a,b})}}}
+  // yol gerçekten alttan geçiyor mu: kesişmenin iki yanında 14 m ötede de sürüyor
+  const surer=(r,x,z)=>r.p.some((b,i)=>{if(!i)return false;const a=r.p[i-1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,t=((x-a[0])*dx+(z-a[1])*dz)/l2;return t>-.05&&t<1.05&&Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<4});
+  const X=[],koru=[];
+  for(const k of K){const st=k.st;for(let i=1;i<st.length;i++){const A=st[i-1],B=st[i],ex=B.x-A.x,ez=B.z-A.z,el=Math.hypot(ex,ez)||1;
+    for(const g of G.get(hucre((A.x+B.x)/2,(A.z+B.z)/2))||[]){if(k.oz&&k.oz.has(g.r))continue;
+      const dx=g.b[0]-g.a[0],dz=g.b[1]-g.a[1],d=ex*dz-ez*dx;if(Math.abs(d)<1e-6)continue;
+      const t=((g.a[0]-A.x)*dz-(g.a[1]-A.z)*dx)/d,u=((g.a[0]-A.x)*ez-(g.a[1]-A.z)*ex)/d;if(t<0||t>=1||u<0||u>=1)continue;
+      const dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl,dot=Math.abs(ux*ex+uz*ez)/el;if(dot>.82)continue;
+      const x=A.x+ex*t,z=A.z+ez*t;if(!surer(g.r,x+ux*14,z+uz*14)||!surer(g.r,x-ux*14,z-uz*14))continue;
+      const zr=zeminH(x,z)+RO[g.r.c]+.02,s=lerp(A.s,B.s,t),pay=g.r.w/2/Math.sqrt(1-dot*dot)+1.5,l=[];
+      for(let j=i-1;j>=0&&s-st[j].s<pay;j--)l.push(k._b+j);for(let j=i;j<st.length&&st[j].s-s<pay;j++)l.push(k._b+j);
+      if(!l.length)l.push(k._b+i-1,k._b+i);
+      X.push({l,zr,a:lerp(Y[k._b+i-1],Y[k._b+i],t)-zr,n:k._b+(t<.5?i-1:i)})}}}
+  // köprü-köprü: arada kalan üst yapı yükselir, yetmiyorsa eşit kota iner
+  const KK=[];for(const k of K)k.st.forEach((q,i)=>{for(const ch of OTOYOL.kGrid.get(GKEY(q.x,q.z,40))||[]){const o=ch.k;if(o===k)continue;for(let m=ch.i0;m<=ch.i1;m++){const A=o.st[m],B=o.st[m+1],dx=B.x-A.x,dz=B.z-A.z,l2=dx*dx+dz*dz||1,t=((q.x-A.x)*dx+(q.z-A.z)*dz)/l2;
+    if(t<0||t>1||Math.hypot(q.x-A.x-dx*t,q.z-A.z-dz*t)>1.6)continue;const n=k._b+i,alt=lerp(Y[o._b+m],Y[o._b+m+1],t),a=Y[n]-alt;
+    // yan yana giden alt yol: üstteki tabliye onun üstüne inmesin
+    if(Math.abs(dx*q.tx+dz*q.tz)/Math.sqrt(l2)>.82){if(a>2.2)koru.push([n,alt+Math.min(a,4.4)]);continue}
+   
+    if(a>=4.4)koru.push([n,alt+4.4]);else if(a>.5)KK.push([n,o._b+m,t,alt])}}});
+  // korunacaklar: yeterince açık kesişmeler, dere üstü ve tren hattı
+  for(const c of X)if(c.a>=4.4)koru.push([c.n,c.zr+4.4]);
+  for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i,dr=typeof dereAt=='function'&&dereAt(q.x,q.z);if(dr&&Y[n]-dr.y>1.5)koru.push([n,Math.min(Y[n],dr.y+2.5)]);else if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))koru.push([n,MN[n]])});
+  const yuk=[],in_=[];for(const c of X){if(c.a>=4.5||c.a<=.35&&c.l.some(n=>UP[n]<1e8))continue;if(c.l.every(n=>PIN.has(n)))continue;
+    if(c.l.every(n=>UP[n]>=c.zr+AC-.1)){yuk.push(c);koru.push([c.n,c.zr+4.4])}else in_.push(c)}
+  for(const [n,a,t,alt] of KK)if(UP[n]>=alt+AC){yuk.push({l:[n],zr:alt});koru.push([n,alt+4.4])}else ES.push([n,a,t]);
+  // hemzemin: koni yalnız bu noktadan yayılır; korunan bir yer alçalacaksa dokunulmaz
+  const K_=Array.from({length:N},()=>[]);for(let j=0;j<EG.length;j+=3){const h=EG[j+2]*EY;K_[EG[j]].push([EG[j+1],h]);K_[EG[j+1]].push([EG[j],h])}
+  for(const [n,a,w] of ES)if(!w){K_[n].push([a,0]);K_[a].push([n,0])}
+  const es_=new Map();for(const [n,h] of koru)es_.set(n,Math.max(h,es_.get(n)||-1e9));
+  let hz=0;for(const c of in_){const D=new Map(),q=[];for(const n of c.l){D.set(n,c.zr);q.push(n)}
+    let olur=true;for(let h=0;h<q.length&&olur;h++){const n=q[h],v=D.get(n);if(es_.has(n)&&v<es_.get(n)-.05||PIN.has(n)&&v<MN[n]-.3){olur=false;break}
+      for(const [m,e] of K_[n]){const y=v+e;if(y<UP[m]-.001&&!(D.get(m)<=y+.001)){D.set(m,y);q.push(m)}}}
+    if(!olur)continue;hz++;
+    for(const [n,v] of D)UP[n]=Math.min(UP[n],v);
+    for(const n of c.l){PIN.add(n);MN[n]=c.zr;Y[n]=c.zr}}
+  for(const [n,h] of es_)if(!PIN.has(n))MN[n]=Math.max(MN[n],Math.min(h,Y[n],UP[n])); // açık duran yer ikinci turda alçalmasın
+  const sil=new Set();
+  for(const c of yuk)for(const n of c.l)if(!PIN.has(n)){MN[n]=Math.max(MN[n],Math.min(c.zr+AC,UP[n]));sil.add(n)}
+  for(let i=SB.length-1;i>=0;i--)if(sil.has(SB[i]))SB.splice(i,1);
+  for(let i=0;i<N;i++)if(!PIN.has(i))MN[i]=Math.max(ZM[i],Math.min(MN[i],UP[i]));
+  tara((a,b,h)=>{const y=Math.min(MN[a]-h,UP[b]);if(!PIN.has(b)&&y>MN[b]+.001){MN[b]=y;return true}});
+  OTOYOL.arada={yuk:yuk.length,aday:in_.length,hemzemin:hz};
+  return yuk.length+hz>0;
+}
 
 /* ---------- Gerçek tünel kot, ağız ve kamera sorguları ---------- */
 const _tb={t:null,ky:0,lat:0,px:0,pz:0,rx:0,rz:1,tx:1,tz:0,s:0,hw:0};
