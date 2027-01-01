@@ -335,7 +335,10 @@ function yolHazirla(){// harita çizgilerinden yollar: göbekler tam daire, kö�
   const yama=[...D.values()].filter(d=>d.n>2).map(d=>({x:d.x,z:d.z,R:d.w/2*1.12+.7,c:d.c}));
   for(const r of L)if(r.c<5)r.p=yumusat(r.p,r.w);return YOL={L:[...L,...halka].sort((a,b)=>b.c-a.c),yama}}
 const yolda=(x,z,r)=>{const l=rGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(let i=0;i<l.length;i++){const s=l[i];if(s.r==r||s.r._kopru||s[5]>3)continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((x-s[0])*dx+(z-s[1])*dz)/(dx*dx+dz*dz||1),0,1),ex=x-s[0]-dx*t,ez=z-s[1]-dz*t;if(ex*ex+ez*ez<s[4]*s[4])return true}return false};// nokta başka bir yolun içinde mi
-function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
+function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama,tek){// tek: true ise parçalar akışa yazılır, metin ise yalnız o parça kurulur
+  if(tek===true){const D=new Map();for(const r of list){let son='';for(let i=0;i<r.p.length;i++){const a=r.p[i?i-1:0],b=r.p[i],n=i?Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/(r.c===0?s0:step))):1;for(let k=1;k<=n;k++){const key=Math.floor(lerp(a[0],b[0],k/n)/chunk)+','+Math.floor(lerp(a[1],b[1],k/n)/chunk);if(key!=son){son=key;(D.get(key)||D.set(key,new Set).get(key)).add(r)}}}}
+    for(const[key,l]of D){const[gx,gz]=key.split(',').map(Number);akis((gx+.5)*chunk,(gz+.5)*chunk,min,far,()=>ribbons([...l],step,off,mat,chunk,s0,min,far,yama,key))}return}
+  const[tx,tz]=tek?tek.split(',').map(Number):[0,0],icte=q=>!!q&&Math.floor(q[0]/chunk)==tx&&Math.floor(q[1]/chunk)==tz;
   const B=new Map(),hFn=min?H0:H,invC=1/chunk;
   const vx=new Float64Array(5),vy=new Float64Array(5),vz=new Float64Array(5),ve=new Float64Array(5),vo=new Uint8Array(5),es=new Float64Array(5);
   for(const r of list){
@@ -347,6 +350,7 @@ function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
       const pi=p[i],px=pi[0],pz=pi[1],a=p[i>0?i-1:0],b=p[i<p.length-1?i+1:p.length-1];
       let dx=b[0]-a[0],dz=b[1]-a[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
       if(i)len+=Math.hypot(px-p[i-1][0],pz-p[i-1][1]);
+      if(tek&&!icte(pi)&&!icte(p[i-1])&&!icte(p[i+1])){cur=null;continue}
       const gx=Math.floor(px*invC),gz=Math.floor(pz*invC);
       let o;if(gx===cgx&&gz===cgz)o=co;else{cgx=gx;cgz=gz;const key=gx+','+gz;o=B.get(key);if(!o)B.set(key,o={p:[],u:[],c:[],i:[],k:[],gx,gz});co=o}
       const ks=yama&&KAV.hazir?KAV.seritKes(px,pz,r):0;
@@ -373,10 +377,12 @@ function ribbons(list,step,off,mat,chunk,s0=2.2,min=0,far=1e9,yama){
       cur=o;
     }
   }
+  if(tek)for(const k of[...B.keys()])if(k!=tek)B.delete(k);
+  const cikan=[];
   if(yama&&KAV.hazir)KAV.asfaltEkle(B,chunk);else for(const y of yama||[]){const o=B.get(Math.floor(y.x/chunk)+','+Math.floor(y.z/chunk));if(!o)continue;const s=o.p.length/3,c=y.c<3?1.5:3.2,h=RO[y.c]+.04;for(const f of[0,.55,1])for(let k=0;k<16;k++){const a=k/16*TAU,x=y.x+Math.cos(a)*y.R*f,z=y.z+Math.sin(a)*y.R*f;o.p.push(x,H(x,z)+h,z);o.u.push(y.R*f,0);o.c.push(c,y.R,0)}
     for(let f=0;f<2;f++)for(let k=0;k<16;k++){const a=s+f*16+k,b=s+f*16+(k+1)%16;o.i.push(a,b,a+16,b,b+16,a+16)}}
-  for(const o of B.values()){const g=new THREE.BufferGeometry(),pn=o.p.length,na=new Float32Array(pn);for(let i=1;i<pn;i+=3)na[i]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.BufferAttribute(na,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.setAttribute('cls',new THREE.Float32BufferAttribute(o.c,3));g.setIndex(o.k.concat(o.i));const m=new THREE.Mesh(g,mat);m.receiveShadow=true;scene.add(m);dondur(m);if(min||far<1e9)cells.push({yol:1,I:m,x:(o.gx+.5)*chunk,z:(o.gz+.5)*chunk,min,far})}
-}
+  for(const o of B.values()){const g=new THREE.BufferGeometry(),pn=o.p.length,na=new Float32Array(pn);for(let i=1;i<pn;i+=3)na[i]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(o.p,3));g.setAttribute('normal',new THREE.BufferAttribute(na,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(o.u,2));g.setAttribute('cls',new THREE.Float32BufferAttribute(o.c,3));g.setIndex(o.k.concat(o.i));const m=new THREE.Mesh(g,mat);m.receiveShadow=true;if(tek){cikan.push(m);continue}scene.add(m);dondur(m);if(min||far<1e9)cells.push({yol:1,I:m,x:(o.gx+.5)*chunk,z:(o.gz+.5)*chunk,min,far})}
+  return cikan}
 function makeRoads(){
   const mat=new THREE.MeshLambertMaterial({color:0xffffff,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,transparent:true});
   mat.onBeforeCompile=s=>{FLATN(s);s.uniforms.uSnow=U.snow;s.uniforms.uNoi=U.noi;s.uniforms.uFb=U.fb;
@@ -400,7 +406,7 @@ function makeRoads(){
     for(let k=0;k<=n;k++)for(let ox=-1;ox<=1;ox++)for(let oz=-1;oz<=1;oz++){const key=Math.floor((lerp(a[0],b[0],k/n)+ox*6)/40)*1000+Math.floor((lerp(a[1],b[1],k/n)+oz*6)/40);if(!seen.has(key)){seen.add(key);(rGrid.get(key)||rGrid.set(key,[]).get(key)).push(s)}}}
   // yakında sık, uzakta seyrek örnekli yol; yükseltilmiş köprüler OTOYOL tarafından 3B tabliye olarak çizilir
   const Lz=L.filter(r=>!r._kopru);
-  ribbons(Lz,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama);ribbons(Lz.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(Lz.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?6000:3400);ribbons(Lz.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?3200:1900);
+  const ak=akar()||undefined;ribbons(Lz,3.4,r=>RO[r.c],mat,1000,2.2,0,1000,yama,ak);ribbons(Lz.filter(r=>r.c<2),15,r=>RO[r.c]+.25,mat,1000,8,1000,13000);ribbons(Lz.filter(r=>r.c>1&&r.c<4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?6000:3400,null,ak);ribbons(Lz.filter(r=>r.c>=4),15,r=>RO[r.c]+.25,mat,1000,8,1000,KOY?3200:1900,null,ak);
   // trafik için ana yol zincirleri
   const M=L.filter(r=>r.c==0&&r.p.length>1);const st=new Map();M.forEach(r=>{const k=r.p[0].map(Math.round).join();(st.get(k)||st.set(k,[]).get(k)).push(r)});
   // her yol parçası tek zincirde: iki araç aynı şeritte üst üste binmesin. Önce başı boşta olanlardan başla
@@ -506,7 +512,26 @@ function inst(g,m,list,o={}){
     I.computeBoundingSphere();I.castShadow=I.receiveShadow=true;scene.add(I);dondur(I);cell(I,o.lod?[[0,G],[o.lod[0],o.lod[1]]]:null,o.far||1e9)}
 }
 function cell(I,lod,far=1e9,half=1e9){const b=I.boundingSphere;cells.push({I,x:b.center.x,z:b.center.z,r:b.radius,lod,far,half,n:I.count})}
-function updCells(x,z,f){if(!f&&Math.hypot(x-celX,z-celZ)<25)return;celX=x;celZ=z;const k=U.uzak||1;updYak(x,z);if(KAV.uzak)KAV.uzak(x,z);if(KAV.tick&&!anim.includes(KAV.tick))anim.push(KAV.tick);
+/* ---------- telefonda akış: durağan parça yaklaşınca kurulur, uzaklaşınca bırakılır. Yükseklik ve çarpışma bundan bağımsız ---------- */
+const AKIS=[],akisSira=[];let akX=1e9,akZ=1e9;
+const akar=()=>touch&&!KOY;
+// telefonda durağan ağın işlemci kopyası ekran kartına yüklenince bırakılır; bağlam koparsa sayfa zaten yeniden açılır.
+// Yalnız elle kurulmuş (BufferGeometry), örneklenmeyen, iskeletsiz ağlar: sonradan işlemcide okunan ya da oynatılan yok.
+function birakBos(){this.array=new this.array.constructor(0)}// count saklı kalır
+function birak(o){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry,p=g.attributes.position;
+  if(g.type!='BufferGeometry'||g.userData.birak||!p||p.count<200||Object.keys(g.morphAttributes).length)return;
+  if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox)g.computeBoundingBox();g.userData.birak=1;
+  for(const k in g.attributes){const a=g.attributes[k];(a.isInterleavedBufferAttribute?a.data:a).onUpload(birakBos)}if(g.index)g.index.onUpload(birakBos)}
+function akis(x,z,min,far,kur){const g=new THREE.Group();g.visible=false;scene.add(g);dondur(g);AKIS.push({g,x,z,min,far,kur,var:false,d:0})}
+function akisKur(c){c.var=true;for(const m of c.kur()){dondur(m);c.g.add(m)}sikistir(c.g);for(const m of c.g.children)birak(m)}
+function akisBirak(c){c.var=false;for(const m of c.g.children)m.geometry.dispose();c.g.clear()}
+function updAkis(x,z,f){if(!AKIS.length)return;const u=Math.hypot(x-akX,z-akZ),atla=f||u>150;// atla: ışınlanma ya da açılış, hepsi bir anda
+  if(atla||u>25){akX=x;akZ=z;const k=U.uzak||1;akisSira.length=0;
+    for(const c of AKIS){const D=Math.hypot(c.x-x,c.z-z),F=c.far*(c.far>2e3?k:1);c.g.visible=D>=c.min&&D<F;
+      if(c.var){if(D>F+450||D<c.min-450)akisBirak(c)}else if(D<F+150&&D>=c.min-150){c.d=D<c.min?c.min-D:D;akisSira.push(c)}}
+    akisSira.sort((a,b)=>b.d-a.d)}
+  do{if(akisSira.length)akisKur(akisSira.pop())}while(atla&&akisSira.length)}
+function updCells(x,z,f){updAkis(x,z,f);if(!f&&Math.hypot(x-celX,z-celZ)<25)return;celX=x;celZ=z;const k=U.uzak||1;updYak(x,z);if(KAV.uzak)KAV.uzak(x,z);if(KAV.tick&&!anim.includes(KAV.tick))anim.push(KAV.tick);
   for(const c of cells){const D=Math.hypot(c.x-x,c.z-z);if(c.yol){c.I.visible=D>=c.min&&D<c.far*(c.far>2e3?k:1);continue}const d=Math.max(0,D-c.r);c.I.visible=d<c.far*k;if(!c.I.visible)continue;if(c.lod){let g=c.lod[0][1];for(const l of c.lod)if(d>=l[0]*k)g=l[1];c.I.geometry=g}c.I.count=d>c.half*k?Math.ceil(c.n*.5):c.n}}
 const gCyl8=new THREE.CylinderGeometry(1,1,1,8);gCyl8.userData.sk=1;
 function solar(l,x,y,z,az){const cy=(l,r,h,x,y,z,c,rx,ry,rz)=>put(l,az?gCyl8:gCyl,x,y,z,c,rx,ry,rz,r,h,r);bx(l,2.0,.06,1.1,x-.0,y+.75,z+.35,0x1d2b3a,.75);bx(l,.04,.07,1.12,x,y+.755,z+.35,0xb9c0c4,.75);for(const s of[-1,1]){bx(l,.05,1.3,.05,x+s*.8,y+.65,z-.15,0x8d959a);bx(l,.05,.06,1.12,x+s*1,y+.76,z+.35,0xc4cacd,.75)}cy(l,.27,2.1,x,y+1.45,z-.2,0xd8dcde,0,0,Math.PI/2);cy(l,.16,.9,x+.4,y+1.95,z-.2,0xc9ced1,0,0,Math.PI/2)}
@@ -626,5 +651,7 @@ function makeDams(){
   const mk=(x,z,len,top,bot,ang,name)=>{const s=new THREE.Shape(),h=top-bot;s.moveTo(-h*1.6,0);s.lineTo(-5,h);s.lineTo(5,h);s.lineTo(name||h*1.6,0);const g=new THREE.ExtrudeGeometry(s,{depth:len,bevelEnabled:false});g.translate(0,0,-len/2);const o=new THREE.Mesh(g,snowTop(new THREE.MeshLambertMaterial({color:0x9b9184})));o.position.set(x,bot,z);o.rotation.y=ang;o.castShadow=true;scene.add(o);dondur(o)};
   mk(4030,-7502,440,846,834,1.77);mk(-5450,-6010,450,746.5,722,0);
 }
-function label(txt,col='#fff',bg='#1d4e89',sc=1){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='700 64px "Barlow Condensed",sans-serif';const w=g.measureText(txt).width+56;c.width=w;c.height=100;g.font='700 64px "Barlow Condensed",sans-serif';g.fillStyle=bg;g.beginPath();g.roundRect(0,0,w,100,12);g.fill();g.strokeStyle=col;g.lineWidth=5;g.beginPath();g.roundRect(6,6,w-12,88,8);g.stroke();g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,54);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{t,r:w/100}}
+function labelCiz(txt,col='#fff',bg='#1d4e89',sc=1){const c=document.createElement('canvas'),g=c.getContext('2d');g.font='700 64px "Barlow Condensed",sans-serif';const w=g.measureText(txt).width+56;c.width=w;c.height=100;g.font='700 64px "Barlow Condensed",sans-serif';g.fillStyle=bg;g.beginPath();g.roundRect(0,0,w,100,12);g.fill();g.strokeStyle=col;g.lineWidth=5;g.beginPath();g.roundRect(6,6,w-12,88,8);g.stroke();g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(txt,w/2,54);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return{t,r:w/100}}
+const LEVHA=new Map();// aynı yazılı levhalar tek dokuyu paylaşır
+function label(txt,col='#fff',bg='#1d4e89',sc=1){const k=[txt,col,bg,sc].join('|');let L=LEVHA.get(k);if(!L)LEVHA.set(k,L=labelCiz(txt,col,bg,sc));return L}
 function sign(x,z,txt,ry,opt={}){const L=label(txt,'#fff',opt.bg||'#1c4f8f'),g=new THREE.Group(),h=opt.h||.75,w=h*L.r;const l=[];bx(l,w+.04,h+.04,.05,0,2.1,-.04,0x9aa0a4);for(const s of[-1,1])cy(l,.04,2.2,s*w*.32,1,-.08,0x8b9296);const b=new THREE.Mesh(merge(l),vMat);b.castShadow=true;const p=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({map:L.t}));p.position.set(0,2.1,0);g.add(b,p);g.position.set(x,H(x,z),z);g.rotation.y=ry;scene.add(g);dondur(g);tabela.push(g);return g}

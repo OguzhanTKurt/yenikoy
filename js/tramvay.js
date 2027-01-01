@@ -416,6 +416,7 @@ TRAM.kur=function(){
     const m=new THREE.Mesh(g,rMat);m.receiveShadow=true;m.renderOrder=2;m.matrixAutoUpdate=false;scene.add(m);
     cells.push({yol:1,I:m,x:(o.ci+.5)*1000,z:(o.cj+.5)*1000,min:0,far:3500});
   }
+  B.clear();
   if(travL.length)inst(gBox,new THREE.MeshLambertMaterial({color:0xffffff}),travL,{cell:600,far:260});
   if(direkL.length)inst(katenerDirekGeo(),vMat,direkL,{cell:700,far:700});
   if(telNok.length){

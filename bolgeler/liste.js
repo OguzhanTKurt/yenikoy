@@ -8,7 +8,7 @@
 //   varis  [x, z, açı]: araçla gelince başlangıç konumu (isteğe bağlı)
 //   gise   [x, z, dışarı bakan açı]: ikinci otoban çıkışı (isteğe bağlı)
 //   gir    çıkış ve giriş ayrı yollardaysa giriş yolunun sağa uzaklığı (m)
-//   agir   true: telefonda açılmaz, belleği yetmez
+//   agir   true: büyük bölge; 3 GB altı telefonda açılmaz, açılırken çökerse Yeniköy'e dönülür
 //   harita, ek adreslerindeki ?v= sayısı dosya değişince artırılır; yoksa tarayıcı eskisini gösterir
 //   guney  haritanın güney kenarı (z, m); yazılmazsa 7000. Harita dosyası da bu boyda olmalı
 //   otogar {ad, x, z}: şehirlerarası otobüs durağı (isteğe bağlı)
