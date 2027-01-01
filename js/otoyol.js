@@ -817,15 +817,21 @@ function arada(K,{Y,MN,ZM,UP,PIN,SB,ES,EG,EY,AR,tara}){
   const N=Y.length,AC=4.65,G=new Map(),hucre=(x,z)=>Math.floor(x/40)*1000+Math.floor(z/40);
   for(const r of YOL.L){if(r._kopru||r.c>3||r.p.length<2)continue;for(let i=1;i<r.p.length;i++){const a=r.p[i-1],b=r.p[i];
     for(let u=Math.floor(Math.min(a[0],b[0])/40);u<=Math.floor(Math.max(a[0],b[0])/40);u++)for(let v=Math.floor(Math.min(a[1],b[1])/40);v<=Math.floor(Math.max(a[1],b[1])/40);v++){const h=u*1000+v;(G.get(h)||G.set(h,[]).get(h)).push({r,a,b})}}}
-  // yol gerçekten alttan geçiyor mu: kesişmenin iki yanında 14 m ötede de sürüyor
-  const surer=(r,x,z)=>r.p.some((b,i)=>{if(!i)return false;const a=r.p[i-1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,t=((x-a[0])*dx+(z-a[1])*dz)/l2;return t>-.05&&t<1.05&&Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<4});
+  // yol gerçekten alttan geçiyor mu: kesişmenin iki yanında 14 m ötede de sürüyor.
+  // Harita yolu kavşakta ya da köprü altında böler: aynı doğrultuda giden başka zemin yolu da sürme sayılır
+  const ayni=(r,x,z)=>r.p.some((b,i)=>{if(!i)return false;const a=r.p[i-1],dx=b[0]-a[0],dz=b[1]-a[1],l2=dx*dx+dz*dz||1,t=((x-a[0])*dx+(z-a[1])*dz)/l2;return t>-.05&&t<1.05&&Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<4});
+  const surer=(r,x,z,ux,uz,oz)=>{if(ayni(r,x,z))return true;
+    for(const u of[-4,4])for(const v of[-4,4])for(const{r:o,a,b}of G.get(hucre(x+u,z+v))||[]){if(o===r||oz&&oz.has(o))continue;
+      const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz)||1,t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(l*l),0,1);
+      if(Math.abs(dx*ux+dz*uz)/l>.8&&Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<4)return true}
+    return false};
   const X=[],koru=[];
   for(const k of K){const st=k.st;for(let i=1;i<st.length;i++){const A=st[i-1],B=st[i],ex=B.x-A.x,ez=B.z-A.z,el=Math.hypot(ex,ez)||1;
     for(const g of G.get(hucre((A.x+B.x)/2,(A.z+B.z)/2))||[]){if(k.oz&&k.oz.has(g.r))continue;
       const dx=g.b[0]-g.a[0],dz=g.b[1]-g.a[1],d=ex*dz-ez*dx;if(Math.abs(d)<1e-6)continue;
       const t=((g.a[0]-A.x)*dz-(g.a[1]-A.z)*dx)/d,u=((g.a[0]-A.x)*ez-(g.a[1]-A.z)*ex)/d;if(t<0||t>=1||u<0||u>=1)continue;
       const dl=Math.hypot(dx,dz),ux=dx/dl,uz=dz/dl,dot=Math.abs(ux*ex+uz*ez)/el;if(dot>.82)continue;
-      const x=A.x+ex*t,z=A.z+ez*t;if(!surer(g.r,x+ux*14,z+uz*14)||!surer(g.r,x-ux*14,z-uz*14))continue;
+      const x=A.x+ex*t,z=A.z+ez*t;if(!surer(g.r,x+ux*14,z+uz*14,ux,uz,k.oz)||!surer(g.r,x-ux*14,z-uz*14,ux,uz,k.oz))continue;
       const zr=zeminH(x,z)+RO[g.r.c]+.02,s=lerp(A.s,B.s,t),pay=g.r.w/2/Math.sqrt(1-dot*dot)+1.5,l=[];
       for(let j=i-1;j>=0&&s-st[j].s<pay;j--)l.push(k._b+j);for(let j=i;j<st.length&&st[j].s-s<pay;j++)l.push(k._b+j);
       if(!l.length)l.push(k._b+i-1,k._b+i);
