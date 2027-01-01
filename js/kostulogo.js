@@ -12,9 +12,11 @@ function amblem(g,cx,cy,R,tek){
   for(let i=0;i<4;i++){
     g.save();g.rotate(i*Math.PI/2);
     g.fillStyle=yes;g.beginPath();M(P,510,0);Qq(P,548,112,645,146);L(P,602,160);Qq(P,548,145,510,103);Qq(P,472,145,418,160);L(P,375,146);Qq(P,472,112,510,0);g.fill();
+    g.strokeStyle=lac;g.lineWidth=50;g.lineCap='butt';g.lineJoin='miter';g.miterLimit=6;g.beginPath();
+    M(P,508,305);Cc(P,477,228,425,188,350,188);Cc(P,285,188,236,212,182,197);
+    Cc(Q,232,212,285,188,350,188);Cc(Q,425,188,477,228,508,305);g.stroke();g.lineJoin='round';
     for(const f of[P,Q]){
-      g.strokeStyle=lac;g.lineCap='round';g.lineWidth=24;g.beginPath();M(f,505,304);Qq(f,522,348,556,372);g.stroke();g.lineWidth=50;g.lineCap='butt';g.beginPath();M(f,508,305);Cc(f,475,225,420,193,350,193);Cc(f,272,193,225,204,180,190);g.stroke();
-      g.fillStyle=lac;g.beginPath();M(f,136,152);Qq(f,185,178,250,167);L(f,222,216);L(f,150,240);Qq(f,166,195,136,152);g.fill();
+      g.strokeStyle=lac;g.lineCap='round';g.lineWidth=24;g.beginPath();M(f,505,304);Qq(f,522,348,556,372);g.stroke();
       g.fillStyle=yes;g.beginPath();M(f,323,224);L(f,369,224);Qq(f,354,305,373,386);Qq(f,300,362,208,385);L(f,208,340);Qq(f,262,324,314,334);Qq(f,317,280,323,224);g.fill();
       g.strokeStyle=yes;g.lineWidth=19;g.lineCap='round';g.beginPath();M(f,510,415);Cc(f,492,388,470,376,445,383);Cc(f,420,390,398,385,375,388);g.stroke();
     }
@@ -45,15 +47,26 @@ function muhur(g,cx,cy,R){
 }
 // satırı verilen ene harf aralığıyla yayar
 function yay(g,s,x,y,w){const h=[...s].map(c=>g.measureText(c).width),T=h.reduce((a,b)=>a+b,0),ara=(w-T)/(h.length-1),k=ara<0?w/T:1;let u=x;g.textAlign='left';[...s].forEach((c,i)=>{g.save();g.translate(u,y);g.scale(k,1);g.fillText(c,0,0);g.restore();u+=h[i]*k+Math.max(0,ara)})}
+// yuvarlak geometrik harflerle KOSTÜ (y 98..226, x 432..918); O tam daire, K'nin solunda çentik
+function kostuYazi(g,renk){
+  const T=26,h=T/2;g.save();g.strokeStyle=g.fillStyle=renk;g.lineWidth=T;g.lineCap='butt';g.lineJoin='miter';
+  const yol=f=>{g.beginPath();f();g.stroke()};
+  g.fillRect(434,98,T,128);g.fillRect(414,150,22,18);
+  g.save();g.beginPath();g.rect(455,98,75,128);g.clip();yol(()=>{g.moveTo(522,86);g.lineTo(466,158)});yol(()=>{g.moveTo(482,143);g.lineTo(528,238)});g.restore();
+  yol(()=>g.arc(588,162,65-h,0,Math.PI*2));
+  yol(()=>{g.ellipse(695,136.5,28,25.5,0,-.3,Math.PI/2,true);g.ellipse(695,187.5,30,25.5,0,-Math.PI/2,Math.PI*.9)});
+  g.fillRect(738,98,88,T);g.fillRect(769,98,T,128);
+  yol(()=>{g.moveTo(849,98);g.lineTo(849,178);g.arc(884,178,35,Math.PI,0,true);g.lineTo(919,98)});
+  g.fillRect(849,68,22,21);g.fillRect(897,68,22,21);g.restore();
+}
 // yatay biçim: en = 940/520 × boy
 function yatay(g,x,y,H,beyaz){
   g.save();g.translate(x,y);g.scale(H/520,H/520);
   amblem(g,229,262,212,beyaz?'#fff':null);
   const ince=(a,b,c)=>{g.fillStyle=beyaz?'#fff':'#5a6b78';g.fillRect(a,b,c,6)};
-  ince(432,62,486);ince(432,257,486);ince(432,450,195);ince(724,450,194);
-  g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle=beyaz?'#fff':YES;g.font='800 178px "Montserrat","Poppins",Arial,sans-serif';
-  const w=g.measureText('KOSTÜ').width;g.save();g.translate(432,226);g.scale(486/w,1);g.fillText('KOSTÜ',0,0);g.restore();
-  g.fillRect(416,150,40,17);
+  ince(432,50,486);ince(432,257,486);ince(432,450,195);ince(724,450,194);
+  kostuYazi(g,beyaz?'#fff':YES);
+  g.textBaseline='alphabetic';g.textAlign='left';
   g.fillStyle=beyaz?'#fff':LAC;g.font='600 52px '+YAZI;['KOCAELİ SAĞLIK','VE TEKNOLOJİ','ÜNİVERSİTESİ'].forEach((s,i)=>yay(g,s,432,312+i*55,486));
   g.font='700 38px '+YAZI;g.textAlign='center';g.fillText('2009',675,466);
   g.restore();
