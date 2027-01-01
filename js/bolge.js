@@ -63,7 +63,7 @@ function yolaCik(k,tip='arac',alt=''){
   const h=BOLGELER[k],q=new URLSearchParams();if(k!='yenikoy')q.set('bolge',k);if(ODA){q.set('oda',odaKod(k));if(k!='yenikoy')q.set('ev',odaKod('yenikoy'));hkSakla();try{sessionStorage.setItem('yenikoy-cuzdan',JSON.stringify([odaKod('yenikoy'),S.money]))}catch(e){}}q.set('gel',tip=='otobus'?'oto':'1');
   if(tip=='arac'){const i=cars.indexOf(surdugum());try{sessionStorage.setItem('yenikoy-arac',String(i>=0&&i<4?i:0))}catch(e){}}
   const arkadas=ODA&&tip=='arac'?yolArkadas(surdugum()):[];
-  if(!ODA&&!noSave){S.cars=cars.map(c=>c.T?[c.x,c.z,c.yaw,c.T.yaw]:[c.x,c.z,c.yaw]);if(!KOY)S.koyde=cars.map((c,i)=>c.koyde?i:-1).filter(i=>i>=0);save()}noSave=true;busy=true;const y=$('yolk');y.querySelector('b').textContent=h.ad;y.querySelector('span').textContent=alt||`${kmArasi(BOLGE.yer,h.yer)} km, yolun açık olsun`;show('yolk',1);
+  if(!ODA&&!noSave){S.cars=cars.map(c=>c.T?[c.x,c.z,c.yaw,c.T.yaw]:[c.x,c.z,c.yaw]);if(!KOY)S.koyde=cars.map((c,i)=>c.koyde?i:-1).filter(i=>i>=0);save()}if(!noSave){if(tip=='arac'&&!(cars.indexOf(surdugum())>0&&cars.indexOf(surdugum())<4))arabamYaz(k);else arabamBurada()}noSave=true;busy=true;const y=$('yolk');y.querySelector('b').textContent=h.ad;y.querySelector('span').textContent=alt||`${kmArasi(BOLGE.yer,h.yer)} km, yolun açık olsun`;show('yolk',1);
   const git=ms=>{if(ODA){ONcik();ON.on=false}setTimeout(()=>{location.href=location.pathname+'?'+q},ms)};
   if(!arkadas.length)return git(2200);
   // yolculara haber ver, aldıklarını en çok 2 sn bekle, sonra odadan çık
@@ -100,7 +100,7 @@ function yolGel(u,m){
   if(!ben&&!bekliyor||ON.gidiyor)return;
   ON.gordu=m.y;ON.gorduOk=kapali(m.k)?0:1;ikiYoldan(u,{e:'yolT',y:m.y,ok:ON.gorduOk});
   if(!ON.gorduOk){ON.bekle=null;if(ben)yolKenari(pl.car.x,pl.car.z,pl.car.y);toast(`Telefonun ${yi(m.k)} açamıyor, burada indin.`,'k',8000);return}
-  const no=ben?pl.yolcu.no:B.no;show('men',0);show('har',0);busy=false;odaYerYaz();hkSakla();// kendi arabam ve yerim bu şehirde kayıtlı kalır
+  const no=ben?pl.yolcu.no:B.no;show('men',0);show('har',0);busy=false;arabamBurada();odaYerYaz();hkSakla();// kendi arabam ve yerim bu şehirde kayıtlı kalır
   try{sessionStorage.setItem('yenikoy-cuzdan',JSON.stringify([m.ev,S.money]))}catch(e){}
   yolSakla({r:'y',y:m.y,k:m.k,no,ad:u.ad});ON.bekle=null;ON.gidiyor=1;noSave=true;busy=true;
   const q=new URLSearchParams();if(m.k!='yenikoy'){q.set('bolge',m.k);q.set('ev',m.ev)}q.set('oda',m.o);q.set('gel','1');
@@ -127,13 +127,29 @@ function yolcuBin(c,B,u){ON.bekle=null;
   koltuk(c,no);pl.x=c.x;pl.y=c.y;pl.z=c.z;pl.cy=0;pl.pitch=-.12;cyaw=c.yaw;updTrees(c.x,c.z,1);snd.door();u.rd=undefined;toast(`${u.ad} ile yoldasın`+ipucu(['F','in'],['V','kamera']),'n',3000)}
 const bolgeAdres=()=>KOY?'':'bolge='+BID+'&';// online linklerine eklenir
 function aracGizle(c,i=cars.indexOf(c)){c.koyde=1;c.g.visible=false;if(c.T)c.T.g.visible=false;c.x=X0+80+(i>=0?i:0)*25;c.z=Z0+80;c.v=c.st=c.kx=c.kz=c.kw=0;place(c,0)}
+/* ---------- araban hangi şehirde ---------- */
+// tek kayıt: hikâyede '-', odada ev kodu başına {b: bölge, c: [x,z,yaw], z}. Kayıt yoksa ya da bozuksa araba eskisi gibi evdedir.
+const ARABAM='yenikoy-arabam',arabamAnahtar=()=>ODA?odaKod('yenikoy'):'-';
+const arabamHepsi=()=>{try{const a=JSON.parse(localStorage.getItem(ARABAM)||'{}');return a&&typeof a=='object'?a:{}}catch(e){return{}}};
+function arabamOku(){const a=arabamHepsi()[arabamAnahtar()];
+  if(!a||typeof a.b!='string'||!Object.hasOwn(BOLGELER,a.b)||!BOLGELER[a.b].hazir&&!YEREL||kapali(a.b))return null;// açılamayan şehirde araba bırakılmaz
+  try{if(ODA?!(Date.now()-a.z<YER_GUN):!localStorage.getItem('yenikoy1'))return null}catch(e){return null}// baştan başlanmışsa ya da oda kaydı eskiyse
+  return a}
+function arabamYaz(b,c){try{const a=arabamHepsi();a[arabamAnahtar()]={b,c,z:Date.now()};for(const k of Object.keys(a).sort((x,y)=>(a[y]?.z||0)-(a[x]?.z||0)).slice(8))delete a[k];localStorage.setItem(ARABAM,JSON.stringify(a))}catch(e){}}
+const koseda=c=>c.x<X0+200&&c.z<Z0+200;// gizlenen aracın bekletildiği köşe
+function arabamBurada(){const c=cars[0];if(c&&!c.koyde&&!c.gar&&!koseda(c))arabamYaz(BID,[+c.x.toFixed(2),+c.z.toFixed(2),+c.yaw.toFixed(3)])}
+function arabamUygula(){// oyuna girerken: araba öteki şehirdeyse burada görünmez, buradaysa bırakıldığı yerde durur
+  const c=cars[0],a=arabamOku();if(KOY&&!c.koyde&&koseda(c))aracKoy(c,evYeri(c));if(!a)return;
+  if(a.b!=BID){if(pl.car==c){if(pl.yolcu)leave(true);else yolKenari(c.x,c.z,c.y)}aracGizle(c,0);c.ts=0;ON.arabaYok=1;setTimeout(()=>toast(`Araban ${BOLGELER[a.b].ad}'de kaldı, otobüsle gidip alabilirsin.`,'k',8000),4600);return}
+  const p=a.c;if((c.koyde||GELDI)&&Array.isArray(p)&&p.length>2&&p.every(isFinite)&&p[0]>X0+200&&p[0]<X1-60&&p[1]>Z0+60&&p[1]<Z1-60){aracKoy(c,p);ON.arabaYerinde=1}}
 /* ---------- varış ve kurulum ---------- */
 function vardin(){// otobüsle geldiyse otogarda yaya, araçla geldiyse yolun başında
   if(ODA&&(GELDI||!KOY))try{const v=JSON.parse(sessionStorage.getItem('yenikoy-cuzdan')||'null');if(v&&v[0]==odaKod('yenikoy')&&Number.isFinite(v[1])&&v[1]>=0){S.money=v[1]+(HK.pay||0);hkSakla()}}catch(e){}// odadaki cüzdan yolculukta seninle gelir
   let ai=0;try{const v=sessionStorage.getItem('yenikoy-arac');sessionStorage.removeItem('yenikoy-arac');const n=parseInt(v,10);if(n>=0&&n<4&&cars[n])ai=n}catch(e){}
   const Y=yolOku();
-  if(Y&&Y.r=='y'&&ODA){yolcuVardi(Y);history.replaceState(null,'',location.pathname+(BLG.delete('gel'),String(BLG)?'?'+BLG:''));toast(BOLGE.ad,'',4500);return}
-  if(OTOGEL){if(pl.car)leave(true);const d=DUR[0],p=d?free(d.sx,d.sz,1.2):basla();tp(p[0],p[1],d&&d.bus?d.bus.r:0);history.replaceState(null,'',location.pathname+(BLG.delete('gel'),String(BLG)?'?'+BLG:''));toast(BOLGE.otogar?BOLGE.otogar.ad:BOLGE.ad,'',4500);return}
+  if(Y&&Y.r=='y'&&ODA){arabamUygula();yolcuVardi(Y);history.replaceState(null,'',location.pathname+(BLG.delete('gel'),String(BLG)?'?'+BLG:''));toast(BOLGE.ad,'',4500);return}
+  if(OTOGEL||ai||!GELDI&&arabamOku()&&arabamOku().b!=BID){arabamUygula();if(OTOGEL||!GELDI){if(pl.car)leave(true);if(!OTOGEL){yolDuragi();return}}}
+  if(OTOGEL){const d=DUR[0],p=d?free(d.sx,d.sz,1.2):basla();tp(p[0],p[1],d&&d.bus?d.bus.r:0);history.replaceState(null,'',location.pathname+(BLG.delete('gel'),String(BLG)?'?'+BLG:''));toast(BOLGE.otogar?BOLGE.otogar.ad:BOLGE.ad,'',4500);return}
   const c=cars[ai],[x,z,r]=ODA?siraYer(Math.max(0,ON.slot)):basla();aracKoy(c,[x,z,r]);if(pl.car!=c){if(pl.car)leave(true);enter(c)}if(Y&&Y.r=='s'&&Y.k==BID){ON.yol={y:Y.y,arac:c};if(Y.not)toast(String(Y.not),'k',8000)}history.replaceState(null,'',location.pathname+(BLG.delete('gel'),String(BLG)?'?'+BLG:''));toast(BOLGE.ad,'',4500)}
 async function ekYukle(){if(!BOLGE.ek)return;await new Promise(r=>{const s=document.createElement('script');s.src=BOLGE.ek;s.onload=r;s.onerror=()=>{console.error('Bölge scripti yüklenemedi: '+BOLGE.ek);r()};document.head.append(s)});try{await window.bolgeKur?.()}catch(e){console.error('Bölge scripti hata verdi',e)}}
 function koyuGizle(n){// Yeniköy dışında: köye özgü kurulanları sahneden çıkar, araçları yerleştir

@@ -61,7 +61,7 @@ const PARK=[[9.5,-15.4],[9.5,-12.6],[3.6,-15],[-2.4,-11.4],[-8.6,-10.8],[-14.6,-
 const parkYeri=s=>KOY?PARK[s]||PARK[0]:siraYer(s);
 function yerlestir(){const s=ON.slot;if(ON.yer){if(!cars[0].koyde)cars[0].ts=saat();return}
   const har=ON.yerP&&Math.hypot(pl.x-ON.yerP[0],pl.z-ON.yerP[1])>1.5;
-  if(OTOGEL||ON.yolcu){if(KOY&&!cars[0].koyde){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}if(!har&&!ON.yolcu){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}return}
+  if(OTOGEL||ON.yolcu){if(KOY&&!cars[0].koyde&&!ON.arabaYerinde){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}if(!har&&!ON.yolcu){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}return}
   if(GELDI){const c=surdugum();if(c&&!har)aracKoy(c,siraYer(s));else if(!c&&!cars[0].koyde&&!har)aracKoy(cars[0],siraYer(s));return}
   if(!cars[0].koyde&&!har){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}
   if(!pl.car&&KOY&&!har)tp(4.4+s%5*1.2,-11.5+(s/5|0)*1.2,0)}
@@ -110,6 +110,7 @@ const sahip=()=>[...ON.p.values()].every(u=>u.j>ON.j);
 function durum(tam){const a=me.an,c=pl.car,s={t:Math.round(performance.now()),x:yuv(pl.x),y:yuv(pl.y),z:yuv(pl.z),r:yuv(c?0:me.rotation.y),v:yuv(pl.sp||0),k:yuv(a.run||0),m:mode=='otobus'?'yok':a.mode,l:yuv(a.lookY||0,1),e:yuv(a.lookX||0,1)};
   if(c){if(pl.yolcu)s.c=[c.key,pl.yolcu.no];else{s.c=[c.key,0,yuv(c.x),yuv(c.z),yuv(c.yaw,3),yuv(c.v),yuv(c.st,3),Math.round(c.dev||900)];if(c.T)s.c.push(yuv(c.T.yaw,3));if(c.eng==1||c.eng==3)s.rd=opt.ra?radI():-1;if(c.frn)s.fr=1;c.ts=saat()}}
   if(ON.yol)s.yl=[ON.yol.y,ON.yol.arac.key];if(ON.bekle)s.yb=ON.bekle.y;if(AZ_BELLEK)s.ab=1;// birlikte yolculuk
+  if(ON.arabaYok&&cars[0].koyde)s.ay=1;// arabam öteki şehirde, ötekiler de göstermesin
   const bj=onBaraj()&&BARAJ.ag();if(bj)s.bj=bj;// kayık ya da mangal başındayken
   if(a.mode=='otur'&&a.o.yuk!==undefined&&a.o.yuk!=.42)s.ot=yuv(a.o.yuk);// yerde mi sandalyede mi
   isYoldaYaz(s);if(cars[0].mod)s.mo=1;if(KOY&&kopBenim())s.k_=kopDurum();const it=cars.filter(k=>k.itB&&T0-k.itB<4&&k!=c&&!k.uz);// ittiğim araçlar
@@ -124,7 +125,7 @@ function uzakAraba(u){const key='A'+u.id;let i=cars.findIndex(c=>c.key==key);con
 function uzakSil(u){pcKapat(u);uzakIn(u);scene.remove(u.g,u.et);const b=bodies.findIndex(b=>b.G==u.g);if(b>=0)bodies.splice(b,1);u.et.material.map.dispose();ON.p.delete(u.id);onBaraj()&&BARAJ.gitti(u);const i=cars.findIndex(c=>c.key=='A'+u.id);if(i>=0){const c=cars[i];if(pl.car==c){if(pl.yolcu)yolKenari(c.x,c.z,c.y);else leave(true)}if(!c.uz){scene.remove(c.g);cars.splice(i,1)}}}
 function uzakIn(u){if(u.arac){const c=u.arac;u.arac=null;u.no=0;if(c.uz==u){c.uz=null;c.ts=saat();c.st=0}scene.add(u.g);u.g.rotation.set(0,0,0);u.g.an.mw={gez:1};u.g.an.mode='gez'}}
 function durumAl(u,s,sun){if(typeof s!='object'||!s||!isFinite(s.t)||!isFinite(s.x)||!isFinite(s.z))return;const n=performance.now();const e=u.buf[u.buf.length-1];if(e&&s.t<=e.t){if(e.t-s.t>4000)u.buf.length=0;else return}
-  const f=n-s.t;if(u.off===null||f<u.off)u.off=f;else u.off+=Math.min(2,(f-u.off)*.02);if(e)u.ara=lerp(u.ara,clamp(s.t-e.t,30,900),.15);u.gec=damp(u.gec??f-u.off,f-u.off,2,.1);s.alt=n;if(u.mo!==!!s.mo){u.mo=!!s.mo;modKoy(cars.find(c=>c.key=='A'+u.id),u.mo)}tagAl(u,s);u.yk=s.yk;u.buf.push(s);if(u.buf.length>24)u.buf.shift();u.son=n;
+  const f=n-s.t;if(u.off===null||f<u.off)u.off=f;else u.off+=Math.min(2,(f-u.off)*.02);if(e)u.ara=lerp(u.ara,clamp(s.t-e.t,30,900),.15);u.gec=damp(u.gec??f-u.off,f-u.off,2,.1);s.alt=n;if(u.mo!==!!s.mo){u.mo=!!s.mo;modKoy(cars.find(c=>c.key=='A'+u.id),u.mo)}tagAl(u,s);u.yk=s.yk;if(s.ay){const c=cars.find(c=>c.key=='A'+u.id);if(c&&!c.koyde&&!c.uz&&c!=pl.car){aracGizle(c,cars.indexOf(c));c.ts=0}}u.buf.push(s);if(u.buf.length>24)u.buf.shift();u.son=n;
   if(Array.isArray(s.k_)&&!kopBenim()&&(ON.kop&&ON.p.has(ON.kop.id)?ON.kop.id==u.id:[...ON.p.values()].every(q=>q==u||q.j>u.j))){KB.ag=s.k_;KB.at=n}
   if(s.p)for(const[k,x,z,r,ts,ty]of s.p){const c=cars.find(c=>c.key==k);if(!c||c.uz||c==pl.car&&!pl.yolcu||!(ts>(c.ts||0)+.002)||!isFinite(x+z+r))continue;c.ts=ts;if(c.koyde&&(x>X0+200||z>Z0+200)){c.koyde=0;c.g.visible=true;if(c.T)c.T.g.visible=true}if(Math.hypot(c.x-x,c.z-z)>.03||Math.abs(wrap(c.yaw-r))>.02){[c.x,c.z,c.yaw]=[x,z,r];c.v=c.kx=c.kz=c.kw=0;if(c.T)c.T.yaw=isFinite(ty)?ty:r;place(c,0)}}}
 const KOLT=c=>{const r=c.rig,arka=Math.min(.86,(ARB[c.tip].dek||ARB[c.tip].ZB)-.62),f=c.rig.y-.5-(ARB[c.tip].otur||0)+(ARB[c.tip].arkaY||0);return[null,{x:.36,y:r.y,z:r.z,rec:r.rec,fx:.12,fy:r.fy,fz:r.z-.65},{x:.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46},{x:-.38,y:.56+f,z:arka+.02,rec:-.22,fx:.12,fy:r.fy,fz:arka-.46}]};
