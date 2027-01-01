@@ -61,7 +61,7 @@ const PARK=[[9.5,-15.4],[9.5,-12.6],[3.6,-15],[-2.4,-11.4],[-8.6,-10.8],[-14.6,-
 const parkYeri=s=>KOY?PARK[s]||PARK[0]:siraYer(s);
 function yerlestir(){const s=ON.slot;if(ON.yer){if(!cars[0].koyde)cars[0].ts=saat();return}
   const har=ON.yerP&&Math.hypot(pl.x-ON.yerP[0],pl.z-ON.yerP[1])>1.5;
-  if(OTOGEL){if(KOY&&!cars[0].koyde){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}if(!har){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}return}
+  if(OTOGEL||ON.yolcu){if(KOY&&!cars[0].koyde){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}if(!har&&!ON.yolcu){const d=DUR[0],q=d?free(d.sx+s%4*1.2,d.sz+(s/4|0)*1.2,1.2):basla();tp(q[0],q[1],d&&d.bus?d.bus.r:0)}return}
   if(GELDI){const c=surdugum();if(c&&!har)aracKoy(c,siraYer(s));else if(!c&&!cars[0].koyde&&!har)aracKoy(cars[0],siraYer(s));return}
   if(!cars[0].koyde&&!har){const c=cars[0],p=parkYeri(s);[c.x,c.z,c.yaw]=p;c.v=0;place(c,0);c.ts=saat()}
   if(!pl.car&&KOY&&!har)tp(4.4+s%5*1.2,-11.5+(s/5|0)*1.2,0)}
@@ -76,6 +76,8 @@ const buzBek=pc=>new Promise(r=>{if(pc.iceGatheringState=='complete')return r();
 async function teklif(u){if(!window.RTCPeerConnection||window.__p2pYok)return;try{const pc=pcKur(u),n=u.n=(u.n||0)+1;await pc.setLocalDescription(await pc.createOffer());await buzBek(pc);if(u.pc==pc)gonderS(u,{e:'tk',n,s:pc.localDescription.sdp})}catch(e){pcDus(u)}}
 async function onMesaj(u,h){let m;try{m=JSON.parse(h)}catch(e){return}
   try{switch(m.e){
+    case'yol':yolGel(u,m);break;
+    case'yolT':{const G=ON.gidis;if(G&&m.y===G.y&&G.bek.delete(u.id)&&!m.ok)G.yok.push(u.ad);break}
     case'tk':{if(window.__p2pYok)return;const pc=pcKur(u);await pc.setRemoteDescription({type:'offer',sdp:String(m.s)});await pc.setLocalDescription(await pc.createAnswer());await buzBek(pc);if(u.pc==pc)gonderS(u,{e:'cv',n:m.n,s:pc.localDescription.sdp});break}
     case'cv':if(u.pc&&m.n==u.n&&u.pc.signalingState=='have-local-offer')await u.pc.setRemoteDescription({type:'answer',sdp:String(m.s)});break;
     case'ev':evAl(m.d);break;
@@ -107,6 +109,7 @@ const sahip=()=>[...ON.p.values()].every(u=>u.j>ON.j);
 /* ---------- kendi durumum ---------- */
 function durum(tam){const a=me.an,c=pl.car,s={t:Math.round(performance.now()),x:yuv(pl.x),y:yuv(pl.y),z:yuv(pl.z),r:yuv(c?0:me.rotation.y),v:yuv(pl.sp||0),k:yuv(a.run||0),m:mode=='otobus'?'yok':a.mode,l:yuv(a.lookY||0,1),e:yuv(a.lookX||0,1)};
   if(c){if(pl.yolcu)s.c=[c.key,pl.yolcu.no];else{s.c=[c.key,0,yuv(c.x),yuv(c.z),yuv(c.yaw,3),yuv(c.v),yuv(c.st,3),Math.round(c.dev||900)];if(c.T)s.c.push(yuv(c.T.yaw,3));if(c.eng==1||c.eng==3)s.rd=opt.ra?radI():-1;if(c.frn)s.fr=1;c.ts=saat()}}
+  if(ON.yol)s.yl=[ON.yol.y,ON.yol.arac.key];if(ON.bekle)s.yb=ON.bekle.y;if(AZ_BELLEK)s.ab=1;// birlikte yolculuk
   const bj=onBaraj()&&BARAJ.ag();if(bj)s.bj=bj;// kayık ya da mangal başındayken
   if(a.mode=='otur'&&a.o.yuk!==undefined&&a.o.yuk!=.42)s.ot=yuv(a.o.yuk);// yerde mi sandalyede mi
   isYoldaYaz(s);if(cars[0].mod)s.mo=1;if(KOY&&kopBenim())s.k_=kopDurum();const it=cars.filter(k=>k.itB&&T0-k.itB<4&&k!=c&&!k.uz);// ittiğim araçlar
@@ -118,7 +121,7 @@ function uzakKur(id,slot,ad,a,j){const g=person({m:gomlek(slot)});g.visible=fals
   if(j>ON.j&&sahip())setTimeout(()=>ON.p.has(id)&&olay({e:'tum',d:evDurum().map((v,i)=>[i,v]),o:DUR.map((q,i)=>[i,yuv(q.of)]).filter(([i])=>DUR[i].od!==undefined),kop:ON.kop,bj:onBaraj()?BARAJ.tum():undefined},u),600);// en eski oyuncu yeni gelene evin ve saatin durumunu yollar
   return u}
 function uzakAraba(u){const key='A'+u.id;let i=cars.findIndex(c=>c.key==key);const e=i>=0?cars[i]:null,p=parkYeri(u.slot);if(e&&(e==pl.car||e.uz))return;const q=[opt.ar,opt.rn];opt.ar=u.a[0];opt.rn=u.a[1];const c=addCar('araba',e?e.x:p[0],e?e.z:p[1],e?e.yaw:p[2]);[opt.ar,opt.rn]=q;c.key=key;c.sah=u.ad;c.ts=e?e.ts:0;modKoy(c,u.mo);if(e){scene.remove(e.g);cars.pop();cars[i]=c}if(!KOY&&(!e||e.koyde))aracGizle(c,cars.indexOf(c));else place(c,0)}
-function uzakSil(u){pcKapat(u);uzakIn(u);scene.remove(u.g,u.et);const b=bodies.findIndex(b=>b.G==u.g);if(b>=0)bodies.splice(b,1);u.et.material.map.dispose();ON.p.delete(u.id);onBaraj()&&BARAJ.gitti(u);const i=cars.findIndex(c=>c.key=='A'+u.id);if(i>=0){const c=cars[i];if(pl.car==c)leave(true);if(!c.uz){scene.remove(c.g);cars.splice(i,1)}}}
+function uzakSil(u){pcKapat(u);uzakIn(u);scene.remove(u.g,u.et);const b=bodies.findIndex(b=>b.G==u.g);if(b>=0)bodies.splice(b,1);u.et.material.map.dispose();ON.p.delete(u.id);onBaraj()&&BARAJ.gitti(u);const i=cars.findIndex(c=>c.key=='A'+u.id);if(i>=0){const c=cars[i];if(pl.car==c){if(pl.yolcu)yolKenari(c.x,c.z,c.y);else leave(true)}if(!c.uz){scene.remove(c.g);cars.splice(i,1)}}}
 function uzakIn(u){if(u.arac){const c=u.arac;u.arac=null;u.no=0;if(c.uz==u){c.uz=null;c.ts=saat();c.st=0}scene.add(u.g);u.g.rotation.set(0,0,0);u.g.an.mw={gez:1};u.g.an.mode='gez'}}
 function durumAl(u,s,sun){if(typeof s!='object'||!s||!isFinite(s.t)||!isFinite(s.x)||!isFinite(s.z))return;const n=performance.now();const e=u.buf[u.buf.length-1];if(e&&s.t<=e.t){if(e.t-s.t>4000)u.buf.length=0;else return}
   const f=n-s.t;if(u.off===null||f<u.off)u.off=f;else u.off+=Math.min(2,(f-u.off)*.02);if(e)u.ara=lerp(u.ara,clamp(s.t-e.t,30,900),.15);u.gec=damp(u.gec??f-u.off,f-u.off,2,.1);s.alt=n;if(u.mo!==!!s.mo){u.mo=!!s.mo;modKoy(cars.find(c=>c.key=='A'+u.id),u.mo)}tagAl(u,s);u.yk=s.yk;u.buf.push(s);if(u.buf.length>24)u.buf.shift();u.son=n;
@@ -157,7 +160,7 @@ function onBin(c){// başkası sürüyorsa yolcu ol
 /* ---------- her kare ---------- */
 let onSes=null;
 function onTick(d){
-  if(!ON.on)return;hkTick(d);for(const u of ON.p.values())uzakTick(u,d);
+  if(!ON.on)return;hkTick(d);for(const u of ON.p.values())uzakTick(u,d);yolTick();
   // iki yolcu aynı anda aynı koltuğa oturduysa sonra gelen kayar
   if(pl.yolcu&&pl.car)for(const u of ON.p.values())if(u.arac==pl.car&&u.no==pl.yolcu.no&&u.j<ON.j){const b=bosKoltuk(pl.car);if(b)koltuk(pl.car,b);else{leave(true);toast('Arabada yer kalmadı.')}break}
   // gönder: doğrudan bağlantıda saniyede ~16
