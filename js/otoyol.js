@@ -188,7 +188,7 @@ function dikViyaduk(){
 
 OTOYOL.hazirla=function(){
   OTOYOL.kopruler=[];OTOYOL.rampalar=[];OTOYOL.kGrid.clear();
-  OTOYOL.tunelL=[];OTOYOL.tGrid.clear();OTOYOL.agizlar=[];
+  OTOYOL.tunelL=[];OTOYOL.tGrid.clear();OTOYOL.agizlar=[];OTOYOL.yerUc=[];
   OTOYOL.tuneller=[];OTOYOL.giseler=[];OTOYOL.tabelalar=[];OTOYOL.ustgecitler=[];OTOYOL.parca=[];
   OTOYOL.hazir=false;OTOYOL.tick=null;
   if(KOY||!YOL||!YOL.L||!YOL.L.length)return;
@@ -246,7 +246,7 @@ OTOYOL.hazirla=function(){
         }
       }
       const Lraw=polyLen(p),totRaw=Lraw[Lraw.length-1];
-      const h0=zeminH(p[0][0],p[0][1]),h1=zeminH(p[p.length-1][0],p[p.length-1][1]);
+      let h0=zeminH(p[0][0],p[0][1]),h1=zeminH(p[p.length-1][0],p[p.length-1][1]);
       let gercek=totRaw>250;
       if(gercek){
         for(let s=60;s<=totRaw-60;s+=4){
@@ -285,6 +285,12 @@ OTOYOL.hazirla=function(){
       };
       const a0=agizOlc(true),a1=agizOlc(false);
       const t={st,hw,rw,c,tot,a0,a1,x0,x1,z0,z1};
+      // ağız kotları sonradan yükselirse boru ve ağız boyları yeni doğruya oturur
+      t.kotla=(y0,y1)=>{
+        h0=y0-ro;h1=y1-ro;
+        for(const q of st)q.y=lerp(y0,y1,q.s/(tot||1));
+        t.a0=agizOlc(true);t.a1=agizOlc(false);
+      };
       OTOYOL.tunelL.push(t);
       tGridEkle(t);
       for(const r of parcalar){r._kopru=true;r._tunel=t}
@@ -300,6 +306,19 @@ OTOYOL.hazirla=function(){
   }
 
   const kiris=dikViyaduk();
+  // ağız, bağlandığı viyadükten alçakta kalmasın; tünel eğimi %6'yı geçecekse yükselen uç orada durur
+  for(const t of OTOYOL.tunelL){
+    const uc=[t.st[0],t.st[t.st.length-1]];
+    const[y0,y1]=uc.map(q=>{const e=kiris(q.x,q.z);return e===null?q.y:Math.max(q.y,e+RO[t.c])});
+    const sin=.06*t.tot,n0=Math.max(uc[0].y,Math.min(y0,y1+sin)),n1=Math.max(uc[1].y,Math.min(y1,y0+sin));
+    if(n0===uc[0].y&&n1===uc[1].y)continue;
+    t.kotla(n0,n1);
+    for(const a of OTOYOL.agizlar){
+      if(a.t!==t)continue;
+      const bas=Math.hypot(a.x-uc[0].x,a.z-uc[0].z)<1;
+      a.y0=bas?n0:n1;a.egim=(bas?n1-n0:n0-n1)/(t.tot||1);
+    }
+  }
 
   const brRaw=YOL.L.filter(r=>r.br>0&&r.c<=4&&r.p.length>=2);
   if(!brRaw.length&&!OTOYOL.tunelL.length&&!W.otoyol&&!(W.ustgecit&&W.ustgecit.length))return;
@@ -627,6 +646,12 @@ OTOYOL.hazirla=function(){
       }
     }
 
+    // viyadüğün yerde biten ucundan devam eden yol seki yapılmaz, yoksa yol tabliyeden yukarıda kalır
+    if(grp.c==0&&grp.parcalar.some(x=>x._dik))for(const i of[s0Idx,s1Idx]){
+      const[x,z]=U[i];
+      if(yAll[i]-g[i]<.5&&YOL.L.some(r=>r.c===0&&r.br===0&&!r._kopru&&[r.p[0],r.p[r.p.length-1]].some(q=>Math.hypot(q[0]-x,q[1]-z)<1)))OTOYOL.yerUc.push({x,z});
+    }
+
     const hw=grp.w*.5,bw=grp.w+1.6,hb=bw*.5;
     const ucRampalar=[];
     if(s0Idx<iStart){
@@ -941,6 +966,7 @@ OTOYOL.kopruMu=function(x,z){
 OTOYOL.rampaPay=function(x,z){
   if(!OTOYOL.hazir||(!OTOYOL.rampalar.length&&!OTOYOL.agizlar.length))return 1;
   let f=1;
+  for(const a of OTOYOL.yerUc||[]){const d=Math.hypot(x-a.x,z-a.z);if(d<80)f=Math.min(f,sm(20,80,d))}
   if(OTOYOL.agizlar.length){
     for(let i=0;i<OTOYOL.agizlar.length;i++){
       const a=OTOYOL.agizlar[i],d=Math.hypot(x-a.x,z-a.z);
@@ -1308,7 +1334,7 @@ OTOYOL.kur=function(){
         const q=st[idx],gY=zeminH(q.x,q.z),yuk=q.y-gY;
         if(yuk>1.2&&![0,-hw,hw].some(e=>altYolVar(q.x+q.rx*e,q.z+q.rz*e,2.5)||altKopVar(q.x+q.rx*e,q.z+q.rz*e,q.y-.3,k))){
           const o=getCh(betB,q.x,q.z),ry=Math.atan2(-q.tz,q.tx);
-          kutuEkle(o,1.8,yuk+2.0,bw+.2,q.x,gY-1.0+(yuk+2.0)*.5,q.z,0x81807a,0,ry,0);
+          kutuEkle(o,1.8,yuk+.85,bw+.2,q.x,gY-1.0+(yuk+.85)*.5,q.z,0x81807a,0,ry,0);
         }
       }
     }
@@ -1530,6 +1556,14 @@ OTOYOL.kur=function(){
           const OB1=[B.x+B.rx*(p1[0]+d1x),B.y+p1[1]+d1y,B.z+B.rz*(p1[0]+d1x)];
           quadEkle(o,OA1,OB1,OB0,OA0,disRenk,false);
         }
+      }
+      // yamaçtan dışarıda kalan boru boşlukta durmasın: iki yanda zemine inen beton duvar
+      for(const s of[-1,1]){
+        const e=s*(hw+.5),ust=q=>[q.x+q.rx*e,q.y-.4,q.z+q.rz*e];
+        const a=ust(A),b=ust(B),ga=zeminH(a[0],a[2]),gb=zeminH(b[0],b[2]);
+        if(a[1]-ga<.6&&b[1]-gb<.6||altYolVar(mx+A.rx*e,mz+A.rz*e,1))continue;
+        const a2=[a[0],Math.min(a[1],ga-1.5),a[2]],b2=[b[0],Math.min(b[1],gb-1.5),b[2]];
+        quadEkle(o,a,b,b2,a2,0x81807a,false);quadEkle(o,b,a,a2,b2,0x81807a,false);
       }
       // Her ~18 m'de bir tavan parlak LED aydınlatma şeridi
       if(i%3==1){
