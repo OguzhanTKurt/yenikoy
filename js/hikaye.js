@@ -49,6 +49,3 @@ const kuzuPesi=l=>{// kuzu kimin peşinde; o oyuncu çıktıysa odadaki en eskin
   if(!HK.on||l.sah==ON.id)return pl;const u=ON.p.get(l.sah);if(u&&u.y>-900)return u;return sahip()?pl:[...ON.p.values()].filter(u=>u.y>-900).sort((a,b)=>a.j-b.j)[0]||pl};
 function odul(k,para,yazi){if(S.f[k])return;S.f[k]=1;S.money+=para;snd.coin();toast(yazi)}// ödül herkese bir kez
 function balyaYukle(b,i){b.up=true;tr.g.add(b.g);b.g.position.set(0,.9+(i/3|0)*1.15,1.35+(i%3)*1.1);b.g.rotation.set(0,0,0)}
-/* ---------- traktör bir yere sıkıştıysa ---------- */
-const traktorUzak=()=>{const c=cars[1];return S.q>=16&&S.q<=18&&c&&!c.uz&&pl.car!=c&&Math.hypot(c.x-25,c.z+18.5)>40};
-function traktorGetir(){const c=cars[1];if(c.uz||pl.car==c)return;c.x=25;c.z=-18.5;c.yaw=1.1;c.v=c.kx=c.kz=c.kw=0;tr.x=c.x+Math.sin(c.yaw)*1.6;tr.z=c.z+Math.cos(c.yaw)*1.6;tr.yaw=c.yaw;place(c,0);if(ODA){c.itB=T0;c.ts=saat()}toast('Traktör evin yanında.')}

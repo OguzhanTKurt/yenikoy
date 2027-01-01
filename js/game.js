@@ -18,7 +18,9 @@ function yerim(){// son kalınan yer: tek kişilik ve oda için ortak kayıt
   else p=[r(pl.x),r(pl.y),r(pl.z),r3(pl.yaw)];
   const k=a>=0?sc:cars[0]&&!cars[0].koyde?cars[0]:null;
   const c=k?k.T?[r(k.x),r(k.y),r(k.z),r3(k.yaw),r3(k.T.yaw)]:[r(k.x),r(k.y),r(k.z),r3(k.yaw)]:null;
-  return{p,a,c,t:r3(S.t),z:Date.now()}}
+  // odada öteki araçlar da bırakıldığı yerde kalsın: yerinden oynamış olanlar damgasıyla yazılır
+  const o=ODA?cars.slice(0,4).map((q,i)=>q!=k&&!q.koyde&&!q.uz&&q.ts?[i,r(q.x),r(q.y),r(q.z),r3(q.yaw),r3(q.T?q.T.yaw:0),r3(q.ts)]:null).filter(Boolean):[];
+  return{p,a,c,o,t:r3(S.t),z:Date.now()}}
 // tüneldeyken üstteki göl ve dere sayılmaz
 function tunIc(x,z,y){return !KOY&&!!window.OTOYOL&&OTOYOL.hazir&&OTOYOL.tunelKot(x,z,y)!==null}
 function yayaEngel(x,y,z){
@@ -43,6 +45,7 @@ function yerKoy(y,odaMi){// kayıtlı yere koy; engelse en yakın boş yere, yok
       let cx=y.c[0],cy=y.c[1],cz=y.c[2],cw=y.c[3];
       if(aracEngel(c,cx,cz,cw,cy)){const b=bosYer(c,cx,cz,cw);if(!b){if(ai>=0)return false;cx=NaN}else{[cx,cz,cw]=b;cy=NaN}}
       if(isFinite(cx)){aracKoy(c,[cx,cz,cw],cy);if(c.T&&isFinite(y.c[4])){c.T.yaw=y.c[4];place(c,0)}if(ai>=0){enter(c);pl.x=c.x;pl.z=c.z;pl.y=c.y;return true}}}}
+  if(odaMi&&Array.isArray(y.o))for(const[i,x,h,z,w,tw,ts]of y.o){const c=cars[i];if(!c||c.uz||c==pl.car||!isFinite(x+h+z+w+ts)||c.ts>ts)continue;aracKoy(c,[x,z,w],h);if(c.T){c.T.yaw=tw;place(c,0)}c.ts=ts}
   let px=y.p[0],py=y.p[1],pz=y.p[2],pw=isFinite(y.p[3])?y.p[3]:0;
   if(yayaEngel(px,py,pz)){const q=free(px,pz,1.2);if(yayaEngel(q[0],py,q[1]))return false;px=q[0];pz=q[1]}
   pl.x=px;pl.z=pz;pl.y=groundP(px,pz,py);pl.yaw=pw;pl.vy=0;pl.yuz=false;pl.der=0;pl.sit=null;
@@ -360,7 +363,7 @@ function key(k){
   if(mode=='baraj'){barajTus(k);return}
   if(mode&&window.isTus&&isTus(k))return;
   if(k=='KeyE')interact();if(k=='KeyF'){if(pl.car)leave();else{const b=binilecek();if(b)b.f()}}
-  if(k=='KeyV')pl.first=!pl.first;if(k=='KeyB'){scope=!scope&&!pl.car;show('dur',scope)}if(k=='KeyR')radPanel();if(k=='KeyG')arabaCagir();if(k=='KeyT'||k=='Enter'&&ODA)sohAc();if(k=='Escape'||k=='KeyP')pause();
+  if(k=='KeyV')pl.first=!pl.first;if(k=='KeyB'){scope=!scope&&!pl.car;show('dur',scope)}if(k=='KeyR')radPanel();if(k=='KeyT'||k=='Enter'&&ODA)sohAc();if(k=='Escape'||k=='KeyP')pause();
 }
 $('g').addEventListener('pointerdown',e=>{if(!play||busy)return;if(RAD.panel){radPanel(false);return}if(e.pointerType=='touch'){tl={id:e.pointerId,x:e.clientX,y:e.clientY};return}drag=true;lock()});let tl=null;
 addEventListener('pointermove',e=>{if(!play||busy)return;if(e.pointerType=='touch'){if(tl&&tl.id==e.pointerId){look((e.clientX-tl.x)*2.2,(e.clientY-tl.y)*2.2);tl.x=e.clientX;tl.y=e.clientY}return}if(document.pointerLockElement||drag)look(e.movementX,e.movementY,1)});

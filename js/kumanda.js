@@ -40,10 +40,10 @@ function padTick(d){
   tut('Space',s[0]&&(PAD.tut.Space||bas(0))&&!mode&&!(c&&c.kind=='bisiklet'));tut('KeyH',c&&s[4]);if(rx||ry){const h=x=>Math.sign(x)*Math.pow(Math.abs(x),1.6)*d*1200;look(h(rx),h(ry)*.72)}
   if(bas(0)&&mode)key('Space');if(bas(2))key('KeyE');if(bas(3))key('KeyF');if(bas(1)&&(mode=='ant'||mode=='halay'))key('Escape');
   if(bas(5))key(radArac()?'KeyR':'KeyB');if(bas(11))key('KeyV');if(bas(8))key('KeyM');if(bas(9)){if(mode)key('Escape');else pause()}
-  if(radArac()){for(const[i,k]of[[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']])if(bas(i))radTus(k)}else if(bas(13)&&!mode)arabaCagir()}
+  if(radArac()){for(const[i,k]of[[12,'ArrowUp'],[13,'ArrowDown'],[14,'ArrowLeft'],[15,'ArrowRight']])if(bas(i))radTus(k)}}
 function padArti(){// haritada seçilecek nokta
   if(PAD.n++%6&&PAD.ar==mv.x+mv.z+mv.s)return;PAD.ar=mv.x+mv.z+mv.s;const c=$('har').firstChild,g=c.getContext('2d'),x=c.clientWidth/2,y=c.clientHeight/2;g.strokeStyle='#ffcf3f';g.lineWidth=3;g.beginPath();g.moveTo(x-14,y);g.lineTo(x+14,y);g.moveTo(x,y-14);g.lineTo(x,y+14);g.stroke()}
 function kumandaMenu(){const a=padAd;menu('Kumanda',[{t:'Kumandayı telefonun ya da bilgisayarın Bluetooth ayarından eşleştir, sonra bir tuşuna bas. Xbox, PlayStation ve standart kumandalar çalışır.'},
-  {g:'Yürürken'},{t:`Sol çubuk yürü, sağ çubuk bak. ${a('A')} zıpla, ${a('E')} etkileşim ve konuşma, ${a('F')} araca bin. Koşmak için sol çubuğa bas ya da ${PAD.ps?'R2':'RT'} tut. Aşağı yön tuşu arabanı çağırır.`},
+  {g:'Yürürken'},{t:`Sol çubuk yürü, sağ çubuk bak. ${a('A')} zıpla, ${a('E')} etkileşim ve konuşma, ${a('F')} araca bin. Koşmak için sol çubuğa bas ya da ${PAD.ps?'R2':'RT'} tut.`},
   {g:'Araçta'},{t:`${PAD.ps?'R2 gaz, L2':'RT gaz, LT'} fren ve geri. ${a('A')} el freni, ${a('H')} korna, ${a('R')} radyo, yön tuşları kanal ve ses, ${a('F')} in.`},
   {g:'Her yerde'},{t:`Sağ çubuğa bas: kamera. ${PAD.ps?'Share harita, Options':'View harita, Menu'} menü. Menülerde ${a('A')} seçer, ${a('B')} kapatır.`},{l:'Tamam',cls:'ana'}])}

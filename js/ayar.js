@@ -8,9 +8,7 @@ function pause(){
   menu('Mola',[
     {l:'Devam et',cls:'ana'},
     {l:ODA?'Odadan çık, ana menüye dön':'Ana menüye dön',keep:1,f:anaMenu},
-    {g:'Ulaşım'},
-    ...(ODA&&HK.on?[]:[{l:(KOY?'Evin önüne dön':'Yolun başına dön')+(surdugum()?', '+(surdugum().kind=='araba'?'arabayla':surdugum().name.toLocaleLowerCase('tr')+' ile'):''),f:eveDon}]),// hikâyeli odada ışınlanma yok
-    ...(pl.car!=cars[0]?[{l:'Arabamı yanıma çağır',f:arabaCagir}]:[]),
+    ...(k=>k.length?[{g:'Sıkıştıysan'},...k]:[])(kurtarMenu()),
     ...(ODA?[{g:(HK.on?'Hikâyeli oda ':'Oda ')+ODA},...onMenu()]:[]),
     {g:'Zaman'+(ODA?' (odadaki herkes için)':'')},
     {seg:[['Yaz',0],['Kış',1]],ad:'Mevsim',v:()=>S.winter?1:0,f:v=>{if(!!v!=S.winter)setSeason(!!v)}},
@@ -28,7 +26,6 @@ function pause(){
     {t:'Ağaçlar, ev ayrıntıları ve çimen ne kadar uzağa çizilsin. Oyun kasarsa Yakın seç.'},
     {g:'Oyun'},
     ...(tamVar()&&!ekranUyg()?[{l:tamMi()?'Tam ekrandan çık':'Tam ekran',f:tamEkran}]:[]),
-    ...(gorevde()&&traktorUzak()?[{l:'Traktörü eve getir',f:traktorGetir}]:[]),
     ...(ODA?[]:[...(yd?[{l:'Silinen ilerlemeyi geri getir',keep:1,f:geriMenu}]:[]),{l:'Baştan başla…',cls:'sil',keep:1,f:silMenu}])],'mola')}
 // ana menüden hikâyeye de online'a da girilir; hikâye çıkarken kaydedilir
 function anaMenu(){if(ODA)ONcik();else save();noSave=true;$('kar').style.opacity=1;location.href=location.pathname}

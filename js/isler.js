@@ -1122,9 +1122,9 @@ function isTick(t){
   // 1. Kurye takibi
   if(IS.etkin=='kurye'&&IS.kurye){
     const k=IS.kurye;
-    // Işınlanma kontrolü (otobüs / eve dön)
+    // Yolculuk kontrolü (otobüs)
     if(Math.hypot(pl.x-IS.sonPx,pl.z-IS.sonPz)>240){
-      toast('Işınlanınca kurye işi iptal oldu.','n',3400);isVazgec(true);
+      toast('Otobüse binince kurye işi iptal oldu.','n',3400);isVazgec(true);
     }else{
       IS.sonPx=pl.x;IS.sonPz=pl.z;
       if(!busy){

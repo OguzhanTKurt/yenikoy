@@ -351,7 +351,7 @@ function panel(baslik,yazi,satirlar=[],dug=[]){
     U_.g.append(r);U_.r.push({s:r.firstChild,i:c.querySelector('i'),b:c.querySelector('b')})}
   dugmeler=dug;sec=Math.min(sec,Math.max(0,dug.length-1));U_.d.textContent='';
   dug.forEach((q,i)=>{const b=document.createElement('button');b.type='button';b.textContent=q.l;b.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();sec=i;secCiz();if(q.tut)tut=i;else q.f&&q.f()});U_.d.append(b)});
-  const x=document.createElement('button');x.type='button';x.className='sil';x.textContent='Vazgeç';x.addEventListener('click',ev=>{ev.stopPropagation();bitir()});U_.d.append(x);secCiz();U_.e.classList.toggle('cok',satirlar.length>2);document.body.classList.add('bjoyun');show('bj',1);U_.boy=0}
+  const x=document.createElement('button');x.type='button';x.className='sil';x.textContent='Vazgeç';x.addEventListener('click',ev=>{ev.stopPropagation();vazgec()});U_.d.append(x);secCiz();U_.e.classList.toggle('cok',satirlar.length>2);document.body.classList.add('bjoyun');show('bj',1);U_.boy=0}
 function secCiz(){for(let i=0;i<dugmeler.length;i++){const b=U_.d.children[i];b.className=i==sec?'sec':'';b.textContent=(dugmeler[i].l)+(i==sec&&!touch?` (${tusAd('E')})`:'')}}
 const dugAd=(i,l)=>{if(dugmeler[i]&&dugmeler[i].l!=l){dugmeler[i].l=l;secCiz()}};
 const bar=(i,v,renk,dolu)=>{const r=U_.r[i];if(!r)return;r.b.style.left=(clamp(v,0,1)*100).toFixed(1)+'%';if(renk)r.b.style.background=renk;if(dolu!==undefined)r.i.style.width=(clamp(dolu,0,1)*100).toFixed(1)+'%'};
@@ -368,8 +368,9 @@ function basla(e,yer,u,v,yaw,kam){
   pl.vx=pl.vz=0;me.an.mode='gez';e.kam=kam;return true}
 function bitir(){const e=BARAJ.etk;if(!e)return;BARAJ.etk=null;if(mode=='baraj')mode=null;show('bj',0);document.body.classList.remove('bjoyun');tut=-1;e.son&&e.son();if(me.an.mode=='otur')me.an.mode='gez';menK=performance.now();lock()}
 BARAJ.bitir=bitir;
+function vazgec(){const e=BARAJ.etk;e&&e.cik?e.cik():bitir()}// kayıkta çıkmak için kıyı gerekir
 window.barajTus=k=>{const e=BARAJ.etk;if(!e){mode=null;return}
-  if(k=='Escape'){bitir();return}
+  if(k=='Escape'){vazgec();return}
   if(e.tus&&e.tus(k))return;
   const n=dugmeler.length;if(k=='ArrowLeft'||k=='KeyA'){if(n){sec=(sec+n-1)%n;secCiz()}}else if(k=='ArrowRight'||k=='KeyD'){if(n){sec=(sec+1)%n;secCiz()}}
   else if(k=='KeyE'||k=='Space'||k=='Enter'){const q=dugmeler[sec];if(q&&!q.tut)q.f&&q.f()}
@@ -516,7 +517,7 @@ function kayik(){
   if(ON.on)for(const u of ON.p.values())u.kk=false;
   e.ag=()=>['k',yuv(BOT.x),yuv(BOT.z),yuv(BOT.yaw,3),yuv(e.kur%TAU),e.ceker];
   me.an.mode='otur';me.an.o.yuk=.34;
-  const inF=()=>{const q=inisYeri();if(!q)return toast('Kıyıya ya da iskeleye yanaş, öyle in.','n',2600);e.indi=q;bitir()};
+  const inF=()=>{const q=inisYeri();if(!q)return toast('Kıyıya ya da iskeleye yanaş, öyle in.','n',2600);e.indi=q;bitir()};e.cik=inF;
   panel('Kayık',(touch?'Yön düğmeleriyle':PAD.on?'Sol çubukla':'W A S D ile')+' kürek çek ve dön.',[],[{l:'Kürek çek',tut:1},{l:'İn',f:inF}]);
   e.tus=k=>{if(k=='KeyA'||k=='KeyD'||k=='KeyW'||k=='KeyS'||/^Arrow/.test(k))return true;if(k=='KeyF'){inF();return true}return false};
   e.tick=(d,t)=>{
@@ -698,9 +699,10 @@ function al(l,f){if(S.money<f)return toast('Paran yetmiyor.','n',2400);S.money-=
 BARAJ.al=al;
 
 /* ---------- etkileşim noktaları ---------- */
-// kayıktayken ya da yüzerken alınan kayıt iskele başını gösterir: açılışta gölün ortasında kalınmaz
+// kayıktayken ya da yüzerken alınan kayıt en yakın kıyıyı gösterir: açılışta gölün ortasında kalınmaz
+function kiyiBul(x,z){for(let r=1;r<260;r+=1.5){const n=Math.max(16,Math.round(r*2));for(let i=0;i<n;i++){const a=i*TAU/n,X=x+Math.cos(a)*r,Z=z+Math.sin(a)*r;if(!lakeAt(X,Z)&&!insideB(X,Z))return[X,Z]}}return A.w(6,1.5)}
 function kayitYeri(){const eski=yerim;yerim=function(){const y=eski();
-  if(y&&y.a<0&&(BARAJ.etk&&BARAJ.etk.bot||pl.yuz)&&Math.hypot(pl.x-A.ox,pl.z-A.oz)<300){const q=A.w(6,1.5);y.p=[+q[0].toFixed(2),+groundP(q[0],q[1],su+1.5).toFixed(2),+q[1].toFixed(2),+A.karaya.toFixed(3)]}
+  if(y&&y.a<0&&(BARAJ.etk&&BARAJ.etk.bot||pl.yuz)&&Math.hypot(pl.x-A.ox,pl.z-A.oz)<300){const q=kiyiBul(pl.x,pl.z);y.p=[+q[0].toFixed(2),+groundP(q[0],q[1],su+1.5).toFixed(2),+q[1].toFixed(2),+A.karaya.toFixed(3)]}
   return y}}
 function noktalar(){
   const bos=()=>!mode&&!IS.etkin,P=(yer,u,v,h,l,f,r=2,c)=>{const o={p:yer.v3(u,v,h),l,f,r,c:c?()=>bos()&&c():bos};IT.push(o);return o};
@@ -747,7 +749,7 @@ function tick(){
   FX.ortu.visible=yakin&&!!BARAJ.ortu;FX.karpuz.visible=FX.ortu.visible&&BARAJ.karpuz==1;FX.dilim.visible=FX.ortu.visible&&BARAJ.karpuz==2;
   anaIsik.intensity=yakin&&U.night.value>.35?14:0;
   const e=BARAJ.etk;
-  // dışarıdan kesilirse (ışınlanma, araç, başka mod) temizle
+  // dışarıdan kesilirse (araç, başka mod) temizle
   if(e&&(mode!='baraj'||pl.car)){if(mode=='baraj')mode=null;bitir()}
   if(!play)return;
   if(atl){atl+=d;if(pl.yuz||pl.y<su-.15){atl=0;BS.cup()}else if(atl>4)atl=0}
@@ -763,7 +765,7 @@ function tick(){
   if(!BARAJ.etk&&yakin&&Math.abs(BOT.v)<.01)botKoy(t);
   const E=BARAJ.etk;if(!E){kamAc=false;padB=1;return}
   if(!busy&&!dlg&&$('har').classList.contains('hid')){// harita açıkken oyun bekler
-    const p=PAD.on&&padBul();if(p){const b=p.buttons[1]?.pressed?1:0,x=p.buttons[14]?.pressed?-1:p.buttons[15]?.pressed?1:0;if(b&&!padB){bitir();return}padB=b;if(x&&x!=padX&&dugmeler.length){sec=(sec+x+dugmeler.length)%dugmeler.length;secCiz()}padX=x}else padB=0;
+    const p=PAD.on&&padBul();if(p){const b=p.buttons[1]?.pressed?1:0,x=p.buttons[14]?.pressed?-1:p.buttons[15]?.pressed?1:0;if(b&&!padB){padB=b;vazgec();return}padB=b;if(x&&x!=padX&&dugmeler.length){sec=(sec+x+dugmeler.length)%dugmeler.length;secCiz()}padX=x}else padB=0;
     E.tick&&E.tick(d,t)}
   if(BARAJ.etk!==E)return;
   show('bj',!busy&&$('har').classList.contains('hid'));

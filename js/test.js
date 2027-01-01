@@ -59,7 +59,7 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
     // deneme yeri: trafik
     await dene('Trafik',async()=>{
       if(pl.car)leave(true);const eskiT=S.t;S.t=11;
-      const ev=evYeri(cars[0]);aracKoy(cars[0],ev);
+      aracKoy(cars[0],KOY?[9.5,-15.2,-Math.PI/2]:basla());
       const kenar=(x,z,cl,off)=>{const gok=GOB.find(g=>Math.hypot(x-g.x,z-g.z)<g.R+g.w/2+12);
         const uygun=(X,Z)=>!roadAt(X,Z)&&!insideB(X,Z)&&!lakeAt(X,Z)&&(!gok||Math.hypot(X-gok.x,Z-gok.z)>gok.R+gok.w/2+4);
         const y=roadside(x,z,cl,off);if(uygun(y[0],y[1]))return y;
@@ -371,6 +371,20 @@ const dene=async(ad,f)=>{const n=TEST.hata.length;try{const s=await f();if(TEST.
         iste(pl.car==c&&da<1,`araçta konum farkı ${da.toFixed(2)} m`);
         return `yaya ${dy.toFixed(2)} m, araçta ${da.toFixed(2)} m`;
       }finally{if(pl.car&&pl.car!=arac0)leave(true);if(eski[4])aracGizle(c,0);else{aracKoy(c,[eski[0],eski[1],eski[2]]);c.v=eski[3]}if(arac0&&pl.car!=arac0)enter(arac0);if(!arac0){tp(px0,pz0,pyaw0);pl.y=py0}}
+    });
+    await dene('Işınlanma yok, sıkışan kurtulur',()=>{
+      const c=cars[0],arac0=pl.car,eski=[c.x,c.z,c.yaw,c.koyde],px0=pl.x,py0=pl.y,pz0=pl.z,yaw0=pl.yaw;
+      try{
+        iste(typeof eveDon+typeof yaninaGit+typeof arabaCagir+typeof traktorGetir=='undefinedundefinedundefinedundefined','ışınlanma işlevi duruyor');
+        if(pl.car)leave(true);const x0=pl.x,z0=pl.z,ax=c.x,az=c.z;key('KeyG');iste(c.x==ax&&c.z==az&&pl.x==x0&&pl.z==z0,'G tuşu bir şeyi taşıdı');
+        const yol=roadside(P[0],P[1],2,0);aracKoy(c,[P[0],P[1],Math.atan2(-(P2[0]-P[0]),-(P2[1]-P[1]))]);tp(yol[0]+30,yol[1]+30,0);
+        iste(!aracSikisik(c),'yoldaki araba sıkışmış sayıldı');
+        let b=null;for(const l of bGrid.values()){b=l.find(o=>o.w>3&&o.d>3&&!o.bar&&!o.kop&&Math.abs(o.y-groundT(o.x,o.z))<1.5&&o.x>X0+300&&o.x<X1-300&&o.z>Z0+300&&o.z<Z1-300&&!roadAt(o.x,o.z));if(b)break}
+        iste(b,'deneme için yapı bulunamadı');aracKoy(c,[b.x,b.z,0]);iste(aracSikisik(c),'yapının içindeki araba sıkışmış sayılmadı');
+        const q=kurtarYeri(c);if(q){const m=Math.hypot(q[0][0]-b.x,q[0][1]-b.z);iste(m<=12.01,'kurtarma '+m.toFixed(0)+' m taşıyor');aracKoy(c,q[0],q[1]);iste(!aracSikisik(c),'kurtarılan araba hâlâ sıkışık')}
+        tp(c.x+2.5,c.z,0);iste(!kurtarMenu().length||yayaSikisik(),'sıkışmamışken kurtarma çıkıyor');
+        return q?'yapı içinden çıktı':'yapının 12 m yakınında boş yer yok'
+      }finally{if(eski[3])aracGizle(c,0);else aracKoy(c,[eski[0],eski[1],eski[2]]);if(arac0)enter(arac0);else{tp(px0,pz0,yaw0);pl.y=py0}}
     });
     if(!KOY)await dene('Tüneller',()=>{
       const L=window.OTOYOL&&OTOYOL.hazir?OTOYOL.tunelL:[];if(!L.length)return['atla','tünel yok'];
