@@ -135,16 +135,17 @@ function sehirOtogar(){// Yeniköy dışında: şehirlerarası otogar durağı
   const o=BOLGE.otogar;if(!o||o.x===undefined)return;
   const d=durakBul(o.ad,o.x,o.z,'carsi');if(!d){console.warn('Otogar durağı bulunamadı:',o.ad);return}
   d.tip='sehir';d.of=5;DUR.push(d);durakYap(d);
+  for(const k of BOLGE.duraklar||[]){const e=durakBul(k.ad,k.x,k.z,'carsi');if(e&&Math.hypot(e.x-k.x,e.z-k.z)<400){e.tip='ilce';e.of=DUR.length*47%ARA;DUR.push(e)}else console.warn('Durak bulunamadı:',k.ad)}// bölge içi duraklar
   OTO.b=midibus(true);OTO.b.visible=false;scene.add(OTO.b);OTO.kp=new V3(0,-999,0);
-  it(OTO.kp,()=>OTO.hdf?`Otobüse bin · ${OTO.hdf.ad} ${OTO.hdf.fi} ₺`:'Otobüse bin · şehir seç',()=>OTO.hdf?otoBin(d,OTO.hdf):sehirMenu(d),2.6,()=>OTO.dk&&OTO.ac&&!SHN&&!mode);IT[IT.length-1].her=1;
+  it(OTO.kp,()=>OTO.hdf?`Otobüse bin · ${OTO.hdf.ad} ${OTO.hdf.fi} ₺`:OTO.dk.tip=='ilce'?'Otobüse bin · yer seç':'Otobüse bin · şehir seç',()=>OTO.hdf&&OTO.hdf!=OTO.dk?otoBin(OTO.dk,OTO.hdf):sehirMenu(OTO.dk),2.6,()=>OTO.dk&&OTO.ac&&!SHN&&!mode);IT[IT.length-1].her=1;
   if(!$('oto')){const h=document.createElement('div');h.id='oto';h.className='hid';h.innerHTML='<b></b><span></span>';document.body.append(h)}
 }
 const sehirHedef=()=>hedefler().filter(k=>BOLGELER[k].otogar);
 const sehirDurak=k=>({ad:BOLGELER[k].ad,sehir:k,fi:biletFiyat(k),km:kmArasi(BOLGE.yer,BOLGELER[k].yer)});
 function sehirMenu(d=DUR[0]){
-  const L=sehirHedef();
-  const bin=k=>{const x=sehirDurak(k);if(OTO.dk!=d||!OTO.ac){OTO.hdf=x;const s=otoKalan(d);toast(`${x.ad} otobüsü ${s<1?'durağa geldi':sure(s)+' sonra yanaşır'}. Kapıdan bin.`,'n',5200);if(OTO.b)OTO.b.yaz(x.ad)}else otoBin(d,x)};
-  menu('Nereye gidiyoruz?',[...L.map(k=>({l:`${BOLGELER[k].ad} · ${kmArasi(BOLGE.yer,BOLGELER[k].yer)} km · bilet ${biletFiyat(k)} ₺`,f:()=>bin(k)})),{l:'Vazgeç'}]);
+  const L=d.tip=='ilce'?[]:sehirHedef(),Y=DUR.filter(x=>x!=d);
+  const bin=k=>{const x=k.p?k:sehirDurak(k);if(OTO.dk!=d||!OTO.ac){OTO.hdf=x;const s=otoKalan(d);toast(`${x.ad} otobüsü ${s<1?'durağa geldi':sure(s)+' sonra yanaşır'}. Kapıdan bin.`,'n',5200);if(OTO.b)OTO.b.yaz(x.ad)}else otoBin(d,x)};
+  menu('Nereye gidiyoruz?',[...Y.map(x=>({l:`${x.ad} · ${Math.round(yolKm(d,x))} km · ${fiyat(d,x)} ₺`,f:()=>bin(x)})),...L.map(k=>({l:`${BOLGELER[k].ad} · ${kmArasi(BOLGE.yer,BOLGELER[k].yer)} km · bilet ${biletFiyat(k)} ₺`,f:()=>bin(k)})),{l:'Vazgeç'}]);
 }
 function otoIc(p){// kamera için: otobüsün içi mi
   const B=OTO.b;if(SHN||!B||!B.visible)return false;const c=Math.cos(B.rotation.y),s=Math.sin(B.rotation.y),dx=p.x-B.position.x,dz=p.z-B.position.z;return Math.abs(dx*c-dz*s)<1.35&&Math.abs(dx*s+dz*c)<4.15&&p.y<B.position.y+3}
