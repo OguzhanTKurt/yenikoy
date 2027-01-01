@@ -186,6 +186,8 @@ function dikViyaduk(){
   };
 }
 
+// gece lambaları: ayrı işlevde durur, kurulum dizilerini tutmaz
+function lambaTik(){let sonGece=-1;return()=>{const g=U.night.value>.25?1:0;if(g!==sonGece){sonGece=g;if(OTOYOL.lambaMat)OTOYOL.lambaMat.color.setHex(g?0xffe8a8:0x9aa4ac)}}}
 OTOYOL.hazirla=function(){
   OTOYOL.kopruler=[];OTOYOL.rampalar=[];OTOYOL.kGrid.clear();
   OTOYOL.tunelL=[];OTOYOL.tGrid.clear();OTOYOL.agizlar=[];OTOYOL.yerUc=[];
@@ -319,8 +321,7 @@ OTOYOL.hazirla=function(){
       a.y0=bas?n0:n1;a.egim=(bas?n1-n0:n0-n1)/(t.tot||1);
     }
   }
-
-  for(const t of OTOYOL.tunelL)delete t.kotla;// yoksa kiriş ve ızgaralar bellekte kalır
+  for(const t of OTOYOL.tunelL)delete t.kotla;// tuttuğu kurulum dizileri bellekte kalmasın
 
   const brRaw=YOL.L.filter(r=>r.br>0&&r.c<=4&&r.p.length>=2);
   if(!brRaw.length&&!OTOYOL.tunelL.length&&!W.otoyol&&!(W.ustgecit&&W.ustgecit.length))return;
@@ -1931,8 +1932,7 @@ OTOYOL.kur=function(){
     inst(lambaDirekGeo(),vMat,lambaL,{cell:1000,far:950});
     const lm=OTOYOL.lambaMat=new THREE.MeshBasicMaterial({color:0xfff1c4});
     inst(lambaIsikGeo(),lm,lambaL,{cell:1000,far:950});
-    let sonGece=-1;
-    OTOYOL.tick=()=>{const g=U.night.value>.25?1:0;if(g!==sonGece){sonGece=g;if(OTOYOL.lambaMat)OTOYOL.lambaMat.color.setHex(g?0xffe8a8:0x9aa4ac)}};
+    OTOYOL.tick=lambaTik();
     anim.push(OTOYOL.tick);
   }
 
