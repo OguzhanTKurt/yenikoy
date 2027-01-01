@@ -846,17 +846,23 @@ function arada(K,{Y,MN,ZM,UP,PIN,SB,ES,EG,EY,AR,tara}){
   // korunacaklar: yeterince açık kesişmeler, dere üstü ve tren hattı
   for(const c of X)if(c.a>=4.4)koru.push([c.n,c.zr+4.4]);
   for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i,dr=typeof dereAt=='function'&&dereAt(q.x,q.z);if(dr&&Y[n]-dr.y>1.5)koru.push([n,Math.min(Y[n],dr.y+2.5)]);else if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))koru.push([n,MN[n]])});
-  const yuk=[],in_=[];for(const c of X){if(c.a>=4.5||c.a<=.35&&c.l.some(n=>UP[n]<1e8))continue;if(c.l.every(n=>PIN.has(n)))continue;
-    if(c.l.every(n=>UP[n]>=c.zr+AC-.1)){yuk.push(c);koru.push([c.n,c.zr+4.4])}else in_.push(c)}
+  // yere sabit ucun dibindeki kesişme şu an alçak olsa da hemzemine sabitlenir, yoksa ikinci turda yarım kalkar
+  const dipte=c=>K.some(k=>c.n>=k._b&&c.n<k._b+k.st.length&&k.st.some((q,j)=>PIN.has(k._b+j)&&Math.abs(q.s-k.st[c.n-k._b].s)<12));
+  const yuk=[],in_=[];for(const c of X){if(c.a>=4.5||c.a<=.35&&c.l.some(n=>UP[n]<1e8)&&!(c.a>-.5&&dipte(c)))continue;if(c.l.every(n=>PIN.has(n)))continue;
+    if(c.a>.35&&c.l.every(n=>UP[n]>=c.zr+AC-.1)){yuk.push(c);koru.push([c.n,c.zr+4.4])}else in_.push(c)}
   for(const [n,a,t,alt] of KK)if(UP[n]>=alt+AC){yuk.push({l:[n],zr:alt});koru.push([n,alt+4.4])}else ES.push([n,a,t]);
   // hemzemin: koni yalnız bu noktadan yayılır; korunan bir yer alçalacaksa dokunulmaz
   const K_=Array.from({length:N},()=>[]);for(let j=0;j<EG.length;j+=3){const h=EG[j+2]*EY;K_[EG[j]].push([EG[j+1],h]);K_[EG[j+1]].push([EG[j],h])}
   for(const [n,a,w] of ES)if(!w){K_[n].push([a,0]);K_[a].push([n,0])}
   const es_=new Map();for(const [n,h] of koru)es_.set(n,Math.max(h,es_.get(n)||-1e9));
-  let hz=0;for(const c of in_){const D=new Map(),q=[];for(const n of c.l){D.set(n,c.zr);q.push(n)}
-    let olur=true;for(let h=0;h<q.length&&olur;h++){const n=q[h],v=D.get(n);if(es_.has(n)&&v<es_.get(n)-.05||PIN.has(n)&&v<MN[n]-.3){olur=false;break}
-      for(const [m,e] of K_[n]){const y=v+e;if(y<UP[m]-.001&&!(D.get(m)<=y+.001)){D.set(m,y);q.push(m)}}}
-    if(!olur)continue;hz++;
+  // %10 ile olmuyorsa ve altı 3 m'den alçaksa, yalnız bu kısa parçada %14
+  const E0=EG.slice(),dene=(c,k)=>{const D=new Map(),q=[];for(const n of c.l){D.set(n,c.zr);q.push(n)}
+    for(let h=0;h<q.length;h++){const n=q[h],v=D.get(n);if(es_.has(n)&&v<es_.get(n)-.05||PIN.has(n)&&v<MN[n]-.3)return null;
+      for(const [m,e] of K_[n]){const y=v+e*k;if(y<UP[m]-.001&&!(D.get(m)<=y+.001)){D.set(m,y);q.push(m)}}}
+    return D};
+  let hz=0;for(const c of in_){let D=dene(c,1);
+    if(!D&&c.a<3){D=dene(c,1.4);if(D)for(let j=0;j<EG.length;j+=3)if(D.has(EG[j])&&D.has(EG[j+1]))EG[j+2]=E0[j+2]*1.4}
+    if(!D)continue;hz++;
     for(const [n,v] of D)UP[n]=Math.min(UP[n],v);
     for(const n of c.l){const y=Math.max(c.zr,ZM[n]);PIN.add(n);UP[n]=Math.max(UP[n],y);MN[n]=y;Y[n]=y}}// yokuşta arazinin altına girmesin
   for(const [n,h] of es_)if(!PIN.has(n))MN[n]=Math.max(MN[n],Math.min(h,Y[n],UP[n])); // açık duran yer ikinci turda alçalmasın
@@ -1338,7 +1344,13 @@ OTOYOL.kur=function(){
           const kr=karsiKol(A,s,k)||karsiKol(B,s,k);let bE=hb;
           if(kr){if(kr.lat<k.hw+kr.k.hw||tumKop.indexOf(k)>tumKop.indexOf(kr.k))continue;bE=(kr.lat+k.hw-kr.k.hw)*.5+.2}// iki asfaltın sınırı: dar kol yüzünden geniş şeride girmesin
           const kapa=q=>baskaYolIci(q.x+q.rx*s*(bE-.2),q.z+q.rz*s*(bE-.2),q.y,k,.35,!!kr);
-          if(kapa(A)||kapa(B)||kapa({x:(A.x+B.x)/2,z:(A.z+B.z)/2,y:(A.y+B.y)/2,rx:A.rx,rz:A.rz}))continue;
+          // bitişik iki tabliye birbirine güvenip uçurum kenarını boş bırakmasın: sonra kurulan, yakında korkuluk yoksa koyar
+          const acikta=q=>{const ex=q.x+q.rx*s*(hb-.2),ez=q.z+q.rz*s*(hb-.2),x=ex+q.rx*s*3,z=ez+q.rz*s*3;
+            if(q.y-H(x,z)<3)return false;const y=OTOYOL.zemin(x,z,q.y+.5);if(y!==null&&q.y-y<2.4)return false;
+            for(const o of bGrid.get(Math.floor(ex/40)*1000+Math.floor(ez/40))||[])if(o.bar&&Math.abs(o.y-q.y)<2&&Math.hypot(o.x-ex,o.z-ez)<3.4)return false;
+            const no=tumKop.indexOf(k);for(const c of OTOYOL.kGrid.get(GKEY(ex,ez,40))||[])if(c.k!==k&&tumKop.indexOf(c.k)>no)for(let m=c.i0;m<=c.i1;m++){const p=c.k.st[m];if(Math.abs(p.y-q.y)<1.5&&Math.hypot(p.x-ex,p.z-ez)<c.k.hb+.5)return false}
+            return true};
+          if((kapa(A)||kapa(B)||kapa({x:(A.x+B.x)/2,z:(A.z+B.z)/2,y:(A.y+B.y)/2,rx:A.rx,rz:A.rz}))&&!acikta(A)&&!acikta(B))continue;
           const e0=s*(bE-.34),e1=s*(bE-.05);
           const a0=pt(A,e0,-.02),a1=pt(A,e1,-.02),a2=pt(A,e1,.90),a3=pt(A,e0+s*.12,.90);
           const b0=pt(B,e0,-.02),b1=pt(B,e1,-.02),b2=pt(B,e1,.90),b3=pt(B,e0+s*.12,.90);
