@@ -1,11 +1,30 @@
 // Bölgeler: hangi şehirde olduğumuz, otoban çıkışından başka bölgeye geçiş, varış.
 // Bölge haritaları 32 x 18 km'dir; güneye uzatılanlar (liste.js: guney) daha uzundur. Köyün evi, hikâyesi ve otobüsleri yalnızca Yeniköy'de vardır.
 'use strict';
-if(!location.search)try{const k=localStorage.getItem('yenikoy-son');if(k&&k!='yenikoy'&&Object.hasOwn(BOLGELER,k)&&BOLGELER[k].hazir&&!(BOLGELER[k].agir&&matchMedia('(pointer:coarse)').matches))location.replace(location.pathname+'?bolge='+k)}catch(e){}
+// Ağır bölge (agir) telefonda: belleği 3 GB altı bildiren cihazda kapalı kalır
+const TELEFON=matchMedia('(pointer:coarse)').matches,AZ_BELLEK=TELEFON&&navigator.deviceMemory<3,kapali=k=>!!BOLGELER[k].agir&&AZ_BELLEK;
+if(!location.search)try{const k=localStorage.getItem('yenikoy-son');if(k&&k!='yenikoy'&&Object.hasOwn(BOLGELER,k)&&BOLGELER[k].hazir&&!kapali(k))location.replace(location.pathname+'?bolge='+k)}catch(e){}
 const BLG=new URLSearchParams(location.search),BID=Object.hasOwn(BOLGELER,BLG.get('bolge')||'')?BLG.get('bolge'):'yenikoy',BOLGE=BOLGELER[BID],KOY=BID=='yenikoy',GELDI=BLG.has('gel'),OTOGEL=BLG.get('gel')=='oto';
 const YEREL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.host),KAYIT=KOY?'yenikoy1':'yenikoy1-'+BID;
+/* ---------- açılış nöbeti: sayfa ağır bölgeyi yüklerken çökerse sonraki açılış Yeniköy'e döner ---------- */
+// işaret açılışta konur; oyun 20 sn çalışınca ya da sayfadan normal çıkılınca silinir. Duruyorsa sayfa çökmüş demektir.
+let DONUYOR=false;
+const ACILIS='yenikoy-acilis',ACILAMADI='yenikoy-acilamadi';
+const acilisSil=()=>{try{localStorage.removeItem(ACILIS)}catch(e){}};
+if(BOLGE.agir&&TELEFON&&!AZ_BELLEK)try{
+  if(localStorage.getItem(ACILIS)==BID){acilisSil();localStorage.setItem('yenikoy-son','yenikoy');sessionStorage.setItem(ACILAMADI,BID);
+    const oda=(BLG.get('oda')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),ev=(BLG.get('ev')||oda).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+    location.replace(location.pathname+(ev?'?oda='+ev+'&gel=1':''));DONUYOR=true}
+  else{localStorage.setItem(ACILIS,BID);addEventListener('pagehide',acilisSil)}
+}catch(e){}
+function acilisUyari(){// Yeniköy'e düşüldüyse bilgi ver, istenirse bir kez daha denensin
+  let k=null;try{k=sessionStorage.getItem(ACILAMADI);sessionStorage.removeItem(ACILAMADI)}catch(e){}
+  if(!KOY||!k||!Object.hasOwn(BOLGELER,k))return;
+  const p=$('uy'),b=document.createElement('button');b.type='button';b.id='tekrar';b.textContent='Yine de dene';b.style.cssText='display:block;margin-top:8px';
+  b.onclick=()=>{const q=new URLSearchParams({bolge:k});if(ODA){q.set('oda',odaKod(k));q.set('ev',odaKod('yenikoy'))}location.href=location.pathname+'?'+q};
+  p.textContent=BOLGELER[k].ad+' bu telefonda açılamadı, Yeniköy\'desin. '+p.textContent;p.append(b);show('uy',1)}
 let CIKIS=null,GISE=null,koyYok=false,cikisKilit=false;// koyYok: köye özgü şeyler kurulurken çarpışma kutusu eklenmesin
-const hedefler=()=>Object.keys(BOLGELER).filter(k=>k!=BID&&(BOLGELER[k].hazir||YEREL)&&!(BOLGELER[k].agir&&touch));
+const hedefler=()=>Object.keys(BOLGELER).filter(k=>k!=BID&&(BOLGELER[k].hazir||YEREL)&&!kapali(k));
 function bolgeHazir(){const c=BOLGE.cikis||W.cikis,g=BOLGE.gise;CIKIS=c&&{x:c[0],z:c[1],r:c[2]};GISE=g&&{x:g[0],z:g[1],r:g[2]};if(!KOY){const[x,z,r]=basla();GY=[x+Math.cos(r)*9,z-Math.sin(r)*9]}}
 const basla=()=>GELDI&&BOLGE.varis?BOLGE.varis:!GELDI&&BOLGE.basla?BOLGE.basla:CIKIS?[CIKIS.x+Math.sin(CIKIS.r)*45-Math.cos(CIKIS.r)*(BOLGE.gir||0),CIKIS.z+Math.cos(CIKIS.r)*45+Math.sin(CIKIS.r)*(BOLGE.gir||0),wrap(CIKIS.r+Math.PI)]:[0,0,0];// başlangıç noktası veya çıkışın içerisi
 const siraYer=n=>{const[x,z,r]=basla();return[x-Math.sin(r)*9*n+Math.cos(r)*2,z-Math.cos(r)*9*n-Math.sin(r)*2,r]};
