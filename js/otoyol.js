@@ -320,6 +320,8 @@ OTOYOL.hazirla=function(){
     }
   }
 
+  for(const t of OTOYOL.tunelL)delete t.kotla;// yoksa kiriş ve ızgaralar bellekte kalır
+
   const brRaw=YOL.L.filter(r=>r.br>0&&r.c<=4&&r.p.length>=2);
   if(!brRaw.length&&!OTOYOL.tunelL.length&&!W.otoyol&&!(W.ustgecit&&W.ustgecit.length))return;
 
@@ -1964,5 +1966,7 @@ OTOYOL.kur=function(){
   if(OTOYOL.parca.length){
     for(const o of OTOYOL.parca)cells.push({yol:1,I:o.m,x:o.x,z:o.z,min:0,far:o.far||1500});
   }
+  // ağlar kuruldu: çizim dizileri bırakılır (tick bu kapsamı canlı tutuyor)
+  for(const M of[surus,asfB,tAsfB,betB,tBetB,isikB])M.clear();lambaL.length=0;
 };
 })();
