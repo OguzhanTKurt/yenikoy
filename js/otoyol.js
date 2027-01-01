@@ -756,7 +756,7 @@ function kotUzlas(gRoad){
   const K=[...OTOYOL.kopruler,...OTOYOL.rampalar];if(!K.length)return;
   const T0_=performance.now();let N=0;for(const k of K){k._b=N;N+=k.st.length}
   const Y=new Float64Array(N),Y0=new Float64Array(N),MN=new Float64Array(N),ES=[],AR=[],SB=[],EG=[];
-  for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i;Y[n]=Y0[n]=q.y;MN[n]=zeminH(q.x,q.z)+RO[k.c]+.02;if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))MN[n]=q.y;if(i)EG.push(n-1,n,Math.max(.5,q.s-k.st[i-1].s)*(k.c>=2?.104:.068)/* ara yol köprüsü %12'ye kadar dikleşebilir */)});
+  for(const k of K)k.st.forEach((q,i)=>{const n=k._b+i;Y[n]=Y0[n]=q.y;MN[n]=zeminH(q.x,q.z)+RO[k.c]+.02;if(window.TRAM&&TRAM.hazir&&TRAM.yakin&&TRAM.yakin(q.x,q.z,k.hw+2))MN[n]=q.y;if(i)EG.push(n-1,n,Math.max(.5,q.s-k.st[i-1].s)*(k.c>=2?.104:.088)/* eğim sınırı: ara yol köprüsü %12, otoyol %10 */)});
   const YA=Y0.slice(); // ilk kotlar: kesişme açıklığı bunlara göre aranır
   // düğümler: aynı noktada biten uçlar bağlıdır. Zemin yolu da oradaysa hepsi yere iner; yoksa alçakta kalan uç yükseğe çıkar
   const PIN=new Set(),oz=new Set();for(const k of K)if(k.oz)for(const r of k.oz)oz.add(r);
@@ -852,7 +852,7 @@ function arada(K,{Y,MN,ZM,UP,PIN,SB,ES,EG,EY,AR,tara}){
       for(const [m,e] of K_[n]){const y=v+e;if(y<UP[m]-.001&&!(D.get(m)<=y+.001)){D.set(m,y);q.push(m)}}}
     if(!olur)continue;hz++;
     for(const [n,v] of D)UP[n]=Math.min(UP[n],v);
-    for(const n of c.l){PIN.add(n);MN[n]=c.zr;Y[n]=c.zr}}
+    for(const n of c.l){const y=Math.max(c.zr,ZM[n]);PIN.add(n);UP[n]=Math.max(UP[n],y);MN[n]=y;Y[n]=y}}// yokuşta arazinin altına girmesin
   for(const [n,h] of es_)if(!PIN.has(n))MN[n]=Math.max(MN[n],Math.min(h,Y[n],UP[n])); // açık duran yer ikinci turda alçalmasın
   const sil=new Set();
   for(const c of yuk)for(const n of c.l)if(!PIN.has(n)){MN[n]=Math.max(MN[n],Math.min(c.zr+AC,UP[n]));sil.add(n)}
