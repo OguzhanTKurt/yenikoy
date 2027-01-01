@@ -30,7 +30,7 @@ function padTick(d){
   if(acik('men')){bos();gez($('men'));if((bas(1)||bas(9))&&performance.now()-menT>250){menK=performance.now();closeMenu()}return}
   if(!play){bos();if(bas(4))$('arg').click();if(bas(5))$('ari').click();if(bas(9))$('bas').click();else gez($('ac'));return}
   if(RAD.panel){bos();gez($('rp'));if(bas(1)||bas(5)||bas(9))radPanel(false);return}
-  if(acik('har')){bos();const z=Math.exp((D(7)-D(6)-ry)*d*1.6);if(lx||ly||z!=1){mv.x+=lx*d*620/mv.s;mv.z+=ly*d*620/mv.s;mv.s=clamp(mv.s*z,.018,2);drawMap()}padArti();if(bas(0)){const c=$('har').firstChild;haritaSec(c.clientWidth/2,c.clientHeight/2)}if(bas(1)||bas(8)||bas(9))if(acik('har'))mapToggle();return}
+  if(acik('har')&&!yolHar){bos();const z=Math.exp((D(7)-D(6)-ry)*d*1.6);if(lx||ly||z!=1){mv.x+=lx*d*620/mv.s;mv.z+=ly*d*620/mv.s;mv.s=clamp(mv.s*z,.018,2);drawMap()}padArti();if(bas(0)){const c=$('har').firstChild;haritaSec(c.clientWidth/2,c.clientHeight/2)}if(bas(1)||bas(8)||bas(9))if(acik('har'))mapToggle();return}
   if(dlg){bos();if(bas(0)||bas(2))nextLine();return}
   if(MEYDAN.pad&&MEYDAN.pad(d,s,e,bas,birak,lx,ly,yu,yd,yl,yr,gez,bos))return;
   if(busy){bos();return}

@@ -24,6 +24,7 @@ function pause(){
     {g:'Çizim mesafesi'},
     {seg:[['Yakın',.6],['Normal',1],['Uzak',1.6],['Çok uzak',2.5]],ad:'Çizim mesafesi',v:()=>opt.ciz||1,f:v=>{opt.ciz=v;setG(kalNo());save()}},
     {t:'Ağaçlar, ev ayrıntıları ve çimen ne kadar uzağa çizilsin. Oyun kasarsa Yakın seç.'},
+    {l:'Mini harita boyu',range:[.6,2],v:opt.mm||1,f:v=>{opt.mm=v;miniBoy();save()}},
     {g:'Oyun'},
     ...(tamVar()&&!ekranUyg()?[{l:tamMi()?'Tam ekrandan çık':'Tam ekran',f:tamEkran}]:[]),
     ...(ODA?[]:[...(yd?[{l:'Silinen ilerlemeyi geri getir',keep:1,f:geriMenu}]:[]),{l:'Baştan başla…',cls:'sil',keep:1,f:silMenu}])],'mola')}
