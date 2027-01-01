@@ -442,6 +442,7 @@ window.kostuIc=function(){
   const sandalyeler=katlar.map((g,k)=>{const l=KOLTUK[k];if(!l)return null;const m=new THREE.InstancedMesh(OTUR,kMat,l.length);l.forEach(([M,c],i)=>{m.setMatrixAt(i,M);m.setColorAt(i,renk.set(c))});m.name='kostuic-koltuk'+k;m.computeBoundingSphere();m.matrixAutoUpdate=false;m.visible=false;scene.add(m);return m});
   K.oturma=OTURMA;sar();
   const ucgen=katlar.reduce((a,g)=>a+(g?g.p.length/9:0),0)+sandalyeler.reduce((a,m)=>a+(m?m.count*OTUR.attributes.position.count/3:0),0);
+  for(const g of katlar)if(g)g.p=g.c=g.u=null;G=null;// kopyası ağlarda
   const guncelle=()=>{const dx=Math.max(bx0-pl.x,0,pl.x-bx1),dz=Math.max(bz0-pl.z,0,pl.z-bz1),yak=Math.hypot(dx,dz)<60;let k=0;for(let i=1;i<K.kat.length;i++)if(pl.y>K.kat[i]-.6)k=i;
     for(let i=0;i<aglar.length;i++){const v=yak&&Math.abs(i-k)<=1;if(aglar[i])aglar[i].visible=v;if(sandalyeler[i])sandalyeler[i].visible=v}
     if(kalkYeri&&!pl.sit){const q=bosYer(kalkYeri);pl.x=q.x;pl.z=q.z;kalkYeri=null}};

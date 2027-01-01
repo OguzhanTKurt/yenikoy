@@ -1966,5 +1966,7 @@ OTOYOL.kur=function(){
   if(OTOYOL.parca.length){
     for(const o of OTOYOL.parca)cells.push({yol:1,I:o.m,x:o.x,z:o.z,min:0,far:o.far||1500});
   }
+  // ağlar kuruldu: çizim dizileri bırakılır (tick bu kapsamı canlı tutuyor)
+  for(const M of[surus,asfB,tAsfB,betB,tBetB,isikB])M.clear();lambaL.length=0;
 };
 })();
