@@ -525,12 +525,17 @@ function birak(o){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;const 
 function akis(x,z,min,far,kur){const g=new THREE.Group();g.visible=false;scene.add(g);dondur(g);AKIS.push({g,x,z,min,far,kur,var:false,d:0})}
 function akisKur(c){c.var=true;for(const m of c.kur()){dondur(m);c.g.add(m)}sikistir(c.g);for(const m of c.g.children)birak(m)}
 function akisBirak(c){c.var=false;for(const m of c.g.children)m.geometry.dispose();c.g.clear()}
-function updAkis(x,z,f){if(!AKIS.length)return;const u=Math.hypot(x-akX,z-akZ),atla=f||u>150;// atla: ışınlanma ya da açılış, hepsi bir anda
-  if(atla||u>25){akX=x;akZ=z;const k=U.uzak||1;akisSira.length=0;
+const akisBak=new V3;// bakış yönü
+function updAkis(x,z,f){if(!AKIS.length)return;const u=Math.hypot(x-akX,z-akZ),atla=f||u>150;// atla: ışınlanma ya da açılış
+  if(atla||u>25){akX=x;akZ=z;const k=U.uzak||1;akisSira.length=0;cam.getWorldDirection(akisBak).setY(0).normalize();
     for(const c of AKIS){const D=Math.hypot(c.x-x,c.z-z),F=c.far*(c.far>2e3?k:1);c.g.visible=D>=c.min&&D<F;
-      if(c.var){if(D>F+450||D<c.min-450)akisBirak(c)}else if(D<F+150&&D>=c.min-150){c.d=D<c.min?c.min-D:D;akisSira.push(c)}}
+      if(c.var){if(D>F+450||D<c.min-450)akisBirak(c)}else if(D<F+150&&D>=c.min-150){
+        const h=(c.x-500)%1000||(c.z-500)%1000?0:500,y=Math.hypot(Math.max(0,Math.abs(c.x-x)-h),Math.max(0,Math.abs(c.z-z)-h));// parçanın kenarına uzaklık
+        const on=((c.x-x)*akisBak.x+(c.z-z)*akisBak.z)/(D||1);// 1: tam önde
+        c.d=c.g.visible&&y<100+250*Math.max(0,on)?y-1e6:(D<c.min?c.min-D:D)*(1.5-on*.5);akisSira.push(c)}}// eksi: hemen kurulur (önde 350 m, yanda ve arkada 100 m)
     akisSira.sort((a,b)=>b.d-a.d)}
-  do{if(akisSira.length)akisKur(akisSira.pop())}while(atla&&akisSira.length)}
+  if(!akisSira.length)return;const t=performance.now();// yakındakiler hep birden, kalanı kare başına 4 ms (en az bir parça)
+  do akisKur(akisSira.pop());while(akisSira.length&&(akisSira[akisSira.length-1].d<0||performance.now()-t<4))}
 function updCells(x,z,f){updAkis(x,z,f);if(!f&&Math.hypot(x-celX,z-celZ)<25)return;celX=x;celZ=z;const k=U.uzak||1;updYak(x,z);if(KAV.uzak)KAV.uzak(x,z);if(KAV.tick&&!anim.includes(KAV.tick))anim.push(KAV.tick);
   for(const c of cells){const D=Math.hypot(c.x-x,c.z-z);if(c.yol){c.I.visible=D>=c.min&&D<c.far*(c.far>2e3?k:1);continue}const d=Math.max(0,D-c.r);c.I.visible=d<c.far*k;if(!c.I.visible)continue;if(c.lod){let g=c.lod[0][1];for(const l of c.lod)if(d>=l[0]*k)g=l[1];c.I.geometry=g}c.I.count=d>c.half*k?Math.ceil(c.n*.5):c.n}}
 const gCyl8=new THREE.CylinderGeometry(1,1,1,8);gCyl8.userData.sk=1;
