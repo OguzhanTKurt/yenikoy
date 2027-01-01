@@ -456,7 +456,7 @@ function parkDurakTemizle(){
     const p=TR.parkL[i];let sil=false;
     for(let j=0;j<DUR.length;j++){const d=DUR[j];if(Math.hypot(p.x-d.x,p.z-d.z)<14||d.sx!==undefined&&Math.hypot(p.x-d.sx,p.z-d.sz)<10){sil=true;break}}
     if(!sil)continue;deg=1;
-    const q=TR.parkY.B.get(p.k);if(q){const fx=Math.fround(p.x),fz=Math.fround(p.z);for(let o=0;o<q.length;o+=YP)if(q[o+12]==fx&&q[o+14]==fz){if(q.length==YP)TR.parkY.B.delete(p.k);else{const b=new Float32Array(q.length-YP);b.set(q.subarray(0,o));b.set(q.subarray(o+YP),o);TR.parkY.B.set(p.k,b)}break}}
+    const q=TR.parkY.B.get(p.k);if(q){const YP=yakP(),ox=YP==9?0:12,fx=Math.fround(p.x),fz=Math.fround(p.z);for(let o=0;o<q.length;o+=YP)if(q[o+ox]==fx&&q[o+ox+2]==fz){if(q.length==YP)TR.parkY.B.delete(p.k);else{const b=new Float32Array(q.length-YP);b.set(q.subarray(0,o));b.set(q.subarray(o+YP),o);TR.parkY.B.set(p.k,b)}break}}
     if(p.box&&p.box.x!==undefined){
       const R=3.5;for(let a=Math.floor((p.x-R)/40);a<=Math.floor((p.x+R)/40);a++)for(let b=Math.floor((p.z-R)/40);b<=Math.floor((p.z+R)/40);b++){
         const l=bGrid.get(a*1000+b);if(l){const bi=l.indexOf(p.box);if(bi>=0)l.splice(bi,1)}
