@@ -84,9 +84,11 @@ function sogut(u,v,o=1){const y=Y.y(u,v),r=i=>hash(u*3+i,v*5+i);
   engel(u,v,.4*o,.4*o,2.4)}
 function kavak(u,v,o=1){const y=Y.y(u,v);cy(L,.12*o,1.6*o,u,y+.8*o,-v,0xb7b2a0);
   top_(u,y+3.3*o,-v,.85*o,2.3*o,.85*o,0x6f9343,u);top_(u,y+5*o,-v,.55*o,1.6*o,.55*o,0x7da04c,v);engel(u,v,.3,.3,2)}
-function cimLeke(u,v,a,b,c){const n=22,P=[],nk=(i,k)=>{const t=i/n*TAU,r=k*(1+(hash(u+i%n,v)-.5)*.34),x=u+Math.cos(t)*a*r,z=v+Math.sin(t)*b*r;return[x,Y.y(x,z)+.022+(1-k)*.004,-z]};
-  for(let i=0;i<n;i++){P.push(u,Y.y(u,v)+.026,-v,...nk(i,.55),...nk(i+1,.55));P.push(...nk(i,.55),...nk(i,1),...nk(i+1,1),...nk(i,.55),...nk(i+1,1),...nk(i+1,.55))}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(P.length/3*2),2));g.computeVertexNormals();put(L,g,0,0,0,c);const C2=new THREE.Color(c).multiplyScalar(.86).getHex();
+const CIM={p:[],c:[]};// kenarı eriyen çim lekeleri: tek saydam ağ, renk köşede
+function cimLeke(u,v,a,b,c){const n=28,K=[0,.35,.7,1,1.32],AL=[.96,.95,.88,.5,0],R=new THREE.Color(c),nk=(i,k)=>{const t=i/n*TAU,r=k*(1+(hash(u+i%n,v)-.5)*.34),x=u+Math.cos(t)*a*r,z=v+Math.sin(t)*b*r;return[x,Y.y(x,z)+.022+(1-k)*.004,-z]};
+  const ko=(i,k)=>{const p=nk(i,K[k]),t=.9+hash(Math.round(p[0]*3),Math.round(p[2]*3))*.2;CIM.p.push(...p);CIM.c.push(R.r*t,R.g*t,R.b*t,AL[k])};
+  for(let i=0;i<n;i++)for(let k=0;k<4;k++){ko(i,k);ko(i,k+1);ko(i+1,k+1);if(k){ko(i,k);ko(i+1,k+1);ko(i+1,k)}}
+  const C2=new THREE.Color(c).multiplyScalar(.86).getHex();
   for(let i=0;i<a*b*1.2;i++){const t=hash(i,u)*TAU,k=Math.sqrt(hash(v,i))*1.05,x=u+Math.cos(t)*a*k,z=v+Math.sin(t)*b*k,y=Y.y(x,z);for(let j=0;j<3;j++)bx(L,.018,.07+hash(i,j)*.06,.018,x+(hash(j,i)-.5)*.16,y+.05,-z+(hash(i+j,2)-.5)*.16,j?C2:c,(hash(i,j+3)-.5)*.5,0,(hash(j+4,i)-.5)*.5)}
   bicik(Y,u-a*.8,u+a*.8,v-b*.8,v+b*.8)}
 // yuvarlak hatlı park etmiş araba (markasız)
@@ -212,6 +214,7 @@ function kurAna(){
   // otoparkta arabalar
   for(const[u,v,c,y]of[[-34.2,30.6,0xc9ccd0,1],[-30.6,30.4,0x9b2f2a,-1],[-23.4,30.7,0x2d5f8a,1],[-19.8,30.5,0xe9e5da,-1]])parkAraba(u,v,c,y);
   yazilar();
+  {const g=new THREE.BufferGeometry(),m=CIM.p.length/3,N=new Float32Array(m*3);for(let i=1;i<N.length;i+=3)N[i]=1;g.setAttribute('position',new THREE.Float32BufferAttribute(CIM.p,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(CIM.c,4));const q=new THREE.Mesh(g,snowTop(new THREE.MeshLambertMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide}),.85));q.receiveShadow=true;q.renderOrder=1;grp.add(q);BARAJ.cim=q}
   const g=mesh(L,mat);grp.add(g);
   for(const[u,v,t,s]of[[-43,19,3,1.1],[-30,23,3,1],[8,16,3,1],[-26,8,3,.9],[10,35,3,1.1],[41,19,1,.85],[38,28,3,1.2],[45,14,3,1]])agac(A,u,v,t,s);
   // ot çıkmayacak yerler
@@ -664,6 +667,9 @@ window.barajKur=function(){
   mat=snowTop(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),.85);
   uiKur();otKes();kayitYeri();kurAna();kurCam();fxKur();halk();for(const ad in kisiler)tekCizim(kisiler[ad]);noktalar();
   places.push({x:A.w(0,18)[0],z:A.w(0,18)[1],n:'Baraj piknik alanı',r:60,b:1});
+  // otobüs durağı: durak listesi bu yer eklenmeden kurulduğu için sona eklenir
+  const yer=places[places.length-1],ot=DUR[0],dk=ot&&durakBul(yer.n,yer.x,yer.z,'baraj');BARAJ.durak=dk&&Math.hypot(dk.x-yer.x,dk.z-yer.z)<900?dk:null;
+  if(BARAJ.durak){dk.yer=yer;dk.of=DUR.length*47.3%ARA;dk.km=Math.hypot(dk.x-ot.x,dk.z-ot.z)/1000*1.26;dk.fi=fiyat(dk,ot);DUR.push(dk)}
   for(const g of[grp,grpC]){g.updateMatrixWorld(true);dondur(g)}
   anim.push(tick);BARAJ.kurulu=true;BARAJ.grp=grp;BARAJ.grpC=grpC;BARAJ.FX=FX;BARAJ.ms=performance.now()-t0;
 };
