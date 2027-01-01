@@ -14,8 +14,10 @@ function kostuNpcKur(){
 
   /* ---------- laflar ---------- */
   const OGR=['Vize haftası ne ara geldi ya?','Sekiz buçuk dersine kim uyanabiliyor, merak ediyorum.','Devamsızlığım sınırda, bu dersi kaçıramam.','Kantinde tost yine zamlanmış.','Staj yeri arıyorum, duyduğun bir yer var mı?','Kütüphanede boş yer kalmamış, koridorda çalışacağız.','Servisi iki dakikayla kaçırdım.','Ders çıkışı Fika’da buluşuyoruz, gelirsen gel.','Hava bozacak gibi, şemsiye de almadım.','Finale üç hafta var, daha notları toplamadım.','Fotokopici kapanmadan slaytları bastırmam lazım.','Bu kahve olmasa ilk derste uyurdum.','Anatomi ezberi bitmiyor, kemikler rüyama giriyor.','Grup ödevinde yine her şey bir kişiye kaldı.','Ders programı yine değişmiş, baktın mı?','Bütünlemeye kalmayayım, başka bir şey istemiyorum.','Yemekhane sırası kapıya kadar uzamış.','Laboratuvar önlüğümü evde unuttum.','Şarjım yüzde beş, priz bilen var mı?','İzmit’e dönüş otobüsü kaçtaydı?','Bugün ders erken biterse sahile ineriz.','Sunum sırası bana geliyor, elim ayağım titriyor.','Notlar açıklanmış, bakmaya cesaretim yok.','Yurttan buraya yürümek spor yerine geçiyor.','Hoca yoklamayı dersin sonunda aldı, iyi ki çıkmamışım.','Quiz varmış, kimse söylemedi.','Beceri sınavında kan basıncı ölçeceğiz, koluna ihtiyacım var.','Bahçede oturmak dersten güzel.','Kampüs kartımı nereye koydum ben?','Bir ekmek arası yiyip derse yetişeceğim.','Kulüp toplantısı perşembeymiş, geliyor musun?','Bahar şenliği için şimdiden gün sayıyorum.','Dün gece üçe kadar rapor yazdım.','Öğrenci işlerinde sıra numarası aldım, hâlâ bekliyorum.','Amfinin arkasından tahta hiç görünmüyor.','Kalem ödünç alabilir miyim? Söz, geri veririm.','Bu dönem ortalamayı yükselteceğim, ciddiyim.','Akşam halı saha var, bir kişi eksik.','Potaya bir basket atamadan gitmem.','Çay mı kahve mi? Kantine iniyorum.','Wi-Fi yine nazlanıyor.','Ders kitabının ikinci elini bulan haber versin.','Hastane stajında ayakta durmaktan bacaklarım koptu.','Diş protez labında bugün alçıyla boğuştum.','Mikroskopta gördüğüm şey meğer kirpiğimmiş.','İlk ders boşmuş, boşuna koşmuşum.','Yağmurda Ilıca Caddesi’ni yürümek ayrı dert.','Eve gidince uyuyacağım, ders falan yok.','Sınav takvimi asılmış, iki sınav aynı günde.','Biraz güneş görelim, bütün gün sınıftayız.','Arkadaş, şu özeti bana da atsana.','Mezun olunca bu bahçeyi özleyeceğim galiba.','Otoparkta yer bulmak ayrı bir başarı.','Bugün kendime ödül: kantinden poğaça.','Körfez’den esiyor, mont şart.','Hazırlıktan arkadaşımı gördüm, boyu uzamış resmen.','Proje teslimi cumaya, ben daha başlıktayım.','Danışmana mail attım, cevabı bekliyorum.','Yeni döneme yeni defter aldım, ilk sayfa güzel, sonrası karışık.','Tanıştığımıza sevindim, derste görüşürüz.','Bir gün de derse erken geleyim dedim, sınıf boş.','Kantinde sıra bana gelene kadar teneffüs bitiyor.'],
-    GOR=['Hoş geldin, kolay gelsin.','Kimliğini yanında taşı evladım, giriş kartsız olmuyor.','Koridorda koşmayın, yeni sildim.','Çay taze, istersen bir bardak koyayım.','Poğaçalar sabah geldi, sıcakken al.','Bozuk paran var mı? Üstü kalmadı.','Bu aralar herkes tost istiyor, makine soğumuyor.','Güller bu sene erken açtı, dalını koparma.','Çimi yeni biçtim, mis gibi koktu.','Yaprak süpürmekle bitmiyor, rüzgâr geri getiriyor.','Çöpü kutuya atarsan bana iş kalmaz.','Ziyaretçiysen kapıdaki deftere yazılman lazım.','Araç girişi Bizim Sokak’tan.','Aradığın sınıf koridorun sonunda, sağda.','Danışma burası, ne soracaksın?','Ders başladı, sessiz geçelim lütfen.','Sorusu olan ders sonunda gelsin.','Okuyun gençler, sınav slayttan ibaret değil.','Yoklama kâğıdı dolaşıyor, imzayı unutma.','Kayıp anahtarlık bulundu, sahibi danışmaya gelsin.','Akşam kapıyı onda kapatıyoruz.','Havuzun kenarı kaygan, dikkat et.','Bugün hava güzel, dersi bahçede yapasım var.','Kolay gelsin, sınavlar nasıl gidiyor?'],
-    MAH=['Hoş geldin komşu, buyur içeri bak.','Öğrenciler gelince mahalle şenleniyor.','Yazın buralar sessiz, dükkân bir başına.','Taze geldi, dilediğini al.','Vize haftasında fotokopi makinesi hiç durmuyor.','Öğrenciye indirim yaparız, söylemen yeter.','Ekmek bitmeden al, akşama kalmaz.','Ilıca Caddesi bu saatte hep kalabalık.','Körfez’in havası işte, bir açar bir kapar.','Servis şurada duruyor, kaçırma.','Akşam yağmur var diyorlar.','Bizim sokakta park yeri arama, bulamazsın.','Köpekler uysaldır, korkma.','Yürüyüşe çıktım, dizler açılsın.','Markete gidiyorum, liste uzun.','Torun bu okulda okuyacağım diyor.','Latte mi olsun, filtre mi?','Fika demek mola demek, otur biraz.','San Sebastian yeni çıktı, bitmeden dene.','Cam kenarı boşaldı, geç otur.','Burada ders çalışan çok, prizleri kapışıyorlar.','Bir Türk kahvesi içmeden kalkma.'];
+    GOR=['Hoş geldin, kolay gelsin.','Kimliğini yanında taşı evladım, giriş kartsız olmuyor.','Koridorda koşmayın, yeni sildim.','Çay taze, istersen bir bardak koyayım.','Poğaçalar sabah geldi, sıcakken al.','Bozuk paran var mı? Üstü kalmadı.','Bu aralar herkes tost istiyor, makine soğumuyor.','Güller bu sene erken açtı, dalını koparma.','Çimi yeni biçtim, mis gibi koktu.','Yaprak süpürmekle bitmiyor, rüzgâr geri getiriyor.','Çöpü kutuya atarsan bana iş kalmaz.','Ziyaretçiysen kapıdaki deftere yazılman lazım.','Araç girişi Bizim Sokak’tan.','Aradığın sınıf koridorun sonunda, sağda.','Danışma burası, ne soracaksın?','Ders başladı, sessiz geçelim lütfen.','Sorusu olan ders sonunda gelsin.','Okuyun gençler, sınav slayttan ibaret değil.','Yoklama kâğıdı dolaşıyor, imzayı unutma.','Kayıp anahtarlık bulundu, sahibi danışmaya gelsin.','Akşam kapıyı onda kapatıyoruz.','Havuzun kenarı kaygan, dikkat et.','Bugün hava güzel, dersi bahçede yapasım var.','Kolay gelsin, sınavlar nasıl gidiyor?',
+      'Kayıt haftası bitti, biraz nefes aldık.','Asansör yaşlılara ve yük taşıyanlara, gençler merdivene.','Projeksiyonu kapatmayı unutmayın.','Laboratuvara önlüksüz almıyoruz.','Kantin beşte kapanıyor, haberin olsun.','Bahçe sulanıyor, ıslanmak istemiyorsan yandan geç.','Ödevini son güne bırakma, sonra kapımda beklersin.'],
+    MAH=['Hoş geldin komşu, buyur içeri bak.','Öğrenciler gelince mahalle şenleniyor.','Yazın buralar sessiz, dükkân bir başına.','Taze geldi, dilediğini al.','Vize haftasında fotokopi makinesi hiç durmuyor.','Öğrenciye indirim yaparız, söylemen yeter.','Ekmek bitmeden al, akşama kalmaz.','Ilıca Caddesi bu saatte hep kalabalık.','Körfez’in havası işte, bir açar bir kapar.','Servis şurada duruyor, kaçırma.','Akşam yağmur var diyorlar.','Bizim sokakta park yeri arama, bulamazsın.','Köpekler uysaldır, korkma.','Yürüyüşe çıktım, dizler açılsın.','Markete gidiyorum, liste uzun.','Torun bu okulda okuyacağım diyor.','Latte mi olsun, filtre mi?','Fika demek mola demek, otur biraz.','San Sebastian yeni çıktı, bitmeden dene.','Cam kenarı boşaldı, geç otur.','Burada ders çalışan çok, prizleri kapışıyorlar.','Bir Türk kahvesi içmeden kalkma.',
+      'Bozuk yoksa sonra verirsin, öğrencisin.','Simit fırından yeni geldi.','Kampüs tarafı bu saatte cıvıl cıvıl.','Poşet ister misin?','Akşamüstü sahil yolu güzel olur.','Kargo bekliyorum, kapıdan ayrılamıyorum.','Yine beklerim, kolay gelsin.'];
   const ADLI={'Derin':['Derin::Fizyoloji vizesinden çıktım, beynim yandı.','Derin::Son iki soruyu boş bıraktım, olsun artık.','Derin::Fika’ya geçiyorum, bir şey ısmarlarsan affederim.'],
     'Bartu':['Bartu::Hocam staj dosyası cumaya mıydı, pazartesiye mi?','Bartu::Neyse, ben bugün teslim edeyim de kafam rahat olsun.'],
     'Nehir':['Nehir::Kütüphanede yer tutmuştum, montumu bırakıp çıktım.','Nehir::Döndüğümde hâlâ benimse mucize.','Nehir::Sen de gel, karşılıklı çalışırız.'],
@@ -33,12 +35,60 @@ function kostuNpcKur(){
     if(!kadin){// kumaşın renk farkları silinir, kıvrım ve dikiş kalır
       g.drawImage(texC[n+'_c'].image,1024,0,512,512);const k=tuval(32,32);k.getContext('2d').drawImage(texC[n+'_c'].image,0,0,32,32);const b=tuval(512,512),bg=b.getContext('2d',{willReadFrequently:true});bg.drawImage(k,0,0,512,512);
       const A=g.getImageData(1024,0,512,512),B=bg.getImageData(0,0,512,512).data,a=A.data;for(let i=0;i<a.length;i+=4){const v=clamp(225+((a[i]-B[i])*.3+(a[i+1]-B[i+1])*.6+(a[i+2]-B[i+2])*.1)*1.1,170,255);a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}g.putImageData(A,1024,0);
-      if(n=='oyuncu'){g.fillStyle='#e1e1e1';g.fillRect(1024+28,52,76,50);g.fillRect(1024+220,46,32,24)}}// forma numarası silinir
+      if(n=='oyuncu'||n=='kiz'){g.fillStyle='#e1e1e1';g.fillRect(1024+28,52,76,50);g.fillRect(1024+220,46,32,24)}}// forma numarası silinir
     g.clearRect(1024,512,512,256);g.drawImage(texC[n+'_a'].image,1024,512,512,256);
     {const A=g.getImageData(1024,512,384,256),a=A.data;let s=0,m=0;for(let i=0;i<a.length;i+=4)if(a[i+3]>128){s+=a[i]*.3+a[i+1]*.6+a[i+2]*.1;m++}const o=s/(m||1)||40;
       for(let i=0;i<a.length;i+=4){const v=clamp((a[i]*.3+a[i+1]*.6+a[i+2]*.1)/o*205,90,255);a[i]=a[i+1]=a[i+2]=v}g.putImageData(A,1024,512)}
+    {g.fillStyle='#d2d2d2';g.fillRect(1088,768,448,256);let h=7;const rs=()=>(h=(h*137+29)%1009)/1009;for(let i=0;i<420;i++){const v=150+rs()*105|0;g.strokeStyle=`rgb(${v},${v},${v})`;g.lineWidth=1+rs()*2;const x=1090+rs()*440,y=768+rs()*120;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+rs()*8-4,y+70,x+rs()*10-5,y+100+rs()*140);g.stroke()}}
     const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return ATL[n]=t}
   // bölgeler: 0 ten/göz, 1 üst, 2 alt, 3 ayakkabı, 4 saç, 5 şapka, 6 başörtüsü, 7 çanta, 8 önlük, 9 koyu, 10 beyaz, 11 kahverengi
+  function kizModel(){// erkek gövdesi (aynı iskelet, pantolon) daraltılır, baş yerine kadın yüzü ve gözleri konur
+    if(CH.insan.kiz)return;
+    const E=CH.insan.oyuncu,K=CH.insan.gelin,kol=/^(uarm|farm|hand|thumb|fing)/,J=E.J.slice(),KAY=.025;
+    CH.kem.forEach((ad,i)=>{if(kol.test(ad))J[i*3]-=Math.sign(J[i*3])*KAY;else if(/^clav/.test(ad))J[i*3]*=.88});
+    const fark=[0,1,2].map(e=>J[BI.head*3+e]-K.J[BI.head*3+e]);
+    const eg=geoC.oyuncu[0],kg=geoC.gelin[0],ne=eg.attributes.position.count,top=ne+kg.attributes.position.count;
+    const P=new Float32Array(top*3),Nr=new Float32Array(top*3),U=new Float32Array(top*2),SI=new Uint8Array(top*4),SW=new Uint8Array(top*4),bas=new Uint8Array(top),kolW=new Float32Array(top);
+    const grupBul=g=>{const a=new Uint8Array(g.attributes.position.count),I=g.index.array;for(const gr of g.groups)for(let i=gr.start;i<gr.start+gr.count;i++)a[I[i]]=gr.materialIndex;return a};
+    const eGrup=grupBul(eg);
+    for(const[g,b]of[[eg,0],[kg,ne]]){const a=g.attributes;for(let i=0;i<a.position.count;i++){const j=b+i;
+      let x=a.position.getX(i),y=a.position.getY(i),z=a.position.getZ(i),en=0,k=0;
+      for(let e=0;e<4;e++){const s_=a.skinIndex.array[i*4+e],w=a.skinWeight.array[i*4+e];SI[j*4+e]=s_;SW[j*4+e]=w;if(w>en){en=w;k=s_}if(kol.test(CH.kem[s_]))kolW[j]+=w/255}
+      bas[j]=k;Nr[j*3]=a.normal.getX(i);Nr[j*3+1]=a.normal.getY(i);Nr[j*3+2]=a.normal.getZ(i);U[j*2]=a.uv.getX(i);U[j*2+1]=a.uv.getY(i);
+      if(b){x+=fark[0];y+=fark[1];z+=fark[2]}else{const w=kolW[j],ax=Math.abs(x);
+        x=x*lerp(1-.12*sm(1.08,1.36,y),1,w)-Math.sign(x)*KAY*w;
+        x*=1-(1-w)*.07*Math.exp(-(((y-1.12)/.09)**2));
+        if(/^(uarm|farm|clav)/.test(CH.kem[k])&&!/^clav/.test(CH.kem[k])){const o=CH.kem.indexOf(CH.kem[k]),c=o+1,ax_=J[o*3],ay=J[o*3+1],az=J[o*3+2],dx=J[c*3]-ax_,dy=J[c*3+1]-ay,dz=J[c*3+2]-az,t=clamp(((x-ax_)*dx+(y-ay)*dy+(z-az)*dz)/(dx*dx+dy*dy+dz*dz),0,1),f=CH.kem[k][0]=='u'?.8:.88,qx=ax_+dx*t,qy=ay+dy*t,qz=az+dz*t;x=qx+(x-qx)*f;y=qy+(y-qy)*f;z=qz+(z-qz)*f}
+        else if(y>1.02&&y<1.42&&!/neck|head/.test(CH.kem[k]))z*=1-(1-w)*.07;
+        if(eGrup[i]==1&&y>1.0){x+=Nr[j*3]*.004;z+=Nr[j*3+2]*.004}
+        if(eGrup[i]==1&&z<0)z-=.022*Math.exp(-(((ax-.065)/.055)**2+((y-1.27)/.065)**2));
+        if(CH.kem[k]=='neck'){x*=.84;z=-.02+(z+.02)*.86}}
+      P[j*3]=x;P[j*3+1]=y;P[j*3+2]=z}}
+    const LOD=geoC.oyuncu.map((lg,l)=>{const G=[[],[],[]];
+      for(const[g,b]of[[lg,0],[geoC.gelin[l],ne]]){const I=g.index.array;for(const gr of g.groups){const m=gr.materialIndex;for(let i=gr.start;i<gr.start+gr.count;i+=3){const t=[I[i]+b,I[i+1]+b,I[i+2]+b];
+        if(!b){if(m==2||m==0&&t.some(v=>CH.kem[bas[v]]=='head'||P[v*3+1]>1.565))continue}else if(m==1||m==0&&!t.every(v=>/head|neck/.test(CH.kem[bas[v]])))continue;
+        G[m].push(...t)}}}return G});
+    // kullanılmayan köşeler atılır
+    const yer=new Int32Array(top).fill(-1),sira_=[];for(const G of LOD)for(const l of G)for(const v of l)if(yer[v]<0){yer[v]=sira_.length;sira_.push(v)}
+    const al=(A,m)=>{const R_=new A.constructor(sira_.length*m);sira_.forEach((v,i)=>{for(let e=0;e<m;e++)R_[i*m+e]=A[v*m+e]});return R_};
+    const attr={position:new THREE.BufferAttribute(al(P,3),3),normal:new THREE.BufferAttribute(al(Nr,3),3),uv:new THREE.BufferAttribute(al(U,2),2),skinIndex:new THREE.BufferAttribute(al(SI,4),4),skinWeight:new THREE.BufferAttribute(al(SW,4),4,true)};
+    CH.insan.kiz={J,ten:K.ten};
+    geoC.kiz=LOD.map(G=>{const h=new THREE.BufferGeometry();for(const k in attr)h.setAttribute(k,attr[k]);const ix=[];G.forEach((l,m)=>{h.addGroup(ix.length,l.length,m);for(const v of l)ix.push(yer[v])});h.setIndex(new THREE.BufferAttribute(new Uint16Array(ix),1));return h});
+    texC.kiz_c=texC.oyuncu_c;texC.kiz_a=texC.gelin_a}
+
+  /* saç ve eşarp: kafayı saran ızgara; ön sütunlar alın çizgisinde, yanlar kulak altında biter, kenar düzgündür */
+  const KAFA=J=>({cy:J[BI.head*3+1]+.04,cz:J[BI.head*3+2]-.012});
+  const kenarAci=(a,on,yan,arka)=>{const c=Math.cos(a);return c<-.75?on:c<0?lerp(on,yan,sm(-.75,0,c)):lerp(yan,arka,c)};
+  function ortu(k,rx,ry,rz,aci){
+    const N_=24,M=8,P=[],U=[],ix=[];
+    for(let i=0;i<=N_;i++){const a=i/N_*TAU,son=aci(a);for(let j=0;j<=M;j++){const t=j/M*son,s_=Math.sin(t);P.push(Math.sin(a)*s_*rx,k.cy+Math.cos(t)*ry,k.cz+Math.cos(a)*s_*rz);U.push(i/N_,j/M)}}
+    for(let i=0;i<N_;i++)for(let j=0;j<M;j++){const a=i*(M+1)+j,b=a+M+1;ix.push(a,a+1,b,b,a+1,b+1)}
+    return geom(P,U,ix)}
+  function geom(P,U,ix){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(ix);g.computeVertexNormals();return g}
+  function serit(sutun,satir,nokta){// sutun x satir noktadan şerit yüzey
+    const P=[],U=[],ix=[];for(let i=0;i<=sutun;i++)for(let j=0;j<=satir;j++){P.push(...nokta(i/sutun,j/satir));U.push(i/sutun,j/satir)}
+    for(let i=0;i<sutun;i++)for(let j=0;j<satir;j++){const a=i*(satir+1)+j,b=a+satir+1;ix.push(a,a+1,b,b,a+1,b+1)}return geom(P,U,ix)}
+
   function bolum(n){// ağın bağlı parçalarını giysi bölgelerine ayırır
     if(BOLUM[n])return BOLUM[n];
     const g=geoC[n][0],nv=g.attributes.position.count,I=g.index.array,uv=g.attributes.uv,si=g.attributes.skinIndex,P=g.attributes.position,kadin=n=='gelin'||n=='hatice';
@@ -58,16 +108,20 @@ function kostuNpcKur(){
       else{reg[i]=1;if(n=='erkek'&&u>.73)kus[i]=1;if(n=='veysel'&&o.m<60)kus[i]=1}
     }
     return BOLUM[n]={reg,biy,kus,bas:{tepe,arka,on,yan}}}
-  function ag(n,kit){// kit: {sapka,biyik,sac:'uzun'|'topuz',canta,onluk,el:'kahve'|'telefon'|'dosya'}
+  function ag(n,kit){// kit: {sapka,biyik,sac:'kisa'|'uzun'|'kuyruk'|'topuz',esarp,tunik,uzunKol,mont,kapson,canta,onluk,el:'kahve'|'telefon'|'dosya'}
     const ad=n+JSON.stringify(kit);if(AG[ad])return AG[ad];
     const kaynak=geoC[n],g=kaynak[0],B=bolum(n),nv=g.attributes.position.count,J=CH.insan[n].J,V=i=>new V3(J[i*3],J[i*3+1],J[i*3+2]),kadin=n=='gelin'||n=='hatice';
     const P=Array.from(g.attributes.position.array),Nr=[],U=[],SI=Array.from(g.attributes.skinIndex.array),SW=Array.from(g.attributes.skinWeight.array),Rg=Array.from(B.reg),ek=[];
     const na=g.attributes.normal;for(let i=0;i<nv;i++)Nr.push(na.getX(i),na.getY(i),na.getZ(i));
     const uv=g.attributes.uv,grup=new Uint8Array(nv);{const I=g.index.array;for(const gr of g.groups)for(let i=gr.start;i<gr.start+gr.count;i++)grup[I[i]]=gr.materialIndex}
     for(let i=0;i<nv;i++){const u=uv.getX(i),v=uv.getY(i),m=grup[i],sx=m==0?0:1024,sy=m==2?512:0,w=m==0?1024:512,h=m==0?1024:m==1?512:256;U.push((sx+clamp(u,0,1)*w)/1536,1-(sy+(1-clamp(v,0,1))*h)/1024)}
-    const parca=(geo,reg,kemik)=>{// ek parça: kemik sabit ya da köşeye göre işlev
+    {let bz=9,by=0;for(let i=0;i<nv;i++)if(grup[i]==0&&SI[i*4]==BI.head&&Math.abs(P[i*3])<.008&&P[i*3+2]<bz){bz=P[i*3+2];by=P[i*3+1]}
+      for(let i=0;i<nv;i++){const x=Math.abs(P[i*3]),u=uv.getX(i);
+        if(grup[i]==2&&u>.5&&u<.75)P[i*3+1]+=.0055*clamp(1-x/.062,0,1)-.0004;
+        else if(grup[i]==0&&P[i*3+2]<bz+.06)P[i*3+1]+=.0036*Math.exp(-(((x-.025)/.011)**2+((P[i*3+1]-by+.033)/.011)**2))}}
+    const parca=(geo,reg,kemik,tel)=>{// ek parça: kemik sabit ya da köşeye göre işlev
       const p=geo.attributes.position,nm=geo.attributes.normal,bas=P.length/3,ix=geo.index?geo.index.array:[...Array(p.count).keys()];
-      for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));Nr.push(nm.getX(i),nm.getY(i),nm.getZ(i));U.push(1056/1536,1-992/1024);const k=typeof kemik=='function'?kemik(p.getX(i),p.getY(i),p.getZ(i)):[kemik,255,0,0];SI.push(k[0],k[2],0,0);SW.push(k[1],k[3],0,0);Rg.push(reg)}
+      for(let i=0;i<p.count;i++){P.push(p.getX(i),p.getY(i),p.getZ(i));Nr.push(nm.getX(i),nm.getY(i),nm.getZ(i));if(tel){const q_=geo.attributes.uv;U.push((1100+q_.getX(i)*420)/1536,1-(780+q_.getY(i)*228)/1024)}else U.push(1056/1536,1-992/1024);const k=typeof kemik=='function'?kemik(p.getX(i),p.getY(i),p.getZ(i)):[kemik,255,0,0];SI.push(k[0],k[2],0,0);SW.push(k[1],k[3],0,0);Rg.push(reg)}
       for(const i of ix)ek.push(bas+i);geo.dispose()};
     const kabuk=(uygun,kay,reg)=>{// gövde ağının bir bölümünü biraz dışarı taşırıp ayrı bölge yapar
       const I=g.index.array,p=g.attributes.position,yeni=new Map(),sw=g.attributes.skinWeight.array,si=g.attributes.skinIndex.array;
@@ -77,18 +131,43 @@ function kostuNpcKur(){
     const C=V(3),H=B.bas,gv=BI.chest;
     if(kit.canta){// sırtta çanta ve askıları: gövdenin o yükseklikteki en arka ve en ön noktasına oturur
       let arka=.05,on=-.05;const p=g.attributes.position;for(let i=0;i<nv;i++)if(Math.abs(p.getX(i))<.13&&p.getY(i)>C.y-.18&&p.getY(i)<C.y+.14&&grup[i]<2){arka=Math.max(arka,p.getZ(i));on=Math.min(on,p.getZ(i))}
-      const s=new THREE.SphereGeometry(1,10,8),a=s.attributes.position;for(let i=0;i<a.count;i++){const f=v=>Math.sign(v)*Math.pow(Math.abs(v),.5);a.setXYZ(i,f(a.getX(i))*.14,f(a.getY(i))*.18,f(a.getZ(i))*.075)}s.computeVertexNormals();s.translate(0,C.y-.04,arka+.05);parca(s,7,gv);
-      const p0=g.attributes.position;kabuk(i=>grup[i]<2&&!B.kus[i]&&Math.abs(Math.abs(p0.getX(i))-.088)<.022&&p0.getY(i)>C.y-.13&&p0.getY(i)<C.y+.2&&(B.reg[i]==1||B.reg[i]==6),.009,7)}
-    if(kit.onluk){// önlük eteği: belden dize, bacaklarla birlikte döner
-      const bel=V(0).y+.1,diz=bel-(bel-V(BI.calfL).y)*.68,s=new THREE.CylinderGeometry(kadin?.19:.17,kadin?.25:.215,bel-diz,14,3,true);s.scale(1,1,.82);s.translate(0,(bel+diz)/2,.005);
-      const c=s.attributes.position;parca(s,8,(x,y)=>{const t=clamp((bel-y)/(bel-diz)*1.5,0,1),w=Math.round(t*clamp(.5+Math.abs(x)*5,0,1)*255);return[BI.hips,255-w,x<0?BI.thighL:BI.thighR,w]})}
-    if(kit.sac){// saç: kafa derisinin tepe ve ense kısmı kabartılır; uzun saçta ense perdesi ya da topuz eklenir
-      const kisa=kit.sac=='kisa',cz=(H.arka+H.on)/2,rz=(H.arka-H.on)/2,rx=H.yan,cy=H.tepe-.11,p0=g.attributes.position,si=g.attributes.skinIndex;
-      // kadın modelinde kafa derisi örtünün altında yoktur: saç, örtünün üst ve arka kısmından yapılır
-      kabuk(i=>{if(kadin?B.reg[i]!=6:grup[i]!=0||CH.kem[si.getX(i)]!='head')return false;const x=p0.getX(i)/rx,y=(p0.getY(i)-cy)/.11,z=(p0.getZ(i)-cz)/rz;
-        return kadin?y>.15||z>-.35&&y>-.9:y>.5||z>.2&&y>-.35||z>-.3&&y>.2},kadin?-.004:.007,4);
-      if(kit.sac=='topuz'){const t=new THREE.SphereGeometry(.055,10,8);t.translate(0,cy+.03,cz+rz+.025);parca(t,4,BI.head)}
-      else if(!kisa){const t=new THREE.CylinderGeometry(rx+.012,rx*.85,.24,12,3,true,-Math.PI*.46,Math.PI*.92);t.scale(1,1,.75);t.translate(0,cy-.13,cz+.062);const ust=cy-.02;parca(t,4,(x,y)=>{const w=Math.round(clamp((ust-y)/.18,0,1)*255);return[BI.head,255-w,BI.chest,w]})}}
+      const s=new THREE.SphereGeometry(1,10,8),a=s.attributes.position;for(let i=0;i<a.count;i++){const f=v=>Math.sign(v)*Math.pow(Math.abs(v),.5);a.setXYZ(i,f(a.getX(i))*.14,f(a.getY(i))*.18,f(a.getZ(i))*.075)}s.computeVertexNormals();s.translate(0,C.y-.04,arka+.038);parca(s,7,gv);
+      const p0=g.attributes.position;kabuk(i=>grup[i]<2&&!B.kus[i]&&Math.abs(Math.abs(p0.getX(i))-.088)<.018&&p0.getY(i)>C.y-.13&&p0.getY(i)<C.y+.2&&(B.reg[i]==1||B.reg[i]==6),.009,7)}
+    const etek=(reg,alt,r0,r1)=>{// belden aşağı inen etek: önlük ve tunik, bacaklarla birlikte döner
+      const bel=V(0).y+.11,s_=new THREE.CylinderGeometry(r0,r1,bel-alt,16,3,true);s_.scale(1,1,.8);s_.translate(0,(bel+alt)/2,.018);
+      parca(s_,reg,(x,y)=>{const t=clamp((bel-y)/(bel-alt)*1.4,0,1),w=Math.round(t*clamp(.5+Math.abs(x)*5,0,1)*230);return[BI.hips,255-w,x<0?BI.thighL:BI.thighR,w]})};
+    if(kit.onluk)etek(8,V(0).y+.11-(V(0).y+.11-V(BI.calfL).y)*.58,n=='kiz'?.206:.19,n=='kiz'?.232:.228);
+    else if(kit.tunik)etek(1,V(0).y-.2,.222,.248);
+    if(kit.uzunKol||kit.mont){// sweatshirt ve mont: kol derisi ve gövde kumaş gibi boyanır, hafif kabartılır
+      for(let i=0;i<nv;i++){const b=CH.kem[SI[i*4]],kolu=grup[i]==0&&/^(uarm|farm)/.test(b),ust=grup[i]==1&&B.reg[i]==1;if(!kolu&&!ust)continue;
+        const m_=(kit.mont?.011:0)+(kolu?.004:0);for(let e=0;e<3;e++)P[i*3+e]+=Nr[i*3+e]*m_;if(kolu){Rg[i]=1;U[i*2]=1056/1536;U[i*2+1]=1-992/1024}}}
+    if(kit.kapson){let a_=.05;for(let i=0;i<nv;i++)if(grup[i]<2&&Math.abs(P[i*3])<.08&&Math.abs(P[i*3+1]-V(BI.neck).y+.08)<.05)a_=Math.max(a_,P[i*3+2]);
+      const s_=new THREE.SphereGeometry(1,12,8);s_.scale(.1,.075,.042);s_.translate(0,V(BI.neck).y-.075,a_+.012);parca(s_,1,BI.chest)}
+    if(kit.sac=='kisa'&&n!='kiz'){// erkek: kafa derisinin tepe ve ense kısmı kabartılır
+      const cz=(H.arka+H.on)/2,rz=(H.arka-H.on)/2,rx=H.yan,cy=H.tepe-.11,p0=g.attributes.position,si=g.attributes.skinIndex;
+      kabuk(i=>{if(grup[i]!=0||CH.kem[si.getX(i)]!='head')return false;const x=p0.getX(i)/rx,y=(p0.getY(i)-cy)/.11,z=(p0.getZ(i)-cz)/rz;return y>.5||z>.2&&y>-.35||z>-.3&&y>.2},.007,4)}
+    else if(kit.sac||kit.esarp){
+      const k=KAFA(J),p0=g.attributes.position;
+      // sırtın o yükseklikteki en arka noktası (saç perdesi gövdeye girmesin)
+      const sirt=y=>{let m_=.02;for(let i=0;i<nv;i++)if(grup[i]<2&&Math.abs(P[i*3])<.13&&Math.abs(P[i*3+1]-y)<.035&&P[i*3+2]>m_)m_=P[i*3+2];return m_+(kit.mont?.01:0)};
+      const boyun=(x,y)=>{const w=Math.round(clamp((k.cy-.1-y)/.16,0,1)*255);return[BI.head,255-w,BI.chest,w]};
+      if(kit.esarp){// tek parça eşarp: başı saran örtü ve çene altından omuza inen kısım
+        const aci=a=>kenarAci(a,.98,2.25,2.5);parca(ortu(k,.102,.122,.12,aci),6,BI.head);
+        const H_=[[k.cy-.105,-.058,.087,.084],[k.cy-.16,-.042,.092,.093],[k.cy-.22,-.012,.175,.142],[k.cy-.305,-.006,.205,.16]];
+        parca(serit(24,3,(u,v)=>{const a=u*TAU,q_=H_[Math.round(v*3)],z=q_[1]+Math.cos(a)*q_[3];return[Math.sin(a)*q_[2],q_[0]+(Math.cos(a)>0?.02*Math.cos(a):0),Math.cos(a)>0?Math.max(z,q_[1]+Math.cos(a)*(sirt(q_[0])+.014-q_[1])):z]}),6,boyun)}
+      else{
+        const s_=kit.sac,yan=s_=='kuyruk'||s_=='topuz'?1.72:2.02,aci=a=>kenarAci(a,.95+.2*Math.sin(a),yan,s_=='kuyruk'||s_=='topuz'?2.2:2.35),RX=.099,RY=.121,RZ=.117;
+        parca(ortu(k,RX,RY,RZ,aci),4,BI.head,1);
+        if(s_=='kisa'||s_=='uzun'){// omuz hizası küt kesim ya da sırta inen düz saç
+          let son=s_=='kisa'?k.cy-.19:k.cy-.4;if(kit.canta)son=Math.max(son,V(3).y+.14);
+          const A=2.25,sirtK=[];for(let j=0;j<=6;j++)sirtK.push(sirt(lerp(k.cy-.02,son,j/6))+(kit.kapson?.04:0));
+          parca(serit(16,6,(u,v)=>{const a=lerp(-A,A,u),t=aci(a)*.86,x0=Math.sin(a)*Math.sin(t)*RX,y0=k.cy+Math.cos(t)*RY,z0=k.cz+Math.cos(a)*Math.sin(t)*RZ,y=lerp(y0,son,v),j=Math.round(clamp((k.cy-.02-y)/(k.cy-.02-son),0,1)*6),c=Math.cos(a);
+            const alt=sm(0,.5,v),x=lerp(x0,Math.sin(a)*(s_=='kisa'?.112:.128)*(1-.1*v),alt),arka=sirtK[j]+.018+.022*Math.max(0,c),hedef=y<k.cy-.13?Math.max(arka-(1-Math.max(0,c))*.06,k.cz+c*RZ*.8):k.cz+c*RZ*1.02+.008;
+            return[x,y,lerp(z0,hedef,alt)]}),4,boyun,1)}
+        else if(s_=='topuz'){const t=new THREE.SphereGeometry(1,12,9);t.scale(.062,.056,.056);t.translate(0,k.cy+.062,k.cz+RZ*.92);parca(t,4,BI.head,1)}
+        else{// at kuyruğu
+          const a0=k.cz+RZ*.9,yol_=new THREE.CatmullRomCurve3([new V3(0,k.cy+.045,a0),new V3(0,k.cy+.035,a0+.075),new V3(0,k.cy-.07,a0+.09),new V3(0,k.cy-.21,a0+.055)]);
+          parca(serit(10,10,(u,v)=>{const m_=yol_.getPointAt(v),t_=yol_.getTangentAt(v),n1=new V3(1,0,0),n2=new V3().crossVectors(t_,n1),r_=.028+.019*Math.sin(Math.PI*Math.min(1,v*1.15))-.024*v*v*v,a=u*TAU;return m_.addScaledVector(n1,Math.cos(a)*r_).addScaledVector(n2,Math.sin(a)*r_*.8).toArray()}),4,boyun,1)}}}
     if(kit.el){// elde tutulan: avucun içine, el kemiğine bağlı
       const sol=kit.el=='dosya',k=sol?'L':'R',j=V(BI['hand'+k]),f=V(BI['fing1'+k]).sub(j),h=V(BI['fing2'+k]).sub(V(BI['fing1'+k])),t=V(BI['thumb'+k]).sub(j);h.copy(f).normalize();t.addScaledVector(h,-t.dot(h)).normalize();
       const nrm=new V3().crossVectors(t,h).normalize().multiplyScalar(sol?-1:1),o=j.clone().addScaledVector(f,1.02).addScaledVector(nrm,.032),mat=new THREE.Matrix4().makeBasis(nrm,t,new V3().crossVectors(nrm,t)).setPosition(o),b=BI['hand'+k];
@@ -111,18 +190,22 @@ function kostuNpcKur(){
   const UST=[0x8f2f36,0x2f4f7d,0x2e6b52,0x2b2d33,0xb9bcc2,0xd9c7a3,0x5b4a7d,0xc2622d,0x3d7f8c,0x7d8a4a,0xd58f9c,0xe8e4da,0x0b3a57,0x22a34a],
     ALT=[0x3c5f8c,0x2c4466,0x6f8fb4,0x26272c,0x8a7a5e,0x4b4f57],SAC=[0x1b1512,0x2c1d14,0x4a2f1c,0x6e4a28,0x8c6a3e,0x121012,0x3a231a,0x7a3a22],
     ORTU=[0x7a2b3c,0x1f3a5f,0x6a5a7a,0x2f4a3d,0x22232a,0x9c7a8e,0x8a8f99,0xb5653f],CANTA=[0x23262d,0x7a2b2b,0x24456b,0x2f5a48,0x6a5a42,0x8a8d93,0xb8863a];
-  let sira=0,ksira=0;
-  function ogrenci(o={}){// yarısı kadın, kadınların bir kısmı başörtülü
-    const kadin=o.kadin??(sira++%2==1),ortulu=kadin&&(ksira++%3==0),onluk=o.onluk??(R()<.16),el=o.el!==undefined?o.el:sec(['kahve','telefon','dosya',null,null]);
-    const n=kadin?'gelin':sec(['oyuncu','oyuncu','kemal','erkek','memis']),ust=onluk?0xf4f4f1:sec(UST);
-    const kit={};if(kadin){if(!ortulu)kit.sac=R()<.72?'uzun':'topuz'}else if(n!='oyuncu')kit.sac='kisa';if(o.canta??(R()<.65))kit.canta=1;if(onluk)kit.onluk=1;if(el)kit.el=el;
-    return{n,kit,kadin,ortulu,el,onluk,rol:'ogr',boy:.955+R()*.08,renk:[0xffffff,ust,sec(ALT),sec([0xe8e6e0,0x222226,0x6a4a33,0x3a3d45,0x9aa0a8]),sec(SAC),0x222222,sec(ORTU),sec(CANTA),0xf4f4f1,0x17181c,0xefece4,0x6a4a33]}}
+  let sira=0,ksira=0,ssira=0,gsira=0;
+  function ogrenci(o={}){// yarısı kadın, kadınların dörtte biri başörtülü
+    const kadin=o.kadin??(sira++%2==1),ortulu=kadin&&(ksira++%4==2),onluk=o.onluk??(R()<.16),el=o.el!==undefined?o.el:sec(['kahve','telefon','dosya',null,null]);
+    const n=kadin?'kiz':sec(['oyuncu','oyuncu','kemal','erkek','memis']),ust=onluk?0xf4f4f1:sec(UST);
+    const kit={};if(kadin){if(ortulu){kit.esarp=1;if(!onluk){kit.tunik=1;kit.uzunKol=1}}else kit.sac=['uzun','kuyruk','kisa','uzun','topuz','kuyruk','kisa'][ssira++%7]}else if(n!='oyuncu')kit.sac='kisa';
+    const giy=onluk?'':['sweat','tisort','mont','sweat','tisort'][gsira++%5];if(giy=='sweat'){kit.uzunKol=1;if(kadin&&!ortulu&&kit.sac!='uzun')kit.kapson=1}if(giy=='mont'){kit.mont=1;kit.uzunKol=1}
+    if(onluk&&(ortulu||R()<.5))kit.uzunKol=1;
+    if(o.canta??(R()<.6))kit.canta=1;if(onluk)kit.onluk=1;if(el)kit.el=el;
+    const alt=R()<.65?sec([0x35557f,0x25395a,0x5f7fa6,0x1f242c]):sec(ALT);
+    return{n,kit,kadin,ortulu,el,onluk,rol:'ogr',boy:(.965+R()*.07)*(kadin?.945:1),renk:[0xffffff,ust,alt,sec([0xe8e6e0,0x222226,0x6a4a33,0x3a3d45,0x9aa0a8]),sec(SAC),0x222222,sec(ORTU),sec(CANTA),0xf4f4f1,0x17181c,0xefece4,0x6a4a33]}}
   function gorevli(tip,o={}){
-    const kadin=!!o.kadin,n=o.n||(kadin?'hatice':sec(['kemal','memis','erkek','huseyin','veysel'])),gri=n=='huseyin'||n=='veysel'||n=='hatice';
+    const kadin=!!o.kadin,n=o.n||(kadin?(tip=='temizlik'?'hatice':'kiz'):sec(['kemal','memis','erkek','huseyin','veysel'])),gri=n=='huseyin'||n=='veysel'||n=='hatice';
     const T={guvenlik:[0x1c2a47,0x161a22,0x131418],hoca:[sec([0x3a3f4a,0x5a4636,0x2f3d52,0x6b2f3a]),sec([0x2b2d33,0x4a4438]),0x2a1e18],kantin:[0xeeece6,0x26272c,0x222226],temizlik:[0x2a7a86,0x235a66,0x2c2c30],bahcivan:[0x5f7a3a,0x5a4a34,0x3a2c1e],ofis:[0x3f5f8a,0x2b2d33,0x222226],esnaf:[sec(UST),sec(ALT),0x2a2220],barista:[0x1f3d33,0x26272c,0x222226]}[tip];
     const kit={};if(tip=='guvenlik')kit.sapka=1;if(!kadin&&R()<.5)kit.biyik=1;if(tip=='bahcivan')kit.sapka=1;if(o.onluk){kit.onluk=1}if(o.el)kit.el=o.el;
-    if(kadin&&o.sac)kit.sac=o.sac;else if(!kadin&&!kit.sapka&&(!gri||R()<.5))kit.sac='kisa';
-    return{n,kit,kadin,ortulu:kadin&&!o.sac,el:o.el,onluk:!!o.onluk,rol:'gor',tip,boy:.97+R()*.05,
+    if(n=='kiz'){if(o.sac)kit.sac=o.sac;else{kit.esarp=1;kit.tunik=1}kit.uzunKol=1}else if(!kadin&&!kit.sapka&&(!gri||R()<.5))kit.sac='kisa';
+    return{n,kit,kadin,ortulu:kadin&&!kit.sac,el:o.el,onluk:!!o.onluk,rol:'gor',tip,boy:(.97+R()*.05)*(n=='kiz'?.945:1),
       renk:[0xffffff,o.onluk?0xf4f4f1:T[0],T[1],T[2],gri?0x9a9a98:sec(SAC),tip=='guvenlik'?0x1c2a47:0x6a5a38,sec(ORTU),sec(CANTA),0xf4f4f1,0x17181c,0xefece4,0x6a4a33]}}
 
   /* ---------- yer yardımcıları ---------- */
@@ -131,7 +214,7 @@ function kostuNpcKur(){
     const k=Object.assign({},yer,{d:tanim,hz:yer.hz||1.05+R()*.4,faz:R()*40,serit:(R()-.5)*.9+.35,vakit:yer.vakit??1,gun:1,y:yer.y??null,ry:yer.ry||0,a:null,g:null,bek:0,vx:0,acik:true,son:0,kac:0});
     ks.push(k);is.push(k);return k}
   function yap(k){
-    const t=k.d,ms=t.n;const g=person({m:ms,yuk:k.yuk,dur:k.dur}),a=g.an,o=g.mesh;
+    const t=k.d,ms=t.n;if(ms=='kiz')kizModel();const g=person({m:ms,yuk:k.yuk,dur:k.dur}),a=g.an,o=g.mesh;
     const i=bodies.findIndex(b=>b.G==g);if(i>=0)bodies.splice(i,1);
     k.geo=ag(ms,t.kit);k.lod=2;o.geometry=k.geo[2];o.material=boya(ms,t.renk);o.morphTargetInfluences=undefined;o.castShadow=false;o.boundingSphere=new THREE.Sphere(new V3(0,.8,0),1.5);
     g.scale.setScalar(t.boy);g.visible=false;scene.add(g);k.g=g;k.a=a;a.o.fz=k.faz;a.t=k.faz;
@@ -169,11 +252,11 @@ function kostuNpcKur(){
     kisi(ogrenci({canta:false,el:i==1?'kahve':i==2?'telefon':null}),{...P(x+Math.cos(a)*r,z+Math.sin(a)*r),ry:ac(-Math.cos(a),-Math.sin(a)),poz:'otur',yuk:.04,grup:'cim'+g,vakit:g==0?2:1})}});
   /* --- banklar --- */
   const banklar=typeof KOSTU!='undefined'&&KOSTU&&KOSTU.banklar||null,BK=[[-2610,7059.6,0],[-2594,7059.6,0],[-2627,7061,0],[-2579,7044,Math.PI/2],[-2589.5,6978,-Math.PI/2]];
-  const bankL=banklar?banklar.map(b=>[b.x,b.z,b.ry??b.yon??0]):BK.map(b=>[b[0]+DX,b[1]+DZ,b[2]]);
+  const bankL=banklar?banklar.map(b=>[b.x,b.z,b.ry??0,b.yuk]):BK.map(b=>[b[0]+DX,b[1]+DZ,b[2]]);
   if(!banklar){const l=[];for(const[x,z,r]of bankL){const y=yerY(x,z),c=Math.cos(r),s=Math.sin(r),kt=(w,h,d,lx,ly,lz,col)=>bx(l,w,h,d,x+lx*c+lz*s,y+ly,z-lx*s+lz*c,col,0,r);
       kt(1.7,.06,.46,0,.43,.02,0x8a5c38);kt(1.7,.34,.05,0,.74,.27,0x8a5c38);for(const e of[-.72,.72]){kt(.07,.43,.42,e,.21,.02,0x34373b);kt(.06,.46,.06,e,.66,.27,0x34373b)}}
     const m=mesh(l);scene.add(m);dondur(m);N.banklar=m}
-  bankL.slice(0,6).forEach(([x,z,r],i)=>{const c=Math.cos(r),s=Math.sin(r),koy=(lx,o)=>kisi(ogrenci(o),{x:x+lx*c,z:z-lx*s,ry:r,poz:'otur',yuk:.44,vakit:i==0?2:1});
+  bankL.slice(0,6).forEach(([x,z,r,yuk],i)=>{const c=Math.cos(r),s=Math.sin(r),koy=(lx,o)=>kisi(ogrenci(o),{x:x+lx*c,z:z-lx*s,ry:r,poz:'otur',yuk:yuk??.44,vakit:i==0?2:1});
     koy(-.4,{el:'telefon',ad:0});if(i%2==0)koy(.42,{el:i?'kahve':null})});
   if(bankL.length)ks[ks.length-1].ad='Nehir';
   /* --- giriş önünde sohbet --- */
@@ -197,9 +280,9 @@ function kostuNpcKur(){
   if(K_){
     const otur=K_.oturma||[];
     const yerler=(o,m)=>{const y=K_.kat[o.kat],ic=otur.filter(s=>s.x>o.x0&&s.x<o.x1&&s.z>o.z0&&s.z<o.z1&&(s.kat!==undefined?s.kat==o.kat:s.y===undefined||Math.abs(s.y-y)<1.5));
-      let l=ic.map(s=>({x:s.x,z:s.z,ry:s.ry??s.yon??Math.PI/2,yuk:s.yuk??.46}));
+      let l=ic.map(s=>({x:s.x,z:s.z,y:s.y,ry:s.ry??Math.PI/2,yuk:s.yuk??.46}));
       if(!l.length)for(let x=o.x0+3;x<o.x1-1;x+=1.7)for(let z=o.z0+1.6;z<o.z1-1.2;z+=1.6)if(Math.hypot(x-o.kapi.x,z-o.kapi.z)>2)l.push({x,z,ry:Math.PI/2,yuk:.46});
-      for(let i=l.length-1;i>0;i--){const j=R()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l.slice(0,m).map(s=>({...s,y,oda:o}))};
+      for(let i=l.length-1;i>0;i--){const j=R()*(i+1)|0;[l[i],l[j]]=[l[j],l[i]]}return l.slice(0,m).map(s=>({...s,y:s.y??y,oda:o}))};
     const bos=(o,x,z)=>({x:clamp(x,o.x0+.7,o.x1-.7),z:clamp(z,o.z0+.7,o.z1-.7),y:K_.kat[o.kat],oda:o});
     const OD=K_.odalar,ilk=(t,m)=>OD.filter(o=>o.tur==t).sort((a,b)=>a.kat-b.kat).slice(0,m);
     for(const o of ilk('derslik',3)){for(const s of yerler(o,8+(R()*5|0)))kisi(ogrenci({el:R()<.25?'telefon':null,canta:false}),{...s,poz:'otur'});
