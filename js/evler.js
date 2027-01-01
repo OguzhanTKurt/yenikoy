@@ -272,8 +272,9 @@ function makeMosques(){
   const getS=(n,hs)=>{const k=n+','+hs;let g=sC.get(k);if(!g)sC.set(k,g=ni(new THREE.SphereGeometry(1,n,hs,0,TAU,0,Math.PI/2)));return g};
   const getT=(R,tb,rs,ts,ar=TAU)=>{const k=R+','+tb+','+rs+','+ts+','+ar;let g=tC.get(k);if(!g)tC.set(k,g=ni(new THREE.TorusGeometry(R,tb,rs,ts,ar)));return g};
   const _M=new THREE.Matrix4(),_NM=new THREE.Matrix3(),_V=new V3(),_S=new V3(),_Q=new THREE.Quaternion(),_E=new THREE.Euler(),_C=new THREE.Color();
-  const buf=()=>({p:[],n:[],c:[],u:[]});
+  const buf=bos=>({p:[],n:[],c:[],u:[],bos});
   const mPut=(o,src,x,y,z,col,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{
+    if(o.bos)return;
     _M.compose(_V.set(x,y,z),_Q.setFromEuler(_E.set(rx,ry,rz)),_S.set(sx,sy,sz));
     _NM.getNormalMatrix(_M);
     const e=_M.elements,ne=_NM.elements,sp_=src.p,sn_=src.n,su_=src.u,cnt=src.cnt;
@@ -304,7 +305,8 @@ function makeMosques(){
   const mcn=(l,r,h,x,y,z,c,rx,ry,rz)=>mPut(l,B_CONE,x,y,z,c,rx,ry,rz,r,h,r);
   const C24=getC(1,1,1,24),C16=getC(1,1,1,16),CPAB=getC(.99,1.85,1.7,8);
   const pen=(l,x,y,z,ry,w,h)=>{const a=(g,c)=>mPut(l,g,x,y,z,c,0,ry);a(getK(w+.30,h+.17,.07),0xe9e1cd);a(getK(w,h,.09),0x18242b);const cx=Math.cos(ry),sx=Math.sin(ry),b=(u,v,ww,hh)=>mbx(l,ww,hh,.03,x+cx*u+sx*.10,y+v,z-sx*u+cx*.10,0x8d8a7c,0,ry);b(0,h/2,.04,h-.06);b(0,h-w/2,w-.05,.04);b(0,(h-w/2)/2,w-.05,.04);mbx(l,w+.42,.09,.16,x+sx*.07,y-.05,z+cx*.07,ks,0,ry)};
-  for(const m of mosques){const l=buf(),hero=m.hero,h=hero?6.2:7,W=m.w,D=m.d,ek=hero?3.7:0,Dg=D-ek,zc=-ek/2,cr=hero?tas:0xddd5c2;// ek: güneydeki alçak, kiremitli bölüm
+  // h1 yoksa hepsi bir kerede; telefonda 0: yalnız çarpışma ve bahçe, 'yk' yakın model, 'ua' uzak model
+  const kur=(m,h1)=>{const tam=h1===undefined,kol=tam||h1===0,l=buf(!tam&&h1!=='yk'),hero=m.hero,h=hero?6.2:7,W=m.w,D=m.d,ek=hero?3.7:0,Dg=D-ek,zc=-ek/2,cr=hero?tas:0xddd5c2;// ek: güneydeki alçak, kiremitli bölüm
     mbx(l,W,h+3,Dg,0,h/2-1.5,zc,cr);mbx(l,W+.10,1.0,Dg+.10,0,.05,zc,0x9b9080);for(const[o,t,y]of[[.24,.14,-.22],[.44,.16,-.08],[.60,.12,.06]])mbx(l,W+o,t,Dg+o,0,h+y,zc,ks);
     for(const s of[-1,1])for(const t of[-1,1])mbx(l,.42,h+1,.42,s*(W/2-.17),h/2-.5,zc+t*(Dg/2-.17),0xc9bb9b);
     const R=Math.min(W,Dg)*.41,dz=hero?zc+1.5:0;// kasnak ve kubbe
@@ -329,12 +331,14 @@ function makeMosques(){
     for(const[y,r]of[[s1,.94],[s2,.80]]){for(let i=0;i<5;i++)G(r+i*.115,r+.08+i*.125,y-1+i*.2,y-.8+i*.2,i%2?0xe8dfc8:go);const R2=r+.66;G(R2,R2,y,y+.12,ks);for(let i=0;i<16;i++){const a=(i+.5)/16*TAU;mbx(l,R2*.40,.82,.07,mx+Math.sin(a)*(R2-.06),y+.52,mz+Math.cos(a)*(R2-.06),i%2?0xe6dcc4:0xd9cdb1,0,a)}mPut(l,getT(R2-.05,.055,5,20),mx,y+.95,mz,ks,Math.PI/2);mbx(l,.55,1.5,.1,mx,y+.85,mz+r*.86,0x2a1d14)}
     const ust=T-4.4;G(.92,.92,ust-.12,ust,ks);mcn(l,.90,4.3,mx,ust+2.15,mz,lead);for(let i=0;i<3;i++)msp(l,.15-.03*i,.15-.03*i,.15-.03*i,mx,ust+4.35+i*.26,mz,0xc9a24a);
     if(hero)for(const[y,r]of[[10.1,.985],[10.9,.98],[11.7,.975],[12.5,.965],[16,.835],[16.8,.83],[17.6,.825],[18.4,.82],[22.2,.70],[23,.695]])G(r+.012,r+.012,y,y+.36,ko);
-    const uz=buf(),g8=(r1,r2,y0,y1,c)=>mPut(uz,getC(r2,r1,y1-y0,8,true),mx,(y0+y1)/2,mz,c);mbx(uz,W,h+3,D,0,h/2-1.5,0,cr);mPut(uz,getS(12,6),0,h+.7,dz,lead,0,0,0,R,R*1.05,R);g8(1.4,.95,0,s1-1,go);g8(1.55,1.55,s1-.6,s1+.9,go);g8(.84,.79,s1+.9,s2-1,go);g8(1.4,1.4,s2-.6,s2+.9,go);g8(.70,.66,s2+.9,ust,go);mcn(uz,.9,4.3,mx,ust+2.15,mz,lead);
-    const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);dondur(o);if(!KOY)cells.push({yol:1,I:o,x:m.x,z:m.z,min:0,far:3500});
-    const cx=Math.cos(m.r),sx=Math.sin(m.r);if(minare)boxCollider(m.x+mx*cx+mz*sx,m.z-mx*sx+mz*cx,2.7,2.7,m.r,m.y,25);
-    if(hero){// bahçedeki tuğla odunluk ve mavi demir çit (yoldan görünen)
+    const uz=buf(!tam&&h1!=='ua'),g8=(r1,r2,y0,y1,c)=>mPut(uz,getC(r2,r1,y1-y0,8,true),mx,(y0+y1)/2,mz,c);mbx(uz,W,h+3,D,0,h/2-1.5,0,cr);mPut(uz,getS(12,6),0,h+.7,dz,lead,0,0,0,R,R*1.05,R);g8(1.4,.95,0,s1-1,go);g8(1.55,1.55,s1-.6,s1+.9,go);g8(.84,.79,s1+.9,s2-1,go);g8(1.4,1.4,s2-.6,s2+.9,go);g8(.70,.66,s2+.9,ust,go);mcn(uz,.9,4.3,mx,ust+2.15,mz,lead);
+    if(h1){const s=new THREE.Mesh(mMerge(h1=='yk'?l:uz),em);if(h1=='yk')s.castShadow=s.receiveShadow=true;s.position.set(m.x,m.y,m.z);s.rotation.y=m.r;return[s]}
+    if(tam){const o=new THREE.LOD(),yk=new THREE.Mesh(mMerge(l),em),ua=new THREE.Mesh(mMerge(uz),em);yk.castShadow=yk.receiveShadow=true;o.addLevel(yk,0);o.addLevel(ua,380);o.position.set(m.x,m.y,m.z);o.rotation.y=m.r;scene.add(o);dondur(o);if(!KOY)cells.push({yol:1,I:o,x:m.x,z:m.z,min:0,far:3500})}
+    const cx=Math.cos(m.r),sx=Math.sin(m.r);if(minare&&kol)boxCollider(m.x+mx*cx+mz*sx,m.z-mx*sx+mz*cx,2.7,2.7,m.r,m.y,25);
+    if(hero&&kol){// bahçedeki tuğla odunluk ve mavi demir çit (yoldan görünen)
       const q=buf(),X=-9.6,Z=17.2,y=H(X,Z);mbx(q,3.4,2.3,2.5,X,y+.95,Z,0x9a5c43);mbx(q,3.9,.08,3.1,X,y+2.2,Z,0x8f9da4,.09);mbx(q,.9,1.75,.06,X-.6,y+.85,Z-1.27,0x5b4633);boxCollider(X,Z,3.4,2.5,0,y,2.2);
       for(let i=0;i<9;i++){const x=-24.4+i*1.15,z=14.6;if(roadAt(x,z))continue;const g=H(x,z);mbx(q,.05,1.1,.05,x,g+.5,z,0x2f6b9a);if(i<8){mbx(q,1.15,.04,.04,x+.57,g+.95,z,0x2f6b9a);mbx(q,1.15,.04,.04,x+.57,g+.35,z,0x2f6b9a);for(let k=1;k<6;k++)mbx(q,.02,.7,.02,x+k*.19,g+.62,z,0x3f7fae)}}
       const o2=new THREE.Mesh(mMerge(q),em);o2.castShadow=o2.receiveShadow=true;scene.add(o2);dondur(o2)}
-  }
+  };
+  for(const m of mosques){if(!akar()){kur(m);continue}kur(m,0);akis(m.x,m.z,0,380,()=>kur(m,'yk'));akis(m.x,m.z,380,3500,()=>kur(m,'ua'))}
 }
