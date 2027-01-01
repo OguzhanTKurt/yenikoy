@@ -546,7 +546,7 @@ async function warm(){tekGecis(scene);// her şeyi baştan ekran kartına yükle
 
 // telefonda Kocaeli: ekran kartına gitmeden büyük resimler yarıya iner (levhalar okunur kalır)
 function dokuKucult(){const Y=new Map,gor=new Set;scene.traverse(o=>{for(const m of[].concat(o.material||[]))for(const k in m){const t=m[k];if(!t||!t.isTexture||gor.has(t))continue;gor.add(t);const i=t.image;if(!i||!(Math.max(i.width,i.height)>=1024)||!(i instanceof HTMLImageElement||i instanceof HTMLCanvasElement||typeof ImageBitmap!='undefined'&&i instanceof ImageBitmap))continue;
-  let c=Y.get(i);if(!c){c=document.createElement('canvas');c.width=i.width>>1;c.height=i.height>>1;c.getContext('2d').drawImage(i,0,0,c.width,c.height);Y.set(i,c);if(i.getContext)i.width=i.height=1}t.image=c;t.needsUpdate=true}})}
+  let c=Y.get(i);if(!c){c=document.createElement('canvas');c.width=i.width>>1;c.height=i.height>>1;c.getContext('2d').drawImage(i,0,0,c.width,c.height);Y.set(i,c)}t.image=c;t.needsUpdate=true}})}
 
 const nefes=()=>new Promise(r=>setTimeout(r,0));
 async function boot(){
