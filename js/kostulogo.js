@@ -13,7 +13,7 @@ function amblem(g,cx,cy,R,tek){
     g.save();g.rotate(i*Math.PI/2);
     g.fillStyle=yes;g.beginPath();M(P,510,0);Qq(P,548,112,645,146);L(P,602,160);Qq(P,548,145,510,103);Qq(P,472,145,418,160);L(P,375,146);Qq(P,472,112,510,0);g.fill();
     g.strokeStyle=lac;g.lineWidth=50;g.lineCap='butt';g.lineJoin='miter';g.miterLimit=6;g.beginPath();
-    M(P,508,305);Cc(P,477,228,425,188,350,188);Cc(P,285,188,232,212,170,174);
+    M(P,508,305);Cc(P,477,228,425,188,350,188);Cc(P,285,188,236,212,182,197);
     Cc(Q,232,212,285,188,350,188);Cc(Q,425,188,477,228,508,305);g.stroke();g.lineJoin='round';
     for(const f of[P,Q]){
       g.strokeStyle=lac;g.lineCap='round';g.lineWidth=24;g.beginPath();M(f,505,304);Qq(f,522,348,556,372);g.stroke();
