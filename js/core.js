@@ -491,7 +491,7 @@ function pushOut(p,r,feet){// p: {x,z}
     if(a>0&&b>0){hit|=o.bar?2:1;let nu=u,nv=v;if(a<b)nu=Math.sign(u||1)*(o.w+r);else nv=Math.sign(v||1)*(o.d+r);p.x=o.x+nu*o.c+nv*o.s;p.z=o.z-nu*o.s+nv*o.c}}
   if(window.GLB&&GLB.cGrid.size)hit|=GLB.carp(p,r,feet);
   return hit}
-function insideB(x,z,y){const l=bGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const o of l){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w+.2&&Math.abs(dx*o.s+dz*o.c)<o.d+.2&&!(y>=o.y+o.h))return o}return null}
+function insideB(x,z,y){const l=bGrid.get(Math.floor(x/40)*1000+Math.floor(z/40));if(l)for(const o of l){const dx=x-o.x,dz=z-o.z;if(Math.abs(dx*o.c-dz*o.s)<o.w+.2&&Math.abs(dx*o.s+dz*o.c)<o.d+.2&&!(y>=o.y+o.h)&&!(o.kat&&y<o.y-.05))return o}return null}
 // Ovaya yayılmış eşler karelere bölünür: görünmeyen kare çizilmez, uzaktaki sadeleşir ya da kapanır.
 const cells=[];let celX=1e9,celZ=1e9;
 function inst(g,m,list,o={}){

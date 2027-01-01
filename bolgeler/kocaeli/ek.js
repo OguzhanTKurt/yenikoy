@@ -3,6 +3,8 @@
 // ayrıca GIT('saat kulesi') veya GIT(40.7628, 29.9196) ile doğrudan istediğin önemli yapıya ışınlanabilirsin.
 'use strict';
 function bolgeKur(){
+  // KOSTÜ kampüsü ve çevresi (sıra önemli; olmayan parça atlanır)
+  for(const f of['kostuKur','kostuIc','mahalleKur','kostuNpcKur'])try{window[f]?.()}catch(e){console.error(f,e)}
   const kx=111320*Math.cos(W.o[0]*Math.PI/180);
   // Başlangıç aracını İzmit merkezde tramvaya yakın temiz bir yola yerleştir
   if(!GELDI&&cars[0]){
