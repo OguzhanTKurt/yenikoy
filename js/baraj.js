@@ -458,7 +458,7 @@ function cadirMenu(){menu('Çadır',[{l:'Uyu, sabah olsun',f:()=>{if(ODA)return 
   {l:'Çadırı topla',f:()=>{bv().cadir=0;save();cadirCiz();BS.bez();toast('Çadır toplandı, çantaya girdi.')}},{l:'Kalsın',cls:'ana'}])}
 function atesYak(){
   if(!gece()){menu('Kamp ateşi',[{t:'Ateş akşama yakışır. Şimdi yakarsan duman olur.'},...(ODA?[]:[{l:'Akşamı bekle',f:()=>fade(()=>{S.t=S.winter?18.5:21;BARAJ.ates=1;toast('Güneş battı, ateşi çattın.','k',3200)})}]),{l:'Vazgeç',cls:'ana'}]);return}
-  BARAJ.ates=1;snd.nz(.8,.16,900);toast('Çalılar tutuştu, ateş harladı.','k',2800)}
+  BARAJ.ates=1;BS.tutus();toast('Çalılar tutuştu, ateş harladı.','k',2800)}
 function atesOtur(){
   const e={t:0,ky:4,kayan:0,dilek:0},{u,v}=N.ates;
   if(!basla(e,A,u,v+1.65,A.suya,kamY(A,u,v-1,1.4,.8,5.2,1.9,62)))return;
@@ -601,7 +601,7 @@ function topOyna(){
 function piknikCiz(){FX.ortu.visible=!!BARAJ.ortu;FX.karpuz.visible=BARAJ.ortu&&BARAJ.karpuz==1;FX.dilim.visible=BARAJ.ortu&&BARAJ.karpuz==2}
 function piknik(){
   const e={faz:'otur',t:0,kes:0,fark:0},{u,v}=N.piknik;
-  if(!BARAJ.ortu){BARAJ.ortu=1;piknikCiz();snd.nz(.5,.1,1200);toast('Örtü serildi, sepet köşede.','n',2600);return}
+  if(!BARAJ.ortu){BARAJ.ortu=1;piknikCiz();BS.bez();toast('Örtü serildi, sepet köşede.','n',2600);return}
   if(!basla(e,A,u,v+.75,A.suya,kamY(A,u,v,.35,2.2,2.6,2.1,50)))return;
   me.an.mode='otur';me.an.o.yuk=.16;
   const ana=()=>{e.faz='otur';const d=[];
@@ -678,7 +678,7 @@ function tick(){
   // dışarıdan kesilirse (ışınlanma, araç, başka mod) temizle
   if(e&&(mode!='baraj'||pl.car)){if(mode=='baraj')mode=null;bitir()}
   if(!play)return;
-  if(atl){atl+=d;if(pl.y<su-.15){atl=0;BS.cup()}else if(atl>4)atl=0}
+  if(atl){atl+=d;if(pl.yuz||pl.y<su-.15){atl=0;BS.cup()}else if(atl>4)atl=0}
   // kamp ateşi
   if(BARAJ.ates&&!gece())BARAJ.ates=0;
   const ates=!!BARAJ.ates&&yakin;FX.alev.visible=ates;FX.isik2.intensity=ates?18+Math.sin(t*11)*3+Math.sin(t*23)*2:0;

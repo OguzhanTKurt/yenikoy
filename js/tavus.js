@@ -133,7 +133,7 @@ function tavusKur(){
     if(havuzda(x,z,r)||dolu(x,z))return false;
     for(const c of COP)if(Math.hypot(x-c[0],z-c[1])<r*.6+.3)return false;
     for(let i=0;i<8;i++){const a=i*TAU2/8,s=Math.sin(a),c=Math.cos(a);if(dolu(x+s*r,z+c*r)||dolu(x+s*r*.5,z+c*r*.5))return false}
-    TAVUS.ses++;return true}
+    return true}
   const izgara=[new Map,new Map];// 1 m'lik hücreler, sorulunca hesaplanır
   const hucre=(i,j,d)=>{const M=izgara[d],n=i*100000+j;let v=M.get(n);if(v===undefined){v=serbest(i,j,d?.65:.95);M.set(n,v)}return v};
   const pay=b=>b.erkek?.95:.65;
