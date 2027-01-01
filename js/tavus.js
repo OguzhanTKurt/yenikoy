@@ -12,12 +12,13 @@ function tavusKur(){
   function ag(){
     const P=[],C=[],SI=[],SW=[],IX=[];
     // hal: [x,y,z,rx,ry] dizisi; boya(halkaNo01, açıSin, açıCos) renk; kemik: sayı ya da t => [a,b,ağırlık b]
-    const ek=(hal,seg,boya,kemik)=>{const bas=P.length/3,n=hal.length;
+    const ek=(hal,seg,boya,kemik)=>{const bas=P.length/3,n=hal.length;let once=null;
       for(let i=0;i<n;i++){const[x,y,z,rx,ry]=hal[i],o=hal[Math.max(0,i-1)],s=hal[Math.min(n-1,i+1)],T=V(s[0]-o[0],s[1]-o[1],s[2]-o[2]).normalize();
-        const yan=Math.abs(T.x)>.9?V(0,0,1):V(1,0,0);yan.addScaledVector(T,-yan.dot(T)).normalize();const ust=V(0,0,0).crossVectors(T,yan).normalize();if(ust.y<-.01||Math.abs(ust.y)<=.01&&ust.z<0)ust.negate();
+        const yan=Math.abs(T.x)>.9?V(0,0,1):V(1,0,0);yan.addScaledVector(T,-yan.dot(T)).normalize();const ust=V(0,0,0).crossVectors(T,yan).normalize();// kesit yönü ilk halkada seçilir, sonrakiler onu izler (dik giden boyun burulmasın)
+        if(once?ust.dot(once)<0:ust.y<-.01||Math.abs(ust.y)<=.01&&ust.z<0)ust.negate();once=ust;
         const t=i/(n-1),k=typeof kemik=='function'?kemik(t):[kemik,kemik,0];
         for(let j=0;j<seg;j++){const a=j/seg*TAU2,c=Math.cos(a),q=Math.sin(a),col=typeof boya=='function'?boya(t,c,q,j,i):renk(boya);
-          P.push(x+yan.x*c*rx+ust.x*q*ry,y+yan.y*c*rx+ust.y*q*ry,z+yan.z*c*rx+ust.z*q*ry);C.push(col.r,col.g,col.b);SI.push(k[0],k[1],0,0);SW.push(1-k[2],k[2],0,0)}}
+          P.push(x+yan.x*c*rx+ust.x*q*ry,y+yan.y*c*rx+ust.y*q*ry,z+yan.z*c*rx+ust.z*q*ry);C.push(col.r,col.g,col.b);if(k.length>3){SI.push(k[0],k[1],k[2],0);SW.push(k[3],k[4],k[5],0)}else{SI.push(k[0],k[1],0,0);SW.push(1-k[2],k[2],0,0)}}}
       // yüzler dışarı baksın
       const p=i=>V(P[i*3],P[i*3+1],P[i*3+2]),m=(n-1)>>1,a=bas+m*seg,A=p(a),nr=p(a+1).sub(A).cross(p(a+seg).sub(A)),ters=nr.dot(A.clone().sub(V(hal[m][0],hal[m][1],hal[m][2])))<0;
       for(let i=0;i<n-1;i++)for(let j=0;j<seg;j++){const a=bas+i*seg+j,b=bas+i*seg+(j+1)%seg,c=a+seg,d=b+seg;if(ters)IX.push(a,c,b,b,c,d);else IX.push(a,b,c,b,d,c)}};
@@ -28,6 +29,9 @@ function tavusKur(){
   // kemikler: 0 ayak ucu (sabit), 1 gövde, 2-3 boyun, 4 baş, 5-6 bacak, 7-8 kanat
   const KEMIK=[[0,0,0,-1],[0,.56,.02,0],[0,.62,-.17,1],[0,.83,-.25,2],[0,.98,-.27,3],[-.07,.47,.03,0],[.07,.47,.03,0],[-.11,.66,-.1,1],[.11,.66,-.1,1]];
   const puf=(i,j)=>hash(i*7.3+1,j*3.1+2);
+  // halka dizisine iki ara halka (Catmull-Rom); bükülünce köşe yapmasın
+  function sik(h){const o=[],n=h.length;for(let i=0;i<n-1;i++){const a=h[Math.max(0,i-1)],b=h[i],c=h[i+1],d=h[Math.min(n-1,i+2)];
+    for(let s=0;s<3;s++){const t=s/3;o.push(b.map((v,k)=>.5*(2*v+(c[k]-a[k])*t+(2*a[k]-5*v+4*c[k]-d[k])*t*t+(3*v-a[k]-3*c[k]+d[k])*t*t*t)))}}o.push(h[n-1]);return o}
   function govde(erkek){
     const a=ag();
     // gövde: göğüs mavi, sırt yeşil pullu; dişide kahve-gri, karın açık
@@ -38,14 +42,16 @@ function tavusKur(){
       if(q<-.6)return kar(0x152226,0x24342c,p);
       return[renk(0x1f7a4a),renk(0x2f9c5c),renk(0x12685e),renk(0x7d8c2c),renk(0x0f5648)][p*5|0]},1);
     // boyun
-    const boyun=t=>t<.18?[1,2,t/.18]:t<.6?[2,3,(t-.18)/.42]:[3,4,clamp((t-.6)/.4,0,1)];
-    a.ek([[0,.585,-.16,.085,.09],[0,.66,-.225,.072,.077],[0,.72,-.262,.054,.058],[0,.79,-.27,.042,.045],[0,.86,-.263,.035,.038],[0,.92,-.265,.031,.034],[0,.97,-.278,.031,.034],[0,1.005,-.295,.032,.034]],10,
-      (t,c,q,j,i)=>erkek?kar(0x0b4fae,0x0aa0c8,t*.8+puf(i,j)*.3):t<.62?kar(0x2e6b4a,0x4d8a5c,puf(i,j)):kar(0x8a7458,0xa08d6c,puf(i,j)),boyun);
+    // boyun boyunca kemik sırası (1..4) ve çevresindeki üç kemiğe yumuşak ağırlık
+    const boyun=t=>{const p=t<.16?1+t/.16:t<.56?2+(t-.16)/.4:Math.min(4,3+(t-.56)/.34),m=clamp(Math.round(p),2,3),u=p-m,w=[.5*clamp(.5-u,0,1)**2,0,.5*clamp(.5+u,0,1)**2];w[1]=1-w[0]-w[2];
+      if(p<1.5)return[1,2,p-1];if(p>3.5)return[3,4,p-3];return[m-1,m,m+1,...w]};
+    a.ek(sik([[0,.585,-.16,.085,.09],[0,.66,-.225,.074,.079],[0,.72,-.262,.059,.063],[0,.79,-.27,.048,.051],[0,.86,-.263,.04,.043],[0,.92,-.265,.035,.038],[0,.97,-.278,.031,.034],[0,1.005,-.295,.032,.034]]),8,
+      (t,c,q,j,i)=>erkek?kar(0x0b4fae,0x0aa0c8,t*.9+puf(i,j)*.06):t<.62?kar(0x2e6b4a,0x4d8a5c,puf(i,j)):kar(0x8a7458,0xa08d6c,puf(i,j)),boyun);
     // baş, gaga, göz çizgileri, sorguç
     const bas=erkek?0x0c46a0:0x7d5f40;
     a.ek([[0,1.005,-.258,.012,.012],[0,1.012,-.275,.035,.037],[0,1.014,-.3,.042,.042],[0,1.01,-.328,.035,.034],[0,1.003,-.352,.022,.022]],12,bas,4);
     a.ek([[0,1.004,-.345,.019,.018],[0,.998,-.375,.012,.012],[0,.989,-.402,.005,.006],[0,.981,-.415,.001,.001]],6,0x9a8a6a,4);
-    for(const e of[-1,1]){a.yumru(e*.036,1.031,-.316,.0085,.0065,.03,0xf2f0e6,4,6,5);a.yumru(e*.035,.995,-.314,.011,.01,.03,erkek?0xf2f0e6:0xe2d8c2,4,6,5);a.yumru(e*.041,1.013,-.318,.0078,.0095,.0095,0x08080a,4,6,5)}
+    for(const e of[-1,1]){a.yumru(e*.036,1.031,-.316,.0085,.0065,.03,0xf2f0e6,4,5,4);a.yumru(e*.035,.995,-.314,.011,.01,.03,erkek?0xf2f0e6:0xe2d8c2,4,5,4);a.yumru(e*.041,1.013,-.318,.0078,.0095,.0095,0x08080a,4,5,4)}
     for(let i=0;i<7;i++){const u=(i-3)/3,x=u*.034,z=-.28+Math.abs(u)*.012,y=1.12-Math.abs(u)*.018,tz=z+.008;
       a.ek([[u*.008,1.045,-.295,.0025,.0025],[x*.6,1.085,z,.002,.002],[x,y,tz,.0018,.0018]],4,erkek?0x2a4a50:0x6b5238,4);
       a.yumru(x,y+.008,tz,.008,.014,.008,erkek?0x0c7fc0:0x8a6a48,4,5,4)}
@@ -57,7 +63,7 @@ function tavusKur(){
     // katlı kanatlar: kahve üzerine koyu-krem çizgiler, uçta tarçın
     for(const e of[-1,1]){const h=[];
       for(let i=0;i<14;i++){const t=i/13,r=Math.sin(Math.PI*Math.min(.97,.08+t*.9));h.push([e*(.118+.022*Math.sin(Math.PI*t)-(t>.75?(t-.75)*.28:0)),.628-.025*Math.sin(Math.PI*t)+t*.015,-.165+t*.49,.012+.024*r,.018+.085*r*(1-t*.45)])}
-      a.ek(h,10,(t,c,q,j,i)=>{if(erkek){if(t>.68)return kar(0x8a4a22,0x5a3018,puf(i,j));if(t<.2)return kar(0x0f4f60,0x1f6a4a,puf(i,j));return(i+(q>0?0:1))%2?kar(0x3a2a1c,0x4d3a26,puf(i,j)):kar(0xa8906a,0x8a7250,puf(i,j))}
+      a.ek(h,8,(t,c,q,j,i)=>{if(erkek){if(t>.68)return kar(0x8a4a22,0x5a3018,puf(i,j));if(t<.2)return kar(0x0f4f60,0x1f6a4a,puf(i,j));return(i+(q>0?0:1))%2?kar(0x3a2a1c,0x4d3a26,puf(i,j)):kar(0xa8906a,0x8a7250,puf(i,j))}
         return(i+j)%3?kar(0x6a543e,0x7e6850,puf(i,j)):renk(0x55432f)},e<0?7:8)}
     // kuyruk: dişide kısa ve düz, erkekte örtü tüylerinin altındaki destek tüyleri
     a.ek(erkek?[[0,.63,.24,.07,.045],[0,.6,.37,.075,.022],[0,.545,.52,.055,.012],[0,.5,.63,.01,.004]]:[[0,.63,.22,.09,.07],[0,.615,.36,.12,.046],[0,.575,.52,.125,.028],[0,.53,.66,.095,.016],[0,.505,.74,.035,.006]],10,
@@ -131,7 +137,15 @@ function tavusKur(){
   const izgara=[new Map,new Map];// 1 m'lik hücreler, sorulunca hesaplanır
   const hucre=(i,j,d)=>{const M=izgara[d],n=i*100000+j;let v=M.get(n);if(v===undefined){v=serbest(i,j,d?.65:.95);M.set(n,v)}return v};
   const pay=b=>b.erkek?.95:.65;
-  function duz(x0,z0,x1,z1,r){const L=Math.hypot(x1-x0,z1-z0),n=Math.ceil(L/.4);for(let i=1;i<=n;i++)if(!serbest(x0+(x1-x0)*i/n,z0+(z1-z0)*i/n,r))return false;return true}
+  // bahçenin görünen yüzeyi: çim +2 cm, döşeme +5 cm (ayaklar taşın altında kalmasın); ölçüler js/kostu.js'teki döşemeler
+  const DOSEME=[[-22,-14,44,49.5],[-48,13,43.4,45.4],[-28,-8,49.5,58],[-8,46,49.5,53.5],[-19.5,-16.5,58,66],[12,41,38,48],[-23,17,-9,22],[-14.9,17,-35,-9],[13,17,22,38]];
+  const zemin=(x,z)=>Math.max(groundT(x,z),TB+(DOSEME.some(([a,b,c,d])=>x-RX>a&&x-RX<b&&z-RZ>c&&z-RZ<d)?.052:.022));
+  // dışarıda görünen insanlar; durgun olanlar yol bulurken engel sayılır
+  const kisiler=[],durgun=[];
+  function insanlar(){kisiler.length=durgun.length=0;const L=typeof KOSTUNPC!='undefined'&&KOSTUNPC.kisiler;if(!L)return;
+    for(const o of L){if(!o.g||!o.acik||o.ic>0||o.oda||Math.abs(o.x-RX+15)>75||Math.abs(o.z-RZ)>90)continue;kisiler.push(o);if(o.poz!='yuru'&&o.tur!='basket')durgun.push(o)}}
+  const yaninda=(x,z,r,l=durgun)=>{for(const o of l)if(Math.abs(o.x-x)<r&&Math.abs(o.z-z)<r&&Math.hypot(o.x-x,o.z-z)<r)return true;return false};
+  function duz(x0,z0,x1,z1,r){const L=Math.hypot(x1-x0,z1-z0),n=Math.ceil(L/.4);for(let i=1;i<=n;i++){const x=x0+(x1-x0)*i/n,z=z0+(z1-z0)*i/n;if(!serbest(x,z,r)||yaninda(x,z,.9))return false}return true}
   function enYakin(x,z,d){const X=Math.round(x),Z=Math.round(z);for(let r=0;r<7;r++){let en=null,e=1e9;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){if(Math.max(Math.abs(i),Math.abs(j))!=r||!hucre(X+i,Z+j,d))continue;const q=Math.hypot(X+i-x,Z+j-z);if(q<e){e=q;en=[X+i,Z+j]}}if(en)return en}return null}
   // engelin çevresinden dolaşan yol (ızgarada genişlik öncelikli arama), sonra köşeler seyreltilir
   function yolBul(b,tx,tz){
@@ -139,7 +153,7 @@ function tavusKur(){
     const A=enYakin(b.x,b.z,d),H_=enYakin(tx,tz,d);if(!A||!H_)return null;
     const key=(i,j)=>i*100000+j,on=new Map([[key(...A),null]]),s=[A];let bulundu=false;
     for(let q=0;q<s.length&&q<3500;q++){const p=s[q];if(p[0]==H_[0]&&p[1]==H_[1]){bulundu=true;break}
-      for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=p[0]+i,z=p[1]+j,k=key(x,z);if(on.has(k)||!hucre(x,z,d)||i&&j&&(!hucre(x,p[1],d)||!hucre(p[0],z,d)))continue;on.set(k,p);s.push([x,z])}}
+      for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){const x=p[0]+i,z=p[1]+j,k=key(x,z);if(on.has(k)||!hucre(x,z,d)||yaninda(x,z,1)||i&&j&&(!hucre(x,p[1],d)||!hucre(p[0],z,d)))continue;on.set(k,p);s.push([x,z])}}
     if(!bulundu)return null;
     const y=[];for(let p=H_;p;p=on.get(key(...p)))y.push(p);y.reverse();
     const o=[];let x=b.x,z=b.z,i=0;while(i<y.length){let j=Math.min(y.length-1,i+12);while(j>i&&!duz(x,z,y[j][0],y[j][1],r))j--;o.push(y[j]);[x,z]=y[j];i=j+1}
@@ -157,7 +171,7 @@ function tavusKur(){
     {x:dikme[1][0],z:dikme[1][1],y:TB+1.6,ry:0,on:[dikme[1][0],dikme[1][1]-1.25]}];
   const TANIM=[{erkek:true,ev:W(7,53),r:6.5},{erkek:true,ev:W(-16,2),r:7},{erkek:false,ev:W(10.5,52),r:6}];
   TANIM.forEach((d,i)=>{const o=kusAgi(d.erkek),bas=enYakin(d.ev[0],d.ev[1],d.erkek?0:1)||[d.ev[0],d.ev[1]];
-    const k={...d,...o,no:i,x:bas[0],z:bas[1],y:groundT(bas[0],bas[1]),ry:rast(-3.1,3.1),v:0,hiz:.35,yol:[],durum:'dur',sure:rast(1,4),faz:rast(0,6),ac:0,acHedef:0,titre:1,sark:0,tunek:tunekler[i],
+    const k={...d,...o,no:i,x:bas[0],z:bas[1],y:zemin(bas[0],bas[1]),ry:rast(-3.1,3.1),v:0,hiz:.35,yol:[],durum:'dur',sure:rast(1,4),faz:rast(0,6),ac:0,acHedef:0,titre:1,sark:0,tunek:tunekler[i],
       acBek:d.erkek?rast(8,30)+i*18:1e9,yemBek:0,bas:0,egil:0,bak:0,bakH:0,bakBek:0,otur:0,gizli:false,bek:0,kacBek:0,takSay:0,px:0,pz:0};
     TAVUS.kuslar.push(k);
     const I={p:V(k.x,k.y+.7,k.z),l:'Tavus kuşuna yem ver',r:2.2,c:()=>k.g.visible&&!pl.car&&k.yemBek<=0&&!TUNEKTE(k),f:()=>yemVer(k)};k.I=I;IT.push(I)});
@@ -169,11 +183,11 @@ function tavusKur(){
   function dur(k,s){k.durum='dur';k.sure=s??rast(3,9);k.yol=[]}
   function yeniHedef(k,hiz=.35){
     for(let i=0;i<8;i++){const a=rast(0,TAU2),r=Math.sqrt(Math.random())*k.r,tx=k.ev[0]+Math.sin(a)*r,tz=k.ev[1]+Math.cos(a)*r;
-      const m=Math.hypot(tx-k.x,tz-k.z);if(m<1.2||m>(i<5?4.5:30)||!serbest(tx,tz,pay(k))||TAVUS.kuslar.some(o=>o!=k&&Math.hypot(tx-o.x,tz-o.z)<1.8))continue;
+      const m=Math.hypot(tx-k.x,tz-k.z);if(m<1.2||m>(i<5?4.5:30)||!serbest(tx,tz,pay(k))||yaninda(tx,tz,2)||TAVUS.kuslar.some(o=>o!=k&&Math.hypot(tx-o.x,tz-o.z)<1.8))continue;
       if(git(k,tx,tz,hiz,'gez'))return true}
     return false}
   // yelpaze için arkada ve yanlarda yer olmalı
-  const genis=k=>serbest(k.x,k.z,1.05);
+  const genis=k=>serbest(k.x,k.z,1.05)&&!yaninda(k.x,k.z,2,kisiler);
   function yelpaze(k,sure){k.durum='ac';k.sure=sure??rast(8,12);k.acHedef=1;k.yol=[];k.don=k.ry}
   function yemVer(k){
     k.yemBek=25;const dx=k.x-pl.x,dz=k.z-pl.z,L=Math.hypot(dx,dz)||1,hx=pl.x+dx/L*.85,hz=pl.z+dz/L*.85;
@@ -183,13 +197,32 @@ function tavusKur(){
   function tehdit(k){
     const dx=k.x-pl.x,dz=k.z-pl.z,d=Math.hypot(dx,dz),kos=pl.sp>3.6||pl.car&&Math.abs(pl.car.v)>1.5;
     if(Math.abs(pl.y-k.y)<2.5&&(kos?d<3.6:d<1.5&&pl.sp>.2||d<.8)&&k.durum!='gel'&&k.durum!='yem')return[dx,dz,d,kos?2.4:.9];
-    const N=typeof KOSTUNPC!='undefined'&&KOSTUNPC.yakin;if(N)for(const o of N){const ex=k.x-o.x,ez=k.z-o.z,m=Math.hypot(ex,ez);if(m<1.4&&o.g&&o.g.visible&&o.poz=='yuru')return[ex,ez,m,.8]}
     return null}
   function kac(k,[dx,dz,d,hiz]){
     const a0=Math.atan2(dx,dz);
     for(const s of[0,.7,-.7,1.4,-1.4,2.1,-2.1]){const a=a0+s,tx=k.x+Math.sin(a)*3,tz=k.z+Math.cos(a)*3;
       if(!serbest(tx,tz,pay(k))||!duz(k.x,k.z,tx,tz,.5))continue;k.yol=[[tx,tz]];k.hiz=hiz;k.durum='kac';k.acHedef=0;k.takSay=0;k.px=k.x;k.pz=k.z;k.kacBek=1;return}
     k.kacBek=1}
+  // 1,3 m'ye giren ya da üstüne yürüyen kişiden yana çekilir; yelpazesini kapatır
+  const ACI=[0,.6,-.6,1.2,-1.2,1.9,-1.9,2.7,-2.7];
+  function kacin(k,d){
+    let sx=0,sz=0,var_=false,en=9;const yakin=[];
+    for(const o of kisiler){const rx=k.x-o.x,rz=k.z-o.z;if(Math.abs(rx)>3||Math.abs(rz)>3)continue;const m=Math.hypot(rx,rz),hiz=o.poz=='yuru'||o.tur=='basket'?Math.min(o.vx||0,2.4):0,vx=-Math.sin(o.ry||0)*hiz,vz=-Math.cos(o.ry||0)*hiz;
+      yakin.push([o.x,o.z,vx,vz]);
+      // en yakın geçiş: 1 sn ilerisi
+      const t=hiz>.05?clamp((rx*vx+rz*vz)/(hiz*hiz),0,1):0;let qx=rx-vx*t,qz=rz-vz*t,q=Math.hypot(qx,qz);
+      if(m>=1.3&&q>=.9)continue;var_=true;en=Math.min(en,m);
+      if(q<.15){const y=rx*-vz+rz*vx<0?-1:1;qx=-vz*y||rx;qz=vx*y||rz;q=Math.hypot(qx,qz)||1}
+      const w=1.6-Math.min(m,q,1.4);sx+=qx/q*w;sz+=qz/q*w}
+    if(!var_)return false;
+    const a0=Math.atan2(sx,sz),hiz=en<.9?2.5:1.4,adim=hiz*d;let en_=-1e9,sec=null;
+    for(const s of ACI){const a=a0+s,ux=Math.sin(a),uz=Math.cos(a),ix=k.x+ux*.45,iz=k.z+uz*.45;
+      let ac_=9;for(const[ox,oz,vx,vz]of yakin)ac_=Math.min(ac_,Math.hypot(ix-ox-vx*.3,iz-oz-vz*.3));
+      const puan=Math.min(ac_,1.6)-Math.abs(s)*.12;if(puan<=en_||!serbest(ix,iz,.4))continue;en_=puan;sec=[a,ux,uz]}
+    k.acHedef=0;if(k.durum=='ac'){k.acBek=rast(15,40);dur(k)}else if(k.durum=='yem'&&!k.elde)dur(k);
+    k.itildi=.3;
+    if(!sec){k.v=0;return true}
+    const[a,ux,uz]=sec;k.x+=ux*adim;k.z+=uz*adim;k.v=hiz;k.ry+=clamp(wrap(yonu(ux,uz)-k.ry),-d*9,d*9);return true}
   function yurut(k,d){// yol boyunca ilerler; bitince true
     if(!k.yol.length){k.v=0;return true}
     const[tx,tz]=k.yol[0],dx=tx-k.x,dz=tz-k.z,L=Math.hypot(dx,dz);
@@ -201,7 +234,7 @@ function tavusKur(){
     return false}
   const geceMi=()=>{const T=(S.t+24)%24;return T>=18.4||T<6.6};
   function tuneğeKoy(k){const t=k.tunek;k.x=t.x;k.z=t.z;k.ry=t.ry;k.y=t.y-.4;k.otur=1;k.sark=t.y>TB+.5?1:0;k.durum='tunek';k.ac=k.acHedef=0;k.yol=[];k.v=0}
-  function yereKoy(k){const p=enYakin(k.tunek.on[0],k.tunek.on[1],k.erkek?0:1)||k.ev;k.x=p[0];k.z=p[1];k.y=groundT(k.x,k.z);k.otur=k.sark=0;dur(k,1)}
+  function yereKoy(k){const p=enYakin(k.tunek.on[0],k.tunek.on[1],k.erkek?0:1)||k.ev;k.x=p[0];k.z=p[1];k.y=zemin(k.x,k.z);k.otur=k.sark=0;dur(k,1)}
   function ziplat(k,x,y,z,ry,son){k.durum=son=='tunek'?'zipla':'in';k.z0=[k.x,k.y,k.z,k.ry,k.otur];k.z1=[x,y,z,ry];k.zt=0;k.acHedef=0;k.yol=[];k.v=0}
   function dusun(k,d,gece){
     k.yemBek-=d;k.kacBek-=d;if(k.erkek&&k.durum!='ac')k.acBek-=d;
@@ -210,7 +243,13 @@ function tavusKur(){
       k.x=lerp(x0,x1,u);k.z=lerp(z0,z1,u);k.y=lerp(lerp(y0,yuks,u),lerp(yuks,y1,u),u);k.ry=r0+wrap(r1-r0)*u;
       k.otur=k.durum=='zipla'?clamp((t-.7)/.3,0,1):1-clamp(t/.3,0,1);k.sark=k.durum=='zipla'&&k.tunek.y>TB+.5?u:Math.min(k.sark,1-u);
       if(t>=1){if(k.durum=='zipla'){k.durum='tunek'}else{k.sark=k.otur=0;dur(k,1.5)}}return}
-    if(k.durum=='tunek'){if(!gece){const o=k.tunek.on;ziplat(k,o[0],groundT(o[0],o[1]),o[1],yonu(o[0]-k.x,o[1]-k.z),'yer')}return}
+    if(k.durum=='tunek'){if(!gece){const o=k.tunek.on;ziplat(k,o[0],zemin(o[0],o[1]),o[1],yonu(o[0]-k.x,o[1]-k.z),'yer')}return}
+    if(kacin(k,d))return;
+    // çekildikten sonra yolu yeniden bulur
+    if(k.itildi>0){k.itildi-=d;if(k.itildi>0){k.v=damp(k.v,0,8,d);return}
+      if(k.yol.length){const h=k.yol[k.yol.length-1];k.yol=yolBul(k,h[0],h[1])||[]}k.takSay=0;k.px=k.x;k.pz=k.z}
+    // durup sohbet edenlerin dibinde beklemez
+    if((k.durum=='dur'||k.durum=='yem')&&!k.elde&&yaninda(k.x,k.z,1.8)&&yeniHedef(k,.5))return;
     if(k.kacBek<=0){const t=tehdit(k);if(t){kac(k,t);}}
     // akşam olunca tüneğe yürür
     if(gece&&k.durum!='tune'&&k.durum!='kac'&&k.durum!='gel'&&k.durum!='yem'){
@@ -237,7 +276,7 @@ function tavusKur(){
     k.bakBek-=d;if(k.bakBek<=0){k.bakBek=rast(.8,3);k.bakH=yur||Math.random()<.3?0:rast(-1.3,1.3)}
     k.bak=damp(k.bak,k.durum=='yem'||k.elde?0:k.bakH,9,d);
     const E=k.egil,o=k.otur,salin=yur?Math.sin(f*2)*gen:0,nefes=Math.sin(t*1.9+k.no)*.012;
-    B[1].rotation.x=-.5*E+(k.v>1?-.25:0);B[1].position.y=.56+(yur?Math.abs(Math.cos(f))*.012*gen:0)-E*.04;
+    B[1].rotation.x=-.6*E+(k.v>1?-.25:0);B[1].position.y=.56+(yur?Math.abs(Math.cos(f))*.012*gen:0)-E*.04;
     // baş ileri geri: boyun öne giderken baş aynı düzlemde kalır
     const it_=salin*.17;
     B[2].rotation.x=-1.25*E+it_+nefes-(k.v>1?.35:0)+o*.18;
@@ -271,7 +310,7 @@ function tavusKur(){
   function kare(t){
     const p0=performance.now(),d=son===null?.016:Math.min(.1,Math.max(0,t-son));son=t;
     const cx=cam.position.x,cz=cam.position.z,gece=geceMi(),T=S.t,atladi=eskiT!==null&&Math.abs(wrap((T-eskiT)*TAU2/24))>.07;eskiT=T;
-    let enYak=1e9;
+    let enYak=1e9;insanlar();
     for(const k of TAVUS.kuslar){
       const m=Math.hypot(k.x-cx,k.z-cz);
       if(m>120){if(k.g.visible)k.g.visible=false;k.gizli=true;continue}
@@ -279,14 +318,14 @@ function tavusKur(){
       if(k.gizli||atladi){k.gizli=false;if(gece)tuneğeKoy(k);else if(TUNEKTE(k)||k.durum=='tune')yereKoy(k)}
       k.g.visible=true;enYak=Math.min(enYak,Math.hypot(k.x-pl.x,k.z-pl.z));
       dusun(k,d,gece);
-      if(k.durum!='tunek'&&k.durum!='zipla'&&k.durum!='in')k.y=groundT(k.x,k.z);
+      if(k.durum!='tunek'&&k.durum!='zipla'&&k.durum!='in')k.y=zemin(k.x,k.z);
       k.g.position.set(k.x,k.y,k.z);k.g.rotation.y=k.ry;
       k.m.castShadow=m<22;
       // uzaktakinin duruşu seyrek yenilenir
       k.bek+=d;if(m<45||(TAVUS.kare+k.no)%4==0){poz(k,Math.min(k.bek,.1),t);k.bek=0}
       k.I.p.set(k.x,k.y+.7,k.z)}
     sesBek-=d;
-    if(sesBek<=0){sesBek=3;const m=enYak;if(m<60&&!gece&&ciglik(.052*Math.pow(1-m/60,1.4)+.004))sesBek=rast(42,100)}
+    if(sesBek<=0){sesBek=3;const m=enYak;if(m<60&&!gece&&ciglik(.22*Math.pow(1-m/60,1.4)+.004))sesBek=rast(42,100)}
     TAVUS.ms+=performance.now()-p0;TAVUS.kare++}
   Object.assign(TAVUS,{serbest,havuzda,yemVer,yelpaze,ciglik,yolBul,tunekler});
   anim.push(kare);
