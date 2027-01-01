@@ -1,18 +1,23 @@
 // Evler: duvar ve çatı gölgelendirmesi, yakında beliren gerçek ayrıntılar (pencere, kapı, balkon, oluk), köydeki müştemilat ve bahçe duvarları.
 'use strict';
 /* ---------- yakındaki ayrıntılar: her tür tek çizimde, oyuncunun çevresindeki kareler doldurulur ---------- */
-const YAK=[],YP=19,yakK=(i,j)=>(i+5000)*10000+(j+5000);// parça başına 16 matris + 3 renk
+// telefonda matris saklanmaz: yer, açı, ölçek, eğim ve renk kodu; matris çizilecekken kurulur
+const YAK=[],yakP=()=>akar()?9:19,yakK=(i,j)=>(i+5000)*10000+(j+5000);// parça başına 16 matris + 3 renk
 function yakin(geo,mat,uz,golge=true){const y={geo,mat,uz,B:new Map(),n:0,golge,I:null};YAK.push(y);
-  y.ekle=(x,yy,z,r,s,c,e=0)=>{const k=yakK(Math.floor(x/80),Math.floor(z/80));let q=y.B.get(k);if(!q)y.B.set(k,q={a:new Float32Array(YP*2),n:0});if(q.n+YP>q.a.length){const b=new Float32Array(q.a.length*2);b.set(q.a);q.a=b}
-    const a=q.a,o=q.n,C2=Math.cos(r),S2=Math.sin(r),ce=Math.cos(e),se=Math.sin(e);a[o]=C2*ce*s[0];a[o+1]=se*s[0];a[o+2]=-S2*ce*s[0];a[o+3]=0;a[o+4]=-C2*se*s[1];a[o+5]=ce*s[1];a[o+6]=S2*se*s[1];a[o+7]=0;a[o+8]=S2*s[2];a[o+9]=0;a[o+10]=C2*s[2];a[o+11]=0;a[o+12]=x;a[o+13]=yy;a[o+14]=z;a[o+15]=1;
-    if(c===undefined){a[o+16]=a[o+17]=a[o+18]=1}else{cA.set(c);a[o+16]=cA.r;a[o+17]=cA.g;a[o+18]=cA.b}q.n=o+YP};return y}
-function yakKur(){for(const y of YAK){let m=0;const R=Math.ceil(y.uz*2/80),L=[];for(const[k,q]of y.B){const a=q.a?q.n==q.a.length?q.a:q.a.slice(0,q.n):q;y.B.set(k,a);L.push([Math.floor(k/10000)-5000,k%10000-5000,a.length/YP])}
+  y.ekle=(x,yy,z,r,s,c,e=0)=>{const YP=yakP(),k=yakK(Math.floor(x/80),Math.floor(z/80));let q=y.B.get(k);if(!q)y.B.set(k,q={a:new Float32Array(YP*2),n:0});if(q.n+YP>q.a.length){const b=new Float32Array(q.a.length*2);b.set(q.a);q.a=b}
+    const a=q.a,o=q.n;q.n=o+YP;if(YP==9){a[o]=x;a[o+1]=yy;a[o+2]=z;a[o+3]=r;a[o+4]=s[0];a[o+5]=s[1];a[o+6]=s[2];a[o+7]=e;a[o+8]=c===undefined?-1:cA.set(c).getHex();return}
+    const C2=Math.cos(r),S2=Math.sin(r),ce=Math.cos(e),se=Math.sin(e);a[o]=C2*ce*s[0];a[o+1]=se*s[0];a[o+2]=-S2*ce*s[0];a[o+3]=0;a[o+4]=-C2*se*s[1];a[o+5]=ce*s[1];a[o+6]=S2*se*s[1];a[o+7]=0;a[o+8]=S2*s[2];a[o+9]=0;a[o+10]=C2*s[2];a[o+11]=0;a[o+12]=x;a[o+13]=yy;a[o+14]=z;a[o+15]=1;
+    if(c===undefined){a[o+16]=a[o+17]=a[o+18]=1}else{cA.set(c);a[o+16]=cA.r;a[o+17]=cA.g;a[o+18]=cA.b}};return y}
+function yakMat(M,mi,K2,ci,q,o){const r=q[o+3],e=q[o+7],c=Math.cos(r),s=Math.sin(r),ce=Math.cos(e),se=Math.sin(e),x=q[o+4],y=q[o+5],z=q[o+6],h=q[o+8];
+  M[mi]=c*ce*x;M[mi+1]=se*x;M[mi+2]=-s*ce*x;M[mi+4]=-c*se*y;M[mi+5]=ce*y;M[mi+6]=s*se*y;M[mi+8]=s*z;M[mi+9]=0;M[mi+10]=c*z;M[mi+3]=M[mi+7]=M[mi+11]=0;M[mi+12]=q[o];M[mi+13]=q[o+1];M[mi+14]=q[o+2];M[mi+15]=1;
+  if(h<0)K2[ci]=K2[ci+1]=K2[ci+2]=1;else{cA.setHex(h);K2[ci]=cA.r;K2[ci+1]=cA.g;K2[ci+2]=cA.b}}
+function yakKur(){const YP=yakP();for(const y of YAK){let m=0;const R=Math.ceil(y.uz*2/80),L=[];for(const[k,q]of y.B){const a=q.a?q.n==q.a.length?q.a:q.a.slice(0,q.n):q;y.B.set(k,a);L.push([Math.floor(k/10000)-5000,k%10000-5000,a.length/YP])}
   let i0=1e9,j0=1e9,i1=-1e9,j1=-1e9;for(const[i,j]of L){i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j)}
   if(L.length){const w=i1-i0+2,h=j1-j0+2,T=new Int32Array(w*h);for(const[i,j,n]of L)T[(j-j0+1)*w+i-i0+1]=n;for(let b=1;b<h;b++)for(let a=1;a<w;a++)T[b*w+a]+=T[b*w+a-1]+T[(b-1)*w+a]-T[(b-1)*w+a-1];const c=(a,b)=>T[clamp(b,0,h-1)*w+clamp(a,0,w-1)];for(const[i,j]of L){const a=i-i0+1,b=j-j0+1;m=Math.max(m,c(a+R,b+R)-c(a-R-1,b+R)-c(a+R,b-R-1)+c(a-R-1,b-R-1))}}// en kalabalık yerde kaç parça gerekir
   y.cap=Math.min(m+4,9000);const I=y.I=new THREE.InstancedMesh(y.geo,y.mat,y.cap);I.frustumCulled=false;I.castShadow=y.golge;I.receiveShadow=true;I.setColorAt(0,cA.set(0xffffff));I.count=0;scene.add(I);dondur(I)}}
 const HS_=[],halkaSira=R=>HS_[R]||(HS_[R]=[...Array((2*R+1)**2)].map((_,i)=>[i%(2*R+1)-R,(i/(2*R+1)|0)-R]).sort((a,b)=>a[0]**2+a[1]**2-b[0]**2-b[1]**2));// yakından uzağa: tavan dolarsa en uzaktakiler eksilsin
-function updYak(x,z){const k=Math.min(U.uzak||1,2),ci=Math.floor(x/80),cj=Math.floor(z/80);for(let yi=0;yi<YAK.length;yi++){const y=YAK[yi];if(!y.I)continue;const uz=y.uz*k,u2=uz*uz,R=Math.ceil(uz/80),M=y.I.instanceMatrix.array,K2=y.I.instanceColor.array,hs=halkaSira(R),cap=y.cap,B=y.B;let n=0;
-  for(let hi=0,hL=hs.length;hi<hL;hi++){const ab=hs[hi],q=B.get(yakK(ci+ab[0],cj+ab[1]));if(!q)continue;for(let o=0,L=q.length;o<L;o+=YP){if(n>=cap)break;const dx=q[o+12]-x,dz=q[o+14]-z;if(dx*dx+dz*dz>u2)continue;const mi=n*16,ci2=n*3;for(let i=0;i<16;i++)M[mi+i]=q[o+i];K2[ci2]=q[o+16];K2[ci2+1]=q[o+17];K2[ci2+2]=q[o+18];n++}if(n>=cap)break}
+function updYak(x,z){const YP=yakP(),dar=YP==9,ox=dar?0:12,oz=dar?2:14,k=Math.min(U.uzak||1,2),ci=Math.floor(x/80),cj=Math.floor(z/80);for(let yi=0;yi<YAK.length;yi++){const y=YAK[yi];if(!y.I)continue;const uz=y.uz*k,u2=uz*uz,R=Math.ceil(uz/80),M=y.I.instanceMatrix.array,K2=y.I.instanceColor.array,hs=halkaSira(R),cap=y.cap,B=y.B;let n=0;
+  for(let hi=0,hL=hs.length;hi<hL;hi++){const ab=hs[hi],q=B.get(yakK(ci+ab[0],cj+ab[1]));if(!q)continue;for(let o=0,L=q.length;o<L;o+=YP){if(n>=cap)break;const dx=q[o+ox]-x,dz=q[o+oz]-z;if(dx*dx+dz*dz>u2)continue;const mi=n*16,ci2=n*3;if(dar)yakMat(M,mi,K2,ci2,q,o);else{for(let i=0;i<16;i++)M[mi+i]=q[o+i];K2[ci2]=q[o+16];K2[ci2+1]=q[o+17];K2[ci2+2]=q[o+18]}n++}if(n>=cap)break}
   y.I.count=n;y.I.instanceMatrix.needsUpdate=y.I.instanceColor.needsUpdate=true}}
 /* ---------- duvar ---------- */
 // tur: 0 sıva, 1 sac baraka, 2 (boş), 3 taş, 4 sıvasız tuğla. Sayıya ön yüz ve ev numarası da katılır: tur + 10*yüz + 100*no

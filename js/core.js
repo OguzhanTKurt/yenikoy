@@ -515,8 +515,15 @@ function cell(I,lod,far=1e9,half=1e9){const b=I.boundingSphere;cells.push({I,x:b
 /* ---------- telefonda akış: durağan parça yaklaşınca kurulur, uzaklaşınca bırakılır. Yükseklik ve çarpışma bundan bağımsız ---------- */
 const AKIS=[],akisSira=[];let akX=1e9,akZ=1e9;
 const akar=()=>touch&&!KOY;
+// telefonda durağan ağın işlemci kopyası ekran kartına yüklenince bırakılır; bağlam koparsa sayfa zaten yeniden açılır.
+// Yalnız elle kurulmuş (BufferGeometry), örneklenmeyen, iskeletsiz ağlar: sonradan işlemcide okunan ya da oynatılan yok.
+function birakBos(){this.array=new this.array.constructor(0)}// count saklı kalır
+function birak(o){if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh)return;const g=o.geometry,p=g.attributes.position;
+  if(g.type!='BufferGeometry'||g.userData.birak||!p||p.count<200||Object.keys(g.morphAttributes).length)return;
+  if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingBox)g.computeBoundingBox();g.userData.birak=1;
+  for(const k in g.attributes){const a=g.attributes[k];(a.isInterleavedBufferAttribute?a.data:a).onUpload(birakBos)}if(g.index)g.index.onUpload(birakBos)}
 function akis(x,z,min,far,kur){const g=new THREE.Group();g.visible=false;scene.add(g);dondur(g);AKIS.push({g,x,z,min,far,kur,var:false,d:0})}
-function akisKur(c){c.var=true;for(const m of c.kur()){dondur(m);c.g.add(m)}sikistir(c.g)}
+function akisKur(c){c.var=true;for(const m of c.kur()){dondur(m);c.g.add(m)}sikistir(c.g);for(const m of c.g.children)birak(m)}
 function akisBirak(c){c.var=false;for(const m of c.g.children)m.geometry.dispose();c.g.clear()}
 function updAkis(x,z,f){if(!AKIS.length)return;const u=Math.hypot(x-akX,z-akZ),atla=f||u>150;// atla: ışınlanma ya da açılış, hepsi bir anda
   if(atla||u>25){akX=x;akZ=z;const k=U.uzak||1;akisSira.length=0;

@@ -1337,6 +1337,7 @@ KAV._kur=function(){
 
   // trafik durma kancasını ortak listeye ekle
   (window.TRDUR=window.TRDUR||[]).push(trDurSorgu);
+  tyGrid=null;binaG=null;tekMap.clear();// yalnız kurulumda gerekir (istenirse yeniden dizilir)
 
   // 400 m görünürlük ve ışık renk güncellemesi (her karede sıfır yeni nesne)
   const RK=[0x18ee58,0xffbb12,0xff2218],SK=[0x0c2814,0x2e220b,0x2c0e0c];
