@@ -550,7 +550,7 @@ function dokuKucult(){const Y=new Map,gor=new Set;scene.traverse(o=>{for(const m
 
 const nefes=()=>new Promise(r=>setTimeout(r,0));
 async function boot(){
-  if(DONUYOR)return;
+  if(await acilisNobeti())return;
   const B=$('bas');
   if(kapali(BID)&&!(YEREL&&BLG.has('zorla'))){// bu telefonun belleği yetmez, sayfa çökmesin
     $('ozet').textContent=BOLGE.ad+' şimdilik yalnız bilgisayarda açılıyor. Telefonun belleği bu kadar büyük bir şehre yetmiyor.';$('ozet').style.display='block';B.textContent="Yeniköy'e git";B.disabled=false;B.onclick=()=>{try{localStorage.setItem('yenikoy-son','yenikoy')}catch(e){}location.href=location.pathname};return}

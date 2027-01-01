@@ -7,16 +7,23 @@ if(!location.search)try{const k=localStorage.getItem('yenikoy-son');if(k&&k!='ye
 const BLG=new URLSearchParams(location.search),BID=Object.hasOwn(BOLGELER,BLG.get('bolge')||'')?BLG.get('bolge'):'yenikoy',BOLGE=BOLGELER[BID],KOY=BID=='yenikoy',GELDI=BLG.has('gel'),OTOGEL=BLG.get('gel')=='oto';
 const YEREL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.host),KAYIT=KOY?'yenikoy1':'yenikoy1-'+BID;
 /* ---------- açılış nöbeti: sayfa ağır bölgeyi yüklerken çökerse sonraki açılış Yeniköy'e döner ---------- */
-// işaret açılışta konur; oyun 20 sn çalışınca ya da sayfadan normal çıkılınca silinir. Duruyorsa sayfa çökmüş demektir.
-let DONUYOR=false,nobette=false;// nobette: işareti bu sayfa koydu, yalnız o siler
+// işaret açılışta konur; oyun 20 sn çalışınca ya da sayfadan normal çıkılınca silinir. Duruyorsa ve onu koyan sayfa yaşamıyorsa çökmüş demektir.
+// yaşadığı, tarayıcı kilidinden anlaşılır: sayfa çökünce ya da tarayıcı kapanınca kilit kendiliğinden düşer. İkinci sekme çökme sayılmaz.
+let nobette=false,kilitBirak=null;// nobette: işareti bu sayfa koydu, yalnız o siler
 const ACILIS='yenikoy-acilis',ACILAMADI='yenikoy-acilamadi';
-const acilisSil=()=>{if(nobette)try{localStorage.removeItem(ACILIS)}catch(e){}};
-if(BOLGE.agir&&TELEFON&&!AZ_BELLEK)try{
-  if(localStorage.getItem(ACILIS)==BID){localStorage.removeItem(ACILIS);localStorage.setItem('yenikoy-son','yenikoy');sessionStorage.setItem(ACILAMADI,BID);
-    const oda=(BLG.get('oda')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),ev=(BLG.get('ev')||oda).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
-    location.replace(location.pathname+(ev?'?oda='+ev+'&gel=1':''));DONUYOR=true}
-  else{localStorage.setItem(ACILIS,BID);nobette=true;addEventListener('pagehide',acilisSil)}
-}catch(e){}
+const acilisSil=()=>{if(nobette)try{localStorage.removeItem(ACILIS)}catch(e){}kilitBirak?.()};
+async function acilisNobeti(){// true: Yeniköy'e dönülüyor, yükleme yapılmasın
+  if(!(BOLGE.agir&&TELEFON&&!AZ_BELLEK))return false;
+  const ad=ACILIS+'-'+BID,L=navigator.locks;let yasayan=false;
+  try{yasayan=!!L&&(await L.query()).held.some(k=>k.name==ad)}catch(e){}
+  try{
+    if(localStorage.getItem(ACILIS)==BID&&!yasayan){localStorage.removeItem(ACILIS);localStorage.setItem('yenikoy-son','yenikoy');sessionStorage.setItem(ACILAMADI,BID);
+      const oda=(BLG.get('oda')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),ev=(BLG.get('ev')||oda).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
+      location.replace(location.pathname+(ev?'?oda='+ev+'&gel=1':''));return true}
+    if(L)await new Promise(ok=>L.request(ad,{mode:'shared'},()=>new Promise(r=>{kilitBirak=r;ok()})).catch(ok));// kilit alınmadan işaret konmaz
+    localStorage.setItem(ACILIS,BID);nobette=true;addEventListener('pagehide',acilisSil)
+  }catch(e){}
+  return false}
 function acilisUyari(){// Yeniköy'e düşüldüyse bilgi ver, istenirse bir kez daha denensin
   let k=null;try{k=sessionStorage.getItem(ACILAMADI);sessionStorage.removeItem(ACILAMADI)}catch(e){}
   if(!KOY||!k||!Object.hasOwn(BOLGELER,k))return;
