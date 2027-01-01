@@ -240,7 +240,7 @@ OTOYOL.hazirla=function(){
             tUsed.add(iyi.n);parcalar.push(iyi.n);
             const rev=dir>0?iyi.ters:!iyi.ters;
             const ek=rev?iyi.n.p.slice().reverse():iyi.n.p.slice();
-            p=dir>0?p.concat(ek.slice(1)):ek.slice(0,-1).concat(p);
+            p=dir>0?p.concat(ek.slice(1)):ek.slice(1).reverse().concat(p);   // başa eklerken parça ters çevrilir: uzak ucu öne
             dev=true;
           }
         }
@@ -407,7 +407,7 @@ OTOYOL.hazirla=function(){
         if(iyi){
           used.add(iyi.n);parcalar.push(iyi.n);
           const ek=iyi.ters?iyi.n.p.slice().reverse():iyi.n.p.slice();
-          p=dir>0?p.concat(ek.slice(1)):ek.slice(0,-1).concat(p);
+          p=dir>0?p.concat(ek.slice(1)):ek.slice(1).reverse().concat(p);   // başa eklerken parça ters çevrilir: uzak ucu öne
           dev=true;
         }
       }
@@ -522,6 +522,25 @@ OTOYOL.hazirla=function(){
   };
 
   // Her köprü grubunu sınıflandır: sürekli dolgu seti (br=3), vadi viyadüğü, karayolu/ray üstgeçidi veya küçük dere köprüsü
+  // Çatal: bir parça ucu başka bir köprünün ortasına bağlanıyorsa o köprü önce kurulur, kol o noktada onun tabliye kotuna oturur
+  for(const g of gruplar)g.ana=g.parcalar.flatMap(r=>[r.p[0],r.p[r.p.length-1]]).flatMap(([x,z])=>{
+    const h=gruplar.find(h=>h!==g&&h.c===g.c&&[0,h.p.length-1].every(j=>Math.hypot(h.p[j][0]-x,h.p[j][1]-z)>4)&&h.p.some((b,j)=>{
+      if(!j)return false;
+      const a=h.p[j-1],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/((dx*dx+dz*dz)||1),0,1);
+      return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)<1.2;
+    }));
+    return h?[{x,z,h}]:[];
+  });
+  gruplar.sort((a,b)=>(a.ana.length?1:0)-(b.ana.length?1:0));
+  const tabliyeKot=(k,x,z)=>{
+    let y=null,bd=3;
+    for(let i=1;i<k.st.length;i++){
+      const a=k.st[i-1],b=k.st[i],dx=b.x-a.x,dz=b.z-a.z,t=clamp(((x-a.x)*dx+(z-a.z)*dz)/((dx*dx+dz*dz)||1),0,1),d=Math.hypot(x-a.x-dx*t,z-a.z-dz*t);
+      if(d<bd){bd=d;y=lerp(a.y,b.y,t)}
+    }
+    return y;
+  };
+
   for(const grp of gruplar){
     const Lraw=polyLen(grp.p),tot=Lraw[Lraw.length-1];
     if(tot<5)continue;
@@ -539,7 +558,7 @@ OTOYOL.hazirla=function(){
     const vadi=!dolgu&&(maxDrop>2.8||tot>120||grp.parcalar.some(x=>x._dik));
     const ustgecit=hits.length>0||grp.br===2;
     // Altında yol/ray geçmeyen ve vadi de olmayan düz menfez/küçük köprüleri gereksiz yükseltme (dere.js veya zemin halletsin)
-    if(!dolgu&&!vadi&&!ustgecit)continue;
+    if(!dolgu&&!vadi&&!ustgecit&&!grp.ana.some(a=>a.h.kop))continue;
 
     const tK=grp.c==0?1.35:.95;
     // Tabliye altı net boşluk en az 4,8 m (payla >= 4,9 m) korunsun
@@ -573,7 +592,9 @@ OTOYOL.hazirla=function(){
       for(let k=0;k<=rn;k++)ptsE.push([p0[0]+vx*(rl*k/rn),p0[1]+vz*(rl*k/rn)]);
       return ptsE;
     };
-    const basE=ucUzat(0,-1),sonE=ucUzat(NB-1,1);
+    const catal=grp.ana.flatMap(a=>{const y=a.h.kop?tabliyeKot(a.h.kop,a.x,a.z):null;return y===null?[]:[{...a,y}]});
+    const ucta=q=>catal.some(a=>Math.hypot(a.x-q[0],a.z-q[1])<4); // çataldan biten uca yaklaşım rampası gerekmez
+    const basE=ucta(PB[0])?null:ucUzat(0,-1),sonE=ucta(PB[NB-1])?null:ucUzat(NB-1,1);
 
     // Baş rampa + köprü + son rampa tek kesintisiz boy kesitinde birleştirilir
     const U=[];
@@ -618,8 +639,14 @@ OTOYOL.hazirla=function(){
         req[i]=Math.max(req[i],e+RO[0]+.02);if(!i||i===M-1)g[i]=req[i];
       }
     }
+    let catalEg=0; // fark %6,2 ile kapanmıyorsa çatal kolu biraz daha dik olabilir
+    for(const a of catal){
+      let i=iStart;for(let k=iStart;k<=iEnd;k++)if(Math.hypot(U[k][0]-a.x,U[k][1]-a.z)<Math.hypot(U[i][0]-a.x,U[i][1]-a.z))i=k;
+      a.i=i;req[i]=a.y;hard[i]=1;if(!i||i===M-1)g[i]=a.y;
+      for(const j of[0,M-1])if(j!==i)catalEg=Math.max(catalEg,Math.min(.1,Math.abs(a.y-g[j])/(Math.abs(S[i]-S[j])||1)+.004));
+    }
     const gChord=vadi?Math.abs(g[iEnd]-g[iStart])/((S[iEnd]-S[iStart])||1):0;
-    const gLim=vadi?clamp(Math.max(.062,gChord+.002),.062,.069):.062;
+    const gLim=Math.max(catalEg,vadi?clamp(Math.max(.062,gChord+.002),.062,.069):.062);
     const yAll=profilYumusat(S,g,req,hard,step,gLim,false);
 
     // Zemine düz oturmuş fazla rampa kuyruklarını kırp (uç yine zemine ve eğime sıfır oturur)
@@ -667,8 +694,8 @@ OTOYOL.hazirla=function(){
     const kb=stOlustur(U,yAll,S,iStart,iEnd,hb);
     // Asıl yol parçalarını _kopru olarak işaretle (makeRoads bunları zemine düz çizmesin, kavsak bunlara ışık koymasın)
     for(const rp of grp.parcalar)rp._kopru=true;
-    const kop={c:grp.c,w:grp.w,hw,bw,hb,br:grp.br,...kb,vadi,ustgecit,dolgu,maxDrop,rampalar:ucRampalar};
-    OTOYOL.kopruler.push(kop);
+    const kop={c:grp.c,w:grp.w,hw,bw,hb,br:grp.br,...kb,vadi,ustgecit,dolgu,maxDrop,rampalar:ucRampalar,catal:catal.map(a=>({i:a.i-iStart,kop:a.h.kop}))};
+    OTOYOL.kopruler.push(kop);grp.kop=kop;
     kGridEkle(kop);
   }
 
@@ -785,6 +812,11 @@ function kotUzlas(gRoad){
     for(const yon of[1,-1]){const M=yer.length;let i=yon>0?0:M-1;if(Y0[k._b+i]-MN[k._b+i]>.5)continue;let bos=0;for(;i>=0&&i<M;i+=yon){if(yer[i]){SB.push(k._b+i);bos=0}else if(++bos>4&&Y0[k._b+i]-MN[k._b+i]>.4)break}}}
   // uç uca gelen parçalar
   const uc=new Map();for(const k of K)for(const i of[0,k.st.length-1]){const q=k.st[i],a=Math.round(q.x),b=Math.round(q.z);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++)for(const o of uc.get((a+u)+','+(b+v))||[]){const p=o.q;if(Math.hypot(p.x-q.x,p.z-q.z)<1.2)ES.push([k._b+i,o.n,0])}(uc.get(a+','+b)||uc.set(a+','+b,[]).get(a+','+b)).push({q,n:k._b+i})}
+  // çatal: kol, ayrıldığı tabliyeyle aynı kotta kalır
+  for(const k of K)for(const{i,kop}of k.catal||[]){
+    const q=k.st[i];let j=0;for(let m=1;m<kop.st.length;m++)if(Math.hypot(kop.st[m].x-q.x,kop.st[m].z-q.z)<Math.hypot(kop.st[j].x-q.x,kop.st[j].z-q.z))j=m;
+    ES.push([k._b+i,kop._b+j,0]);
+  }
   const ZM=new Float64Array(N);for(const k of K)k.st.forEach((q,i)=>ZM[k._b+i]=zeminH(q.x,q.z)+RO[k.c]+.02);
   // zorunlu açıklık yere sabit noktalardan en çok %8 ile yükselir, komşulara da aynı eğimle yayılır
   const EY=.078/.068,tara=f=>{for(let t=0,d=true;d&&t<60;t++){d=false;for(let j=0;j<EG.length;j+=3){const i=t%2?EG.length-3-j:j;if(f(EG[i],EG[i+1],EG[i+2]*EY))d=true;if(f(EG[i+1],EG[i],EG[i+2]*EY))d=true}for(const[n,a,w]of ES)if(!w){if(f(n,a,0))d=true;if(f(a,n,0))d=true}}};
