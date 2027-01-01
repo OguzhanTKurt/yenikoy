@@ -108,6 +108,7 @@ const sahip=()=>[...ON.p.values()].every(u=>u.j>ON.j);
 function durum(tam){const a=me.an,c=pl.car,s={t:Math.round(performance.now()),x:yuv(pl.x),y:yuv(pl.y),z:yuv(pl.z),r:yuv(c?0:me.rotation.y),v:yuv(pl.sp||0),k:yuv(a.run||0),m:mode=='otobus'?'yok':a.mode,l:yuv(a.lookY||0,1),e:yuv(a.lookX||0,1)};
   if(c){if(pl.yolcu)s.c=[c.key,pl.yolcu.no];else{s.c=[c.key,0,yuv(c.x),yuv(c.z),yuv(c.yaw,3),yuv(c.v),yuv(c.st,3),Math.round(c.dev||900)];if(c.T)s.c.push(yuv(c.T.yaw,3));if(c.eng==1||c.eng==3)s.rd=opt.ra?radI():-1;if(c.frn)s.fr=1;c.ts=saat()}}
   const bj=onBaraj()&&BARAJ.ag();if(bj)s.bj=bj;// kayık ya da mangal başındayken
+  if(a.mode=='otur'&&a.o.yuk!==undefined&&a.o.yuk!=.42)s.ot=yuv(a.o.yuk);// yerde mi sandalyede mi
   isYoldaYaz(s);if(cars[0].mod)s.mo=1;if(KOY&&kopBenim())s.k_=kopDurum();const it=cars.filter(k=>k.itB&&T0-k.itB<4&&k!=c&&!k.uz);// ittiğim araçlar
   if(it.length&&!tam)s.p=it.map(k=>[k.key,yuv(k.x),yuv(k.z),yuv(k.yaw),yuv(k.ts=saat(),3),...(k.T?[yuv(k.T.yaw)]:[])]);
   if(tam){s.p=cars.filter(k=>k.ts&&!k.uz).map(k=>[k.key,yuv(k.x),yuv(k.z),yuv(k.yaw),yuv(k.ts),...(k.T?[yuv(k.T.yaw)]:[])])}return s}
@@ -138,7 +139,7 @@ function uzakTick(u,d){
   else{// yürüyüş: iki bildirimin arasını doldur
     const ge=clamp(u.ara*1.5+(u.gec||0)*1.2+15,70,700),t=n-u.off-ge;let i=b.length-1;while(i>0&&b[i-1].t>t)i--;const q=b[i],o=b[Math.max(0,i-1)],w=q==o?1:clamp((t-o.t)/(q.t-o.t),0,1),uzun=Math.hypot(q.x-o.x,q.z-o.z)>18;
     const k=uzun?1:w,ex=t-q.t>0?Math.min(.25,(t-q.t)/1000):0;u.x=lerp(o.x,q.x,k)-Math.sin(q.r)*q.v*ex;u.z=lerp(o.z,q.z,k)-Math.cos(q.r)*q.v*ex;u.y=lerp(o.y,q.y,k);const ry=o.r+wrap(q.r-o.r)*k;
-    g.position.set(u.x,u.y,u.z);g.rotation.set(0,ry,0);a.mode=MODL.has(q.m)?q.m:'gez';if(a.mode=='otur')a.o.yuk=.42;if(a.mode=='halay'){a.o.ara=.40;a.beat=me.an.beat??T0/.8}a.v=damp(a.v||0,lerp(o.v,q.v,k),12,d);a.run=lerp(o.k,q.k,k);a.lookY=damp(a.lookY,q.l||0,6,d);a.lookX=damp(a.lookX,q.e||0,6,d);a.vy=0;
+    g.position.set(u.x,u.y,u.z);g.rotation.set(0,ry,0);a.mode=MODL.has(q.m)?q.m:'gez';if(a.mode=='otur')a.o.yuk=Number.isFinite(q.ot)?clamp(q.ot,0,.8):.42;if(a.mode=='halay'){a.o.ara=.40;a.beat=me.an.beat??T0/.8}a.v=damp(a.v||0,lerp(o.v,q.v,k),12,d);a.run=lerp(o.k,q.k,k);a.lookY=damp(a.lookY,q.l||0,6,d);a.lookX=damp(a.lookX,q.e||0,6,d);a.vy=0;
     g.visible=!gizli&&n-u.son<15000;if(g.visible&&a.mode=='gez'&&Math.hypot(u.x-cam.position.x,u.z-cam.position.z)<60)ayakYer(g,a,d,true);else a.gy=[0,0];if(a.mode=='yuz'&&a.v>.4&&(u.su=(u.su||0)-d)<0){u.su=.45;const l=lakeAt(u.x,u.z);if(l)halka(u.x,l,u.z,.7)}
     onBaraj()&&BARAJ.uzak(u,d)}
   const D=Math.hypot(u.x-cam.position.x,u.y-cam.position.y,u.z-cam.position.z);if(g.visible&&D<160)a.update(d);
