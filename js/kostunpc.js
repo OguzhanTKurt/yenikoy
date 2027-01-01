@@ -229,6 +229,8 @@ function kostuNpcKur(){
     const i=bodies.findIndex(b=>b.G==g);if(i>=0)bodies.splice(i,1);
     k.geo=ag(ms,t.kit);k.lod=2;o.geometry=k.geo[2];o.material=boya(ms,t.renk);o.morphTargetInfluences=undefined;o.castShadow=false;o.boundingSphere=new THREE.Sphere(new V3(0,.8,0),1.5);
     g.scale.setScalar(t.boy);g.visible=false;scene.add(g);k.g=g;k.a=a;a.o.fz=k.faz;a.t=k.faz;
+    // kemik dokusu yalnız duruş değişince yeniden yazılır
+    {const sk=o.skeleton,yaz=sk.update;k.kirli=1;sk.update=function(){if(k.kirli){yaz.call(this);k.kirli=0}}}
     const y=k.y??yerY(k.x,k.z);k.yy=y;g.position.set(k.x,y,k.z);g.rotation.y=k.ry;
     if(k.poz=='otur'){a.mode='otur';a.mw={otur:1}}
     const gez=a.gez,otur=a.otur,el=t.el;
@@ -385,17 +387,30 @@ function kostuNpcKur(){
     if(o.vs>.03){o.r+=wrap(ac(dx,dz)-o.r)*(1-Math.exp(-d*4));o.x-=Math.sin(o.r)*o.vs*d;o.z-=Math.cos(o.r)*o.vs*d}
     o.g.position.set(o.x,yerY(o.x,o.z),o.z);o.g.rotation.y=o.r;o.a.v=o.vs;o.a.sit=o.vs<.05&&o.w>3;o.bek+=d;if(dc<35||o.bek>.12){o.a.update(Math.min(o.bek,.2));o.bek=0}o.I.p.set(o.x,o.g.position.y+.8,o.z)}
 
+  /* ---------- uzaktakiler: iskeletsiz sade beden, hepsi altı çizimde ---------- */
+  const UZAK=[0,1].map(otur=>{
+    const ust=[],alt=[],kafa=[],K=0xffffff,ik=new THREE.IcosahedronGeometry(1,1),y=otur?-.44:0;
+    put(ust,gCyl8,0,1.17+y,0,K,0,0,0,.19,.6,.13);for(const e of[-1,1]){bx(ust,.09,.58,.1,e*.23,1.17+y,0,K,0,0,e*.08);
+      if(otur){bx(alt,.15,.15,.46,e*.1,.5,-.2,K);bx(alt,.13,.5,.14,e*.1,.25,-.4,K)}else bx(alt,.15,.88,.17,e*.1,.44,0,K)}
+    put(kafa,ik,0,1.62+y,0,0xc99a7a,0,0,0,.11,.13,.11);put(kafa,ik,0,1.68+y,.015,0x2a1e18,0,0,0,.125,.1,.125);
+    return[ust,alt,kafa].map((l,i)=>{const m=new THREE.InstancedMesh(merge(l),new THREE.MeshLambertMaterial({vertexColors:true}),220);m.count=0;m.visible=false;m.frustumCulled=false;if(i<2)for(let n=0;n<220;n++)m.setColorAt(n,C(0xffffff));scene.add(m);return m})});
+  const uSay=[0,0],uM=new THREE.Matrix4,uQ=new THREE.Quaternion,uP=new V3,uS=new V3,uY=new V3(0,1,0);
+  const uzakEkle=(k,ry)=>{const o=k.poz=='otur'?1:0,n=uSay[o]++;if(n>=220)return;const b=k.d.boy;uM.compose(uP.set(k.x,k.yy+(o?(k.yuk??.46)-.46:0),k.z),uQ.setFromAxisAngle(uY,ry),uS.set(b,b,b));
+    UZAK[o].forEach((m,i)=>{m.setMatrixAt(n,uM);if(i<2)m.setColorAt(n,C(k.d.renk[i+1]))})};
+  const uzakBitir=()=>UZAK.forEach((l,o)=>l.forEach(m=>{m.count=Math.min(uSay[o],220);m.visible=m.count>0;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}));
+
   let son=null,no=0,takSay=0,sonT=null;N.yakin=[];
   function kare(t){
     const t0=performance.now(),d=son===null?.016:Math.min(.1,Math.max(0,t-son));son=t;no++;
     const cx=cam.position.x,cy=cam.position.y,cz=cam.position.z,uz=Math.hypot(cx-MX,cz-MZ);
-    if(uz>520){if(N.gorunur){for(const k of ks)if(k.g)k.g.visible=false;for(const o of itler)if(o.g)o.g.visible=false;topM.visible=false;if(N.banklar)N.banklar.visible=false;N.gorunur=0}return}
+    if(uz>520){if(N.gorunur){uSay[0]=uSay[1]=0;uzakBitir();for(const k of ks)if(k.g)k.g.visible=false;for(const o of itler)if(o.g)o.g.visible=false;topM.visible=false;if(N.banklar)N.banklar.visible=false;N.gorunur=0}return}
     N.gorunur=1;if(N.banklar)N.banklar.visible=uz<350;
     // yavaş yavaş kurulum: karede en çok ~4 ms
     while(is.length&&uz<420&&performance.now()-t0<4){yap(is.shift())}
     const T=(S.t+24)%24,atladi=sonT!==null&&Math.abs(T-sonT)>.25;sonT=T;// uyku, saat değişimi: hemen uygula
     N.yakin.length=0;for(const k of ks)if(k.g&&k.g.visible&&k.poz!='otur'&&Math.hypot(k.x-cx,k.z-cz)<70)N.yakin.push(k);
     takSay+=d;const tk=takSay>1;if(tk)takSay=0;
+    const icerde=!!(window.KOSTU&&KOSTU.ic);uSay[0]=uSay[1]=0;
     for(let i=0;i<ks.length;i++){const k=ks[i];if(!k.g)continue;
       const dx=k.x-cx,dz=k.z-cz,m=Math.hypot(dx,dz);
       // saat: uzaktayken hemen, yakındayken göz önünde kaybolmasın
@@ -404,17 +419,25 @@ function kostuNpcKur(){
         if(tk){if(!(k.ic>0)&&!k.face&&k.px!==undefined&&Math.hypot(k.x-k.px,k.z-k.pz)<.25)k.sayac=(k.sayac||0)+1;else k.sayac=0;k.px=k.x;k.pz=k.z}
         if(k.face){k.vx=damp(k.vx,0,8,d);k.ry+=wrap(ac(pl.x-k.x,pl.z-k.z)-k.ry)*(1-Math.exp(-d*6))}
         else if(m<200||(no+i)%10==0)yuru(k,m<200?d:d*10)}
-      let gor=k.acik&&m<180&&!(k.ic>0);
-      if(k.oda)gor=gor&&m<45&&cy>k.y-2.5&&cy<k.y+5.5&&cx>k.oda.x0-12&&cx<k.oda.x1+12&&cz>k.oda.z0-12&&cz<k.oda.z1+12;
-      const g=k.g,yeni=gor&&!g.visible;g.visible=gor;if(!gor){k.bek=0;continue}
-      if(k.y===null&&(k.poz=='yuru'||k.tur=='basket')&&(yeni||(no+i)%6==0))k.yy=yerY(k.x,k.z);
+      let gor=k.acik&&m<150&&!(k.ic>0);
+      // oda içindekiler: dışarıdan yalnız dibindeyken, içeride yalnız aynı katta
+      if(k.oda)gor=gor&&m<(icerde?32:14)&&cy>k.y-2.5&&cy<k.y+5.5&&cx>k.oda.x0-12&&cx<k.oda.x1+12&&cz>k.oda.z0-12&&cz<k.oda.z1+12;
+      if(gor&&icerde&&(Math.abs(k.yy-pl.y)>2.6||!k.oda&&m>60))gor=false;
+      const g=k.g;if(!gor){g.visible=false;k.bek=0;continue}
+      const hareketli=k.poz=='yuru'||k.tur=='basket';
+      if(k.y===null&&hareketli&&(no+i)%6==0)k.yy=yerY(k.x,k.z);
+      if(m>(g.visible?40:36)){g.visible=false;k.bek=0;uzakEkle(k,hareketli?k.ry:g.rotation.y);continue}
+      const yeni=!g.visible;g.visible=true;
+      if(yeni&&k.y===null&&hareketli)k.yy=yerY(k.x,k.z);
       const a=k.a;g.position.set(k.x,k.yy,k.z);
-      const lod=m<9?0:m<28?1:2;if(lod!=k.lod){k.lod=lod;g.mesh.geometry=k.geo[lod]}
+      // yakında yürüyenin matrisleri her kare; ötekilerin yalnız duruşu değişince
+      g.matrixWorldAutoUpdate=hareketli&&m<18;if(g.matrixWorldAutoUpdate)k.kirli=1;
+      const lod=m<9?0:m<26?1:2;if(lod!=k.lod){k.lod=lod;g.mesh.geometry=k.geo[lod]}
       g.mesh.castShadow=m<22&&!k.oda;
       // hareket sıklığı: yakın her kare, orta 3 karede bir, uzak 12 karede bir
       k.bek+=d;const sik=m<22?1:m<60?4:14;
       if(!yeni&&(no+i)%sik){if(k.poz=='yuru'||k.tur=='basket')g.rotation.y=k.ry;continue}
-      const dd=Math.min(k.bek,.25);k.bek=0;
+      const dd=Math.min(k.bek,.25);k.bek=0;k.kirli=1;
       const pdx=pl.x-k.x,pdz=pl.z-k.z,pd=Math.hypot(pdx,pdz);
       if(k.poz=='yuru'||k.tur=='basket'){a.v=k.face?0:Math.min(k.vx,2.4);g.rotation.y=k.ry;a.run=k.tur=='basket'?clamp((a.v-1.4),0,.7):0}
       else{a.v=0;
@@ -425,8 +448,11 @@ function kostuNpcKur(){
       const lk=wrap(ac(pdx,pdz)-g.rotation.y);
       a.lookY=damp(a.lookY,pd<4.5&&Math.abs(lk)<1.7?clamp(lk,-.9,.9):Math.sin(t*.3+k.faz)*.22,3,dd);
       a.lookX=damp(a.lookX,k.d.el=='telefon'&&!k.face?.38:.02,3,dd);
-      a.update(dd);
+      a.update(dd);if(!g.matrixWorldAutoUpdate)g.updateMatrixWorld(true);
       if(k.I)k.I.p.set(k.x,k.yy+(k.poz=='otur'?(k.yuk??.46)+.6:1.35),k.z)}
+    uzakBitir();
+    // herkes kurulunca gölgelendiriciler bir kerede derlenir; ilk bakışta takılma olmasın
+    if(!is.length&&!N.derlendi&&uz<420){N.derlendi=1;ren.compileAsync?ren.compileAsync(scene,cam):ren.compile(scene,cam)}
     if(acikMi(basket[0],T)&&uz<260)oyun(d);else topM.visible=false;
     for(const o of itler)itTick(o,d,uz<420&&!is.length);
     N.ms+=performance.now()-t0;N.kare++}
