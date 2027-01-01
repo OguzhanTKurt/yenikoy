@@ -8,14 +8,14 @@ const BLG=new URLSearchParams(location.search),BID=Object.hasOwn(BOLGELER,BLG.ge
 const YEREL=/^(localhost|127\.|\[::1\]|192\.168\.|10\.)/.test(location.host),KAYIT=KOY?'yenikoy1':'yenikoy1-'+BID;
 /* ---------- açılış nöbeti: sayfa ağır bölgeyi yüklerken çökerse sonraki açılış Yeniköy'e döner ---------- */
 // işaret açılışta konur; oyun 20 sn çalışınca ya da sayfadan normal çıkılınca silinir. Duruyorsa sayfa çökmüş demektir.
-let DONUYOR=false;
+let DONUYOR=false,nobette=false;// nobette: işareti bu sayfa koydu, yalnız o siler
 const ACILIS='yenikoy-acilis',ACILAMADI='yenikoy-acilamadi';
-const acilisSil=()=>{try{localStorage.removeItem(ACILIS)}catch(e){}};
+const acilisSil=()=>{if(nobette)try{localStorage.removeItem(ACILIS)}catch(e){}};
 if(BOLGE.agir&&TELEFON&&!AZ_BELLEK)try{
-  if(localStorage.getItem(ACILIS)==BID){acilisSil();localStorage.setItem('yenikoy-son','yenikoy');sessionStorage.setItem(ACILAMADI,BID);
+  if(localStorage.getItem(ACILIS)==BID){localStorage.removeItem(ACILIS);localStorage.setItem('yenikoy-son','yenikoy');sessionStorage.setItem(ACILAMADI,BID);
     const oda=(BLG.get('oda')||'').toUpperCase().replace(/[^A-Z0-9]/g,''),ev=(BLG.get('ev')||oda).toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
     location.replace(location.pathname+(ev?'?oda='+ev+'&gel=1':''));DONUYOR=true}
-  else{localStorage.setItem(ACILIS,BID);addEventListener('pagehide',acilisSil)}
+  else{localStorage.setItem(ACILIS,BID);nobette=true;addEventListener('pagehide',acilisSil)}
 }catch(e){}
 function acilisUyari(){// Yeniköy'e düşüldüyse bilgi ver, istenirse bir kez daha denensin
   let k=null;try{k=sessionStorage.getItem(ACILAMADI);sessionStorage.removeItem(ACILAMADI)}catch(e){}

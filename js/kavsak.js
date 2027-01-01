@@ -553,6 +553,7 @@ KAV.asfaltEkle=function(B,chunk){
 };
 
 // stabilizeye geçiş: asfalt ağzı 6 m içeri girer, kenarı düzensizce erir (cls 1.52: yamasız asfalt, saydamlık kenar uzaklığından)
+let gecisler=null;// geçiş yerleri bir kez bulunur: akış her parçada yeniden sorar
 function gecisEkle(B,chunk){
   const dil=(r,s0,dir,kes,uz,h0)=>{
     const q0=yolNokta(r,s0),o=B.get(Math.floor(q0[0]/chunk)+','+Math.floor(q0[1]/chunk));if(!o)return;
@@ -567,18 +568,20 @@ function gecisEkle(B,chunk){
     }
     for(let j=0;j<N;j++)for(let i=0;i<4;i++){const a=bas+j*5+i,b=a+5;o.i.push(a,a+1,b,a+1,b+1,b)}
   };
-  for(const d of KAV.dugum)if(d.c<3)for(const k of d.kol)if(k.c==3)dil(k.r,k.s0,k.dir,k.kes,k.avail,RO[d.c]+.03);
+  if(!gecisler){gecisler=[];
+  for(const d of KAV.dugum)if(d.c<3)for(const k of d.kol)if(k.c==3)gecisler.push([k.r,k.s0,k.dir,k.kes,k.avail,RO[d.c]+.03]);
   // kavşaksız ek yeri: asfaltın ucu doğrudan stabilizeye değiyorsa
   const uc=new Map(),key=q=>Math.round(q[0])+','+Math.round(q[1]);
   for(const r of YOL.L)if(r.c<3&&!r.halka)for(const q of[r.p[0],r.p[r.p.length-1]])uc.set(key(q),r.c);
   for(const r of YOL.L)if(r.c==3&&r._tot>8)for(const[q,s0,dir]of[[r.p[0],0,1],[r.p[r.p.length-1],r._tot,-1]]){
-    const c=uc.get(key(q));if(c!==undefined&&!KAV.dugum.some(d=>Math.hypot(d.x-q[0],d.z-q[1])<d.R+3))dil(r,s0,dir,0,r._tot,RO[c]+.03);
-  }
+    const c=uc.get(key(q));if(c!==undefined&&!KAV.dugum.some(d=>Math.hypot(d.x-q[0],d.z-q[1])<d.R+3))gecisler.push([r,s0,dir,0,r._tot,RO[c]+.03]);
+  }}
+  for(const a of gecisler)dil(...a);
 }
 
 /* ---------- kavsakHazirla: yolHazirla()'dan hemen sonra ---------- */
 KAV._hazirla=function(){
-  tekMap.clear();tyGrid=null;binaG=null;
+  tekMap.clear();tyGrid=null;binaG=null;gecisler=null;
   const{dugum,sg}=dugumBul();KAV.dugum=dugum;
   for(const d of KAV.dugum)cokgenKur(d);
   KAV.kume=kumeleriKur(KAV.dugum);
